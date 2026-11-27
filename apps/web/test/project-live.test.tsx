@@ -64,4 +64,34 @@ describe("project live messages", () => {
     expect(await screen.findByText("Bo Li archived this task.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit Title" })).toBeNull();
   });
+
+  it("tells someone with a subtask open when its parent is archived", async () => {
+    const sub = task({
+      number: 2,
+      title: "Order hardware",
+      parentId: "t1",
+      depth: 2,
+      ancestors: [{ id: "t1", ref: "ONB-1", number: 1, title: "Prepare laptop" }],
+      archivedAt: 5,
+      archivedBy: "u2",
+    });
+    mockFetch(
+      projectHandlers([sub], {
+        extra: {
+          "GET /api/workspaces/eng/tasks/ONB-2": () => json({ task: sub, projectArchived: false }),
+        },
+      }),
+    );
+    const { queryClient } = renderApp("/workspace/eng/t/ONB-2");
+    await screen.findByRole("heading", { level: 1, name: "Order hardware" });
+    applyProjectMessage(queryClient, "eng", {
+      type: "TASK_ARCHIVED",
+      at: 1,
+      projectId: "p1",
+      projectKey: "ONB",
+      ref: "ONB-1",
+      byName: "Bo Li",
+    });
+    expect(await screen.findByText("Bo Li archived this task.")).toBeTruthy();
+  });
 });

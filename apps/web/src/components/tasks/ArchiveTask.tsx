@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
+import { forgetArchivedBy } from "../../lib/project-live";
 import { projectKeys } from "../../lib/projects";
 import { archiveTask, type Task, taskKeys } from "../../lib/tasks";
 import { ConfirmDialog } from "../ui/confirm-dialog";
@@ -30,6 +31,7 @@ export function useArchiveTask(workspaceId: string, projectKey: string, onArchiv
       onConfirm={async () => {
         try {
           await archiveTask(workspaceId, task.ref);
+          forgetArchivedBy(workspaceId, task.ref);
         } catch (e) {
           throw new Error(e instanceof ApiError ? e.message : t("tasks.saveFailed"));
         }

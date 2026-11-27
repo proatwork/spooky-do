@@ -9,6 +9,7 @@ import { LIVE_CLOSE_SESSION_ENDED, LIVE_PING, LIVE_PONG, type LiveMessage } from
 /** Header the Worker sets when it forwards an authenticated upgrade (never client-controlled). */
 export const SESSION_ID_HEADER = "x-ppm-session-id";
 const SESSION_TAG_PREFIX = "session:";
+const PROJECT_KEY_PREFIX = "project:";
 
 interface Attachment {
   sessionId: string;
@@ -64,6 +65,30 @@ export class UserChannel extends DurableObject<Env> {
         // Already closed.
       }
     }
+  }
+
+  /**
+   * Feature 003: remembers a project hub this person joined (in the object's own storage, not
+   * D1), so their sockets there can be closed when their access changes.
+   */
+  async joinedProject(projectId: string, workspaceId: string): Promise<void> {
+    await this.ctx.storage.put(`${PROJECT_KEY_PREFIX}${projectId}`, workspaceId);
+  }
+
+  /** Closes this person's sockets on the project hubs they joined, in one workspace or all. */
+  async closeProjects(
+    userId: string,
+    sessionIds: string[] | "all",
+    opts: { workspaceId?: string; code?: number } = {},
+  ): Promise<void> {
+    const joined = await this.ctx.storage.list<string>({ prefix: PROJECT_KEY_PREFIX });
+    const closing: Promise<void>[] = [];
+    for (const [key, workspaceId] of joined) {
+      if (opts.workspaceId !== undefined && workspaceId !== opts.workspaceId) continue;
+      const projectId = key.slice(PROJECT_KEY_PREFIX.length);
+      closing.push(this.env.PROJECT_HUB.getByName(projectId).close(userId, sessionIds, opts.code));
+    }
+    await Promise.all(closing);
   }
 
   /** Clients only send pings, which the auto-response handles; anything else is ignored. */

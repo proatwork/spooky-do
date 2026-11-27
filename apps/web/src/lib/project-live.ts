@@ -5,6 +5,7 @@
  * message missed while disconnected can't leave the screen stale.
  */
 import {
+  LIVE_CLOSE_SESSION_ENDED,
   LIVE_PING,
   LIVE_PING_INTERVAL_MS,
   PROJECT_LIVE_PATH,
@@ -17,20 +18,39 @@ import { RECONNECT_OPTIONS } from "./live";
 import { projectKeys } from "./projects";
 import { taskKeys } from "./tasks";
 
-/** Who archived a task someone has open, by ref (FR-033). */
+/**
+ * Who archived a task, as last heard live, by workspace and the ref of the archived (root) task
+ * (FR-033). Only other people's archives arrive here, so this person's own archive or restore
+ * clears the entry (`forgetArchivedBy`).
+ */
 const archivedBy = new Map<string, string>();
 const listeners = new Set<() => void>();
 const notify = () => {
   for (const l of listeners) l();
 };
+const archiveKey = (workspaceId: string, ref: string) => `${workspaceId}:${ref.toUpperCase()}`;
 
-export function useArchivedBy(ref: string): string | undefined {
+export function forgetArchivedBy(workspaceId: string, ref: string) {
+  if (archivedBy.delete(archiveKey(workspaceId, ref))) notify();
+}
+
+/**
+ * Who archived the open task: it, or the ancestor it was archived with. `refs` is the task's own
+ * ref followed by its ancestors'.
+ */
+export function useArchivedBy(workspaceId: string, refs: readonly string[]): string | undefined {
   return useSyncExternalStore(
     (l) => {
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    () => archivedBy.get(ref.toUpperCase()),
+    () => {
+      for (const ref of refs) {
+        const name = archivedBy.get(archiveKey(workspaceId, ref));
+        if (name !== undefined) return name;
+      }
+      return undefined;
+    },
   );
 }
 
@@ -54,11 +74,10 @@ export function applyProjectMessage(
     void queryClient.invalidateQueries({ queryKey: ["task", workspaceId] });
   }
   if (message.type === "TASK_ARCHIVED") {
-    archivedBy.set(message.ref.toUpperCase(), message.byName);
+    archivedBy.set(archiveKey(workspaceId, message.ref), message.byName);
     notify();
   } else if (message.type === "TASK_RESTORED") {
-    archivedBy.delete(message.ref.toUpperCase());
-    notify();
+    forgetArchivedBy(workspaceId, message.ref);
   }
 }
 
@@ -71,7 +90,8 @@ export function useProjectLive(workspaceId: string, projectId: string | undefine
     const socket = new ReconnectingWebSocket(
       projectLiveUrl(window.location.origin, workspaceId, projectId),
       undefined,
-      RECONNECT_OPTIONS,
+      // Closed for good when this person's access or session ends; the app moves away anyway.
+      { ...RECONNECT_OPTIONS, shouldReconnectOnClose: (e) => e.code !== LIVE_CLOSE_SESSION_ENDED },
     );
     const ping = setInterval(() => {
       if (socket.readyState === socket.OPEN) socket.send(LIVE_PING);

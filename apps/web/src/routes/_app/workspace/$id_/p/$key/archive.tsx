@@ -7,6 +7,7 @@ import { ErrorText } from "../../../../../../components/ui/field";
 import { EmptyState, ErrorState, Skeleton } from "../../../../../../components/ui/states";
 import { ApiError } from "../../../../../../lib/api";
 import { formatDateTime } from "../../../../../../lib/format";
+import { forgetArchivedBy } from "../../../../../../lib/project-live";
 import { projectKeys, projectQuery } from "../../../../../../lib/projects";
 import { archiveQuery, restoreTask, taskKeys } from "../../../../../../lib/tasks";
 import { useProjectAccess } from "./route";
@@ -33,6 +34,7 @@ function ArchivePage() {
     setErrors((e) => ({ ...e, [ref]: "" }));
     try {
       await restoreTask(id, ref);
+      forgetArchivedBy(id, ref);
       await queryClient.invalidateQueries({ queryKey: taskKeys.project(id, key) });
       await queryClient.invalidateQueries({ queryKey: projectKeys.all(id) });
     } catch (e) {

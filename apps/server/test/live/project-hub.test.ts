@@ -1,7 +1,8 @@
 /** Feature 003 User Story 6: the project hub (contracts/live-channel.md "Project hub", FR-032). */
 import { env, exports } from "cloudflare:workers";
+import { LIVE_CLOSE_RECHECK, LIVE_CLOSE_SESSION_ENDED } from "@ppm/shared";
 import { describe, expect, it } from "vitest";
-import { call, ORIGIN, req, signIn } from "../support/fixtures";
+import { call, ORIGIN, req, signedInUser, signIn } from "../support/fixtures";
 import { openLive } from "../support/live";
 import { createProject, createTask, team } from "../support/projects";
 import { countingD1, expectBudget } from "../support/query-budget";
@@ -80,6 +81,39 @@ describe("project hub", () => {
     for (const s of [watcher, actor, secondSession]) s.close();
   });
 
+  it("closes a person's sockets when they leave the workspace or are deactivated", async () => {
+    const t = await team();
+    const { project } = await createProject(t);
+    const path = hubPath(t.workspaceId, project.id);
+    const member = await openLive(t.member.cookie, path);
+    const viewer = await openLive(t.viewer.cookie, path);
+    const removed = await call(
+      req(`/api/workspaces/${t.workspaceId}/members/${t.member.id}`, {
+        method: "DELETE",
+        cookie: t.admin.cookie,
+      }),
+    );
+    expect(removed.status).toBe(204);
+    await waitFor(() => member.closed !== null);
+    // Asked to reconnect, and the upgrade now refuses them.
+    expect(member.closed?.code).toBe(LIVE_CLOSE_RECHECK);
+    expect((await upgrade(path, { origin: ORIGIN, cookie: t.member.cookie })).status).toBe(404);
+    // Nobody else is cut off.
+    expect(viewer.closed).toBeNull();
+
+    const da = await signedInUser({ role: "deployment_admin" });
+    const deactivated = await call(
+      req(`/api/admin/users/${t.viewer.id}/deactivate`, {
+        method: "POST",
+        cookie: da.cookie,
+        body: {},
+      }),
+    );
+    expect(deactivated.status).toBe(200);
+    await waitFor(() => viewer.closed !== null);
+    expect(viewer.closed?.code).toBe(LIVE_CLOSE_SESSION_ENDED);
+  });
+
   it("connects within its budget (3)", async () => {
     const t = await team();
     const { project } = await createProject(t);
@@ -96,3 +130,11 @@ describe("project hub", () => {
     await expectBudget(counter, 3, run);
   });
 });
+
+async function waitFor(done: () => boolean, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!done()) {
+    if (Date.now() > deadline) throw new Error("timed out");
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}

@@ -452,6 +452,7 @@ export async function moveTask(
   ref: { key: string; number: number },
   to: { columnId: string; beforeNumber?: number | undefined; afterNumber?: number | undefined },
   via: ChangeVia,
+  attempt = 0,
 ): Promise<Task> {
   const db = getDb(d1);
   const ctx = (
@@ -505,9 +506,12 @@ export async function moveTask(
     ...renumber,
     raw(
       db,
+      // Only from the column and parent the progress change was worked out from: a concurrent
+      // move or re-parent makes this change nothing, and the move is tried again below.
       sql`update task set column_id = ${ctx.to_column}, status_category = ${ctx.to_category},
           rank = ${rank}, updated_by = ${scope.actor.userId}, updated_at = ${now}
-        where id = ${ctx.id} and archived_at is null
+        where id = ${ctx.id} and archived_at is null and column_id = ${ctx.from_column}
+          and parent_id is ${ctx.parent_id}
           and exists (select 1 from project where id = ${ctx.project_id} and archived_at is null)`,
     ),
     ...[ancestorCounters(db, ctx.parent_id, { count: 0, done: doneDelta }, moved)].filter(
@@ -529,8 +533,13 @@ export async function moveTask(
         where t.id = ${ctx.id}`,
     ),
   ]);
+  if ((results[renumber.length]?.changes ?? 0) === 0) {
+    // Lost a race: read again, which reports an archive, or move from where the task is now.
+    if (attempt > 0) throw new AppError("INTERNAL_ERROR");
+    return moveTask(d1, scope, ref, to, via, attempt + 1);
+  }
   const row = results.at(-1)?.rows[0] as TaskRow | undefined;
-  if (!row || row.rank !== rank) throw new AppError("PROJECT_ARCHIVED");
+  if (!row) throw new AppError("NOT_FOUND");
   return toTask(row);
 }
 

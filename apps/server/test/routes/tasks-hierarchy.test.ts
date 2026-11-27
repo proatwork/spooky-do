@@ -187,6 +187,90 @@ describe("moving to another parent", () => {
     await expectCountersTrue(s.projectId);
   });
 
+  it("counts archived descendants toward the depth limit, since they move with the subtree", async () => {
+    const s = await setup();
+    const deep = await chain(s, 3);
+    const [p, c] = await chain(s, 2);
+    await call(
+      req(`/api/workspaces/${s.t.workspaceId}/tasks/${(c as ApiTask).ref}/archive`, {
+        method: "POST",
+        cookie: s.t.member.cookie,
+        body: {},
+      }),
+    );
+    // P alone would fit under level 3; with its archived child it would reach level 5... and 6.
+    const res = await reparent(s, p as ApiTask, deep[2] as ApiTask);
+    expect(res.status).toBe(200);
+    const deeper = await chain(s, 4);
+    const again = await reparent(s, p as ApiTask, deeper[3] as ApiTask);
+    expect((await json(again)).code).toBe("HIERARCHY_TOO_DEEP");
+    await expectCountersTrue(s.projectId);
+  });
+
+  it("keeps progress true when another change lands between a write's read and its batch", async () => {
+    const s = await setup();
+    const parent = await createTask(s.t, s.key, { title: "Parent" });
+    const other = await createTask(s.t, s.key, { title: "Other parent" });
+    const ws = `/api/workspaces/${s.t.workspaceId}`;
+    const api = (path: string, body: unknown, d1?: D1Database) => {
+      const request = req(`${ws}${path}`, { method: "POST", cookie: s.t.member.cookie, body });
+      return d1 ? callWith(request, { DB: d1 }) : call(request);
+    };
+    const [, inProgress] = (await getDb(env.DB)
+      .k.selectFrom("workflow_column")
+      .select("id")
+      .orderBy("position")
+      .execute()) as [{ id: string }, { id: string }];
+
+    // A move worked out from To Do, while another request finished the task first.
+    const a = await sub(s, parent, "A");
+    const moveRes = await api(
+      `/tasks/${a.ref}/move`,
+      { columnId: inProgress.id },
+      racingD1(env.DB, "update task set column_id", () =>
+        api(`/tasks/${a.ref}/move`, { columnId: s.done }),
+      ),
+    );
+    expect(moveRes.status).toBe(200);
+    await expectCountersTrue(s.projectId);
+
+    // A move worked out under one parent, while another request moved the task elsewhere.
+    const b = await sub(s, parent, "B");
+    const moveRes2 = await api(
+      `/tasks/${b.ref}/move`,
+      { columnId: s.done },
+      racingD1(env.DB, "update task set column_id", () =>
+        api(`/tasks/${b.ref}/reparent`, { parent: other.ref }),
+      ),
+    );
+    expect(moveRes2.status).toBe(200);
+    await expectCountersTrue(s.projectId);
+
+    // An archive worked out under one parent, while the task was moved elsewhere.
+    const c = await sub(s, parent, "C");
+    const archiveRes = await api(
+      `/tasks/${c.ref}/archive`,
+      {},
+      racingD1(env.DB, "update task set archived_at", () =>
+        api(`/tasks/${c.ref}/reparent`, { parent: other.ref }),
+      ),
+    );
+    expect(archiveRes.status).toBe(200);
+    await expectCountersTrue(s.projectId);
+
+    // A re-parent worked out while the task was not done, and it was finished meanwhile.
+    const d = await sub(s, parent, "D");
+    const reparentRes = await api(
+      `/tasks/${d.ref}/reparent`,
+      { parent: other.ref },
+      racingD1(env.DB, "update task set parent_id", () =>
+        api(`/tasks/${d.ref}/move`, { columnId: s.done }),
+      ),
+    );
+    expect(reparentRes.status).toBe(200);
+    await expectCountersTrue(s.projectId);
+  });
+
   it("keeps counters true after a random run of creates, moves and re-parents", async () => {
     const s = await setup();
     const tasks: ApiTask[] = [];
@@ -287,3 +371,34 @@ describe("budgets", () => {
     );
   });
 });
+
+/**
+ * A D1 binding that lets another request commit just before the first batch containing `marker`,
+ * i.e. between a write's read and its batch: the race a guard has to survive.
+ */
+function racingD1(inner: D1Database, marker: string, race: () => Promise<unknown>): D1Database {
+  let prepared: string[] = [];
+  let raced = false;
+  return new Proxy(inner, {
+    get(target, prop, receiver) {
+      if (prop === "prepare") {
+        return (query: string) => {
+          prepared.push(query);
+          return target.prepare(query);
+        };
+      }
+      if (prop === "batch") {
+        return async (statements: D1PreparedStatement[]) => {
+          if (!raced && prepared.some((q) => q.includes(marker))) {
+            raced = true;
+            await race();
+          }
+          prepared = [];
+          return target.batch(statements);
+        };
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}

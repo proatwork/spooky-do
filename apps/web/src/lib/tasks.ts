@@ -100,8 +100,17 @@ export function setAssignees(workspaceId: string, ref: string, userIds: string[]
 }
 
 /** Every task loaded in a column, in board order. */
+/**
+ * A column's loaded tasks, in order. A task added or moved to the end of a partly loaded column
+ * is cached at the end of the loaded cards and arrives again with a later page: keep the first.
+ */
 export function columnItems(data: InfiniteData<TaskPage> | undefined): Task[] {
-  return data?.pages.flatMap((p) => p.items) ?? [];
+  const seen = new Set<string>();
+  return (data?.pages.flatMap((p) => p.items) ?? []).filter((task) => {
+    if (seen.has(task.id)) return false;
+    seen.add(task.id);
+    return true;
+  });
 }
 
 /** Replaces a task wherever it's cached: its own query and any loaded column page. */

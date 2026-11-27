@@ -60,7 +60,10 @@ export function TaskDetail({
     navigate({ to: "/workspace/$id/p/$key", params: { id: workspaceId, key: project.key } }),
   );
   const { task } = data;
-  const archivedByName = useArchivedBy(task.ref);
+  const archivedByName = useArchivedBy(workspaceId, [
+    task.ref,
+    ...task.ancestors.map((a) => a.ref),
+  ]);
   const editable = canEdit && !data.projectArchived && task.archivedAt === null;
 
   const reason = (e: unknown) => (e instanceof ApiError ? e.message : t("tasks.saveFailed"));

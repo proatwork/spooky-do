@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../http/context";
 import { AppError } from "../http/errors";
 import { resolvePrincipal } from "../http/session";
+import { USER_ID_HEADER } from "../live/ProjectHub";
 import { SESSION_ID_HEADER } from "../live/UserChannel";
 import { resolveScope } from "../permissions/workspace-access";
 import { projectIdInWorkspace } from "../repositories/projects";
@@ -28,7 +29,14 @@ export const wsRoutes = new Hono<AppEnv>()
     const scope = await resolveScope(c, c.req.param("workspaceId"), "viewer");
     const projectId = c.req.param("projectId");
     if (!(await projectIdInWorkspace(c.env.DB, scope, projectId))) throw new AppError("NOT_FOUND");
-    const headers = new Headers({ upgrade: "websocket", [SESSION_ID_HEADER]: principal.sessionId });
+    c.executionCtx.waitUntil(
+      c.env.USER_CHANNEL.getByName(principal.userId).joinedProject(projectId, scope.workspaceId),
+    );
+    const headers = new Headers({
+      upgrade: "websocket",
+      [SESSION_ID_HEADER]: principal.sessionId,
+      [USER_ID_HEADER]: principal.userId,
+    });
     return c.env.PROJECT_HUB.getByName(projectId).fetch(new Request(c.req.url, { headers }));
   })
   .get("/ws/user", async (c) => {

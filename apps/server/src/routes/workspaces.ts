@@ -6,7 +6,7 @@ import type { AppEnv } from "../http/context";
 import { AppError } from "../http/errors";
 import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
-import { pushToUser } from "../live/push";
+import { closeProjectSockets, pushToUser } from "../live/push";
 import { requireDeploymentAdmin } from "../permissions/deployment-admin";
 import { WORKSPACE_ROLES } from "../permissions/roles";
 import { resolveScope, workspaceAccess } from "../permissions/workspace-access";
@@ -393,5 +393,7 @@ export const workspaceRoutes = new OpenAPIHono<AppEnv>()
         self ? { excludeSessionId: c.var.principal.sessionId } : {},
       ),
     );
+    // Their project sockets in this workspace reconnect now, which checks access again.
+    waitUntil(closeProjectSockets(c.env, userId, "all", id));
     return c.body(null, 204);
   });

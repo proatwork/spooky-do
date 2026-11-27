@@ -91,8 +91,8 @@ export async function reparentTask(
       sql<ReparentContext>`select t.id, t.project_id, p.key as project_key,
           p.archived_at as project_archived_at, t.archived_at, t.parent_id, t.depth,
           t.status_category,
-          coalesce((select max(d.depth) from task d where d.id in (${subtreeIds(sql`t.id`)})
-            and d.archived_at is null), t.depth) - t.depth as height,
+          coalesce((select max(d.depth) from task d where d.id in (${subtreeIds(sql`t.id`)})),
+            t.depth) - t.depth as height,
           np.id as new_parent_id, np.depth as new_parent_depth,
           np.archived_at as new_parent_archived_at,
           (np.id is not null and (np.id = t.id or np.id in (${subtreeIds(sql`t.id`)})))
@@ -124,13 +124,14 @@ export async function reparentTask(
   const now = Date.now();
   const self = sql`(select t.id from task t where t.id = ${ctx.id})`;
   // The rules, re-checked against the rows as they are when the batch runs (research R5).
-  const allowed = sql`exists (select 1 from task t where t.id = ${ctx.id}
-      and t.archived_at is null and t.parent_id is ${ctx.parent_id})
+  const allowed = sql`exists (select 1 from task t join project p on p.id = t.project_id
+      where t.id = ${ctx.id} and t.archived_at is null and p.archived_at is null
+        and t.parent_id is ${ctx.parent_id} and t.status_category = ${ctx.status_category})
     and (${newParentId} is null or exists (select 1 from task np where np.id = ${newParentId}
       and np.project_id = ${ctx.project_id} and np.archived_at is null
       and np.id != ${ctx.id} and np.id not in (${subtreeIds(self)})
       and np.depth + 1 + (coalesce((select max(d.depth) from task d
-        where d.id in (${subtreeIds(self)}) and d.archived_at is null),
+        where d.id in (${subtreeIds(self)})),
         (select depth from task where id = ${ctx.id})) - (
         select depth from task where id = ${ctx.id})) <= ${MAX_DEPTH}))`;
   const moved = sql`exists (select 1 from task where id = ${ctx.id} and parent_id is ${newParentId}
@@ -264,13 +265,16 @@ export async function archiveTask(
   scope: WorkspaceScope,
   ref: { key: string; number: number },
   via: ChangeVia,
+  attempt = 0,
 ): Promise<{ count: number; projectId: string }> {
   const db = getDb(d1);
   const ctx = await archiveContext(db, scope, ref);
   if (ctx.archived_at !== null) return { count: 0, projectId: ctx.project_id };
   const now = Date.now();
+  // Pinned to the parent and status the progress change was worked out from.
   const live = sql`exists (select 1 from task t join project p on p.id = t.project_id
-    where t.id = ${ctx.id} and t.archived_at is null and p.archived_at is null)`;
+    where t.id = ${ctx.id} and t.archived_at is null and p.archived_at is null
+      and t.parent_id is ${ctx.parent_id} and t.status_category = ${ctx.status_category})`;
   const archived = sql`exists (select 1 from task where id = ${ctx.id} and archived_at = ${now})`;
   const ownDone = isDoneCategory(ctx.status_category) ? 1 : 0;
   const results = await db.batch(
@@ -301,7 +305,13 @@ export async function archiveTask(
       }),
     ].filter((q): q is Compilable => q !== null),
   );
-  return { count: results[ctx.parent_id ? 1 : 0]?.changes ?? 0, projectId: ctx.project_id };
+  const count = results[ctx.parent_id ? 1 : 0]?.changes ?? 0;
+  if (count === 0) {
+    // Lost a race: read again, which reports an archive, or archive from where the task is now.
+    if (attempt > 0) throw new AppError("INTERNAL_ERROR");
+    return archiveTask(d1, scope, ref, via, attempt + 1);
+  }
+  return { count, projectId: ctx.project_id };
 }
 
 /**
@@ -363,6 +373,8 @@ export async function restoreTask(
   );
   const count = results[0]?.changes ?? 0;
   if (count === 0) {
+    const now = await archiveContext(db, scope, ref);
+    if (now.archived_at === null) return { count: 0, projectId: ctx.project_id };
     const parentRef =
       ctx.parent_number === null ? ref.key : formatTaskRef(ctx.project_key, ctx.parent_number);
     throw new AppError("PARENT_ARCHIVED", { parentRef }, { parent: parentRef });

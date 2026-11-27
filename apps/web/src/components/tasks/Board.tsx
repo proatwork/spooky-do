@@ -166,11 +166,17 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
     setError(null);
     const { snapshot, list } = place(task, columnId, index);
     const at = list.findIndex((x) => x.id === task.id);
+    // The end of the loaded cards isn't the column's end while pages remain: let the server
+    // put it last.
+    const morePages =
+      queryClient.getQueryData<InfiniteData<TaskPage>>(columnKey(columnId))?.pages.at(-1)
+        ?.nextCursor != null;
+    const toEnd = at === list.length - 1 && morePages;
     try {
       const { task: saved } = await moveTask(workspaceId, task.ref, {
         columnId,
-        before: list[at - 1]?.ref ?? null,
-        after: list[at + 1]?.ref ?? null,
+        before: toEnd ? null : (list[at - 1]?.ref ?? null),
+        after: toEnd ? null : (list[at + 1]?.ref ?? null),
       });
       cacheTask(queryClient, workspaceId, projectKey, saved);
       // Done-ness changed: the ancestors' progress on other cards and pages changed too.

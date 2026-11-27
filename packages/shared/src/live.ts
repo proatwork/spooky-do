@@ -30,6 +30,8 @@ export const LIVE_PONG = "pong";
 export const LIVE_PING_INTERVAL_MS = 30_000;
 /** Close code the server uses when it ends a session's socket on purpose. */
 export const LIVE_CLOSE_SESSION_ENDED = 4001;
+/** Close code asking the client to reconnect, so its access is checked again (feature 003). */
+export const LIVE_CLOSE_RECHECK = 4002;
 
 /**
  * Project hub messages (feature 003 contracts/live-channel.md "Project hub"). They name what

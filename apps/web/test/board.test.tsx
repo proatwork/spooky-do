@@ -83,6 +83,39 @@ describe("board", () => {
     );
   });
 
+  it("moves a card to the true end of a column whose later pages aren't loaded", async () => {
+    const done = task({ number: 2, columnId: "wfc_done", statusCategory: "done", rank: "a5" });
+    const calls = mockFetch(
+      projectHandlers([task({ number: 1 }), done], {
+        extra: {
+          "GET /api/workspaces/eng/projects/ONB/columns/wfc_done/tasks": () =>
+            json({ items: [done], nextCursor: "more" }),
+          "POST /api/workspaces/eng/tasks/ONB-1/move": () =>
+            json({
+              task: task({ number: 1, columnId: "wfc_done", statusCategory: "done", rank: "z0" }),
+            }),
+        },
+      }),
+    );
+    renderApp("/workspace/eng/p/ONB/board");
+    await within(await column("Done")).findByRole("link", { name: "ONB-2 Task 2" });
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: /Task actions$/ }))[0] as HTMLElement,
+    );
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Move to…" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Column"), { target: { value: "wfc_done" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move" }));
+    // Not "after ONB-2": ONB-2 is only the last loaded card, and the server knows the real end.
+    await vi.waitFor(() =>
+      expect(callsTo(calls, "POST", "/api/workspaces/eng/tasks/ONB-1/move")[0]?.body).toEqual({
+        columnId: "wfc_done",
+        before: null,
+        after: null,
+      }),
+    );
+  });
+
   it("puts a card back and says so when the move fails", async () => {
     mockFetch(
       projectHandlers([task({ number: 1 })], {
