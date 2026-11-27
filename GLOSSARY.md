@@ -19,3 +19,14 @@ The UI, API, docs and plugin reference use these terms word for word (constituti
 | **Appearance** | How the app looks for one person: their theme and accent. It follows them to every device they sign in to. | `user.theme`, `user.accent`; `localStorage["ppm.appearance"]` |
 | **Theme** | Light, Dark or Auto. Auto follows the device's light or dark setting. | `user.theme` (`light`, `dark`, `auto`); `<html data-theme>` |
 | **Accent** | The colour of primary buttons, links, the current selection and focus rings, chosen from 8 tested presets. Never red. | `user.accent`; `<html data-accent>` |
+| **Project** | A body of work inside a workspace, such as "Onboarding". It has a name and a key, and holds tasks. | `project` |
+| **Project key** | Two to six capital letters or digits, starting with a letter, such as `ONB`. It prefixes the project's task numbers and never changes. | `project.key` |
+| **Task** | One piece of work in a project, with a title, status, assignees, priority and due date. | `task` |
+| **Task number** | A task's permanent reference: the project key and a number, such as `ONB-42`. Never reused. | `task.number`; `ref` in the API |
+| **Subtask** | A task under another task, in the same project. It's a full task. Tasks nest up to 5 levels. | `task.parent_id` |
+| **Column** | One step of a project's workflow, such as To Do or Done. A task's status is its column. | `workflow_column` |
+| **Status category** | What a column means for progress: backlog, todo, in progress, done or cancelled. | `workflow_column.category` |
+| **Workflow template** | An ordered list of columns that projects use. Every deployment starts with the starter template. | `workflow_template` |
+| **Priority** | None, Low, Medium, High or Urgent. | `task.priority` |
+| **Assignee** | A workspace member a task is assigned to. A task can have several. | `task_assignee` |
+| **Archive** (task or project) | Taking a task (with its subtasks) or a project out of view without deleting it. It can be restored. | `task.archived_at`, `project.archived_at` |

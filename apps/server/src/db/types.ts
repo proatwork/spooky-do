@@ -38,6 +38,21 @@ export interface AuditLogEntry {
   workspace_id: string | null;
 }
 
+export interface ChangeEvent {
+  action: string;
+  actor_id: string;
+  changes: string;
+  created_at: number;
+  delivered_at: number | null;
+  id: string;
+  project_id: string | null;
+  sequence: number;
+  subject_id: string;
+  subject_type: "project" | "task";
+  via: "app" | "api" | "mcp" | "plugin";
+  workspace_id: string;
+}
+
 export interface D1Migrations {
   applied_at: Generated<string>;
   id: Generated<number | null>;
@@ -101,6 +116,22 @@ export interface Organization {
   slug: string;
 }
 
+export interface Project {
+  archived_at: number | null;
+  archived_by: string | null;
+  created_at: number;
+  created_by: string;
+  description: string | null;
+  id: string;
+  key: string;
+  name: string;
+  next_task_number: Generated<number>;
+  show_subtasks_on_board: Generated<0 | 1>;
+  template_id: string;
+  updated_at: number;
+  workspace_id: string;
+}
+
 export interface Session {
   activeOrganizationId: string | null;
   createdAt: string;
@@ -128,6 +159,38 @@ export interface SignInProvider {
   pending_microsoft_tenant_id: string | null;
   provider: "google" | "microsoft";
   updated_by: string;
+}
+
+export interface Task {
+  archive_root_id: string | null;
+  archived_at: number | null;
+  archived_by: string | null;
+  column_id: string;
+  created_at: number;
+  created_by: string;
+  depth: Generated<number>;
+  descendant_count: Generated<number>;
+  descendant_done_count: Generated<number>;
+  description: Generated<string>;
+  due_date: string | null;
+  id: string;
+  number: number;
+  parent_id: string | null;
+  priority: Generated<"none" | "low" | "medium" | "high" | "urgent">;
+  project_id: string;
+  rank: string;
+  status_category: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+  title: string;
+  updated_at: number;
+  updated_by: string;
+  workspace_id: string;
+}
+
+export interface TaskAssignee {
+  assigned_at: number;
+  assigned_by: string;
+  task_id: string;
+  user_id: string;
 }
 
 export interface User {
@@ -158,9 +221,26 @@ export interface Verification {
   value: string;
 }
 
+export interface WorkflowColumn {
+  category: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
+  color: string;
+  id: string;
+  name: string;
+  position: number;
+  template_id: string;
+}
+
+export interface WorkflowTemplate {
+  created_at: number;
+  id: string;
+  name: string;
+  workspace_id: string | null;
+}
+
 export interface DB {
   account: Account;
   audit_log_entry: AuditLogEntry;
+  change_event: ChangeEvent;
   d1_migrations: D1Migrations;
   deployment_settings: DeploymentSettings;
   deployment_state: DeploymentState;
@@ -168,8 +248,13 @@ export interface DB {
   login_attempt: LoginAttempt;
   member: Member;
   organization: Organization;
+  project: Project;
   session: Session;
   sign_in_provider: SignInProvider;
+  task: Task;
+  task_assignee: TaskAssignee;
   user: User;
   verification: Verification;
+  workflow_column: WorkflowColumn;
+  workflow_template: WorkflowTemplate;
 }

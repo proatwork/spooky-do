@@ -145,6 +145,11 @@ export default interface Resources {
       "wrongType": "Use a PNG, JPEG or WebP image.",
       "zoomLabel": "Zoom"
     },
+    "board": {
+      "addTask": "Add task",
+      "emptyColumn": "No tasks here.",
+      "viewerNote": "You're a Viewer here, so you can see tasks but not change them."
+    },
     "common": {
       "cancel": "Cancel",
       "chooseImage": "Choose image",
@@ -286,6 +291,17 @@ export default interface Resources {
       "title": "Profile",
       "uploadAvatar": "Save avatar"
     },
+    "projects": {
+      "archiveConfirm_one": "Archive {{project}}? Its {{count}} task becomes read-only and it leaves the project list. You can restore it later.",
+      "archiveConfirm_other": "Archive {{project}}? Its {{count}} tasks become read-only and it leaves the project list. You can restore it later.",
+      "archivedBanner": "This project is archived, so it's read-only. A workspace admin can restore it.",
+      "create": "Create project",
+      "emptyBody": "Create the first project to start tracking work.",
+      "emptyTitle": "No projects yet.",
+      "keyFixed": "The key can't change, so task numbers and links keep working.",
+      "keyInvalid": "Use 2 to 6 capital letters or digits, starting with a letter.",
+      "keyTaken": "{{key}} is already used by {{project}} in this workspace."
+    },
     "providers": {
       "clientIdLabel": "Client ID",
       "clientSecretLabel": "Client secret",
@@ -398,6 +414,21 @@ export default interface Resources {
       "none": "No workspaces yet",
       "placeholder": "Choose a workspace",
       "showArchived": "Show archived"
+    },
+    "tasks": {
+      "archive": "Archive {{task}}? You can restore it from the project's archive.",
+      "archiveWithSubtasks_one": "Archive {{task}} and its {{count}} subtask? You can restore them from the project's archive.",
+      "archiveWithSubtasks_other": "Archive {{task}} and its {{count}} subtasks? You can restore them from the project's archive.",
+      "archivedBy": "{{person}} archived this task.",
+      "completeParent_one": "{{task}} still has {{count}} open subtask. Move it to {{column}} anyway? The subtask stays as it is.",
+      "completeParent_other": "{{task}} still has {{count}} open subtasks. Move it to {{column}} anyway? The subtasks stay as they are.",
+      "cycle": "A task can't go under one of its own subtasks.",
+      "noLongerInWorkspace": "No longer in this workspace",
+      "overdue": "Overdue",
+      "progress": "{{done}} of {{total}} done",
+      "restoreParentFirst": "Restore {{parent}} first; this task was archived with it.",
+      "saveFailed": "We couldn't save that change, so it's back to how it was. Try again.",
+      "tooDeep": "Subtasks can go 5 levels deep. {{task}} is already at level 5."
     },
     "userMenu": {
       "admin": "Administration",
