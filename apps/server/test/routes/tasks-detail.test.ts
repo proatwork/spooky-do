@@ -161,7 +161,7 @@ describe("assignees", () => {
     );
     await expectBudget(counter, 4, () =>
       run(
-        req(path(t, task.ref, "/assignees"), {
+        req(`/api/workspaces/${t.workspaceId}/tasks/${task.ref}/assignees`, {
           method: "PUT",
           cookie: t.member.cookie,
           body: { userIds: [t.member.id] },

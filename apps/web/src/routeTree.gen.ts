@@ -31,9 +31,11 @@ import { Route as AppWorkspaceIdIndexRouteImport } from './routes/_app/workspace
 import { Route as AppWorkspaceIdAuditRouteImport } from './routes/_app/workspace/$id/audit'
 import { Route as AppWorkspaceIdMembersRouteImport } from './routes/_app/workspace/$id/members'
 import { Route as AppWorkspaceIdSettingsRouteImport } from './routes/_app/workspace/$id/settings'
+import { Route as AppWorkspaceIdProjectsArchivedRouteImport } from './routes/_app/workspace/$id/projects/archived'
 import { Route as AppWorkspaceIdPKeyRouteRouteImport } from './routes/_app/workspace/$id_/p/$key/route'
 import { Route as AppWorkspaceIdTRefRouteImport } from './routes/_app/workspace/$id_/t/$ref'
 import { Route as AppWorkspaceIdPKeyIndexRouteImport } from './routes/_app/workspace/$id_/p/$key/index'
+import { Route as AppWorkspaceIdPKeyArchiveRouteImport } from './routes/_app/workspace/$id_/p/$key/archive'
 import { Route as AppWorkspaceIdPKeyBoardRouteImport } from './routes/_app/workspace/$id_/p/$key/board'
 import { Route as AppWorkspaceIdPKeyListRouteImport } from './routes/_app/workspace/$id_/p/$key/list'
 import { Route as AppWorkspaceIdPKeySettingsRouteImport } from './routes/_app/workspace/$id_/p/$key/settings'
@@ -147,6 +149,12 @@ const AppWorkspaceIdSettingsRoute = AppWorkspaceIdSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppWorkspaceIdRouteRoute,
 } as any)
+const AppWorkspaceIdProjectsArchivedRoute =
+  AppWorkspaceIdProjectsArchivedRouteImport.update({
+    id: '/projects/archived',
+    path: '/projects/archived',
+    getParentRoute: () => AppWorkspaceIdRouteRoute,
+  } as any)
 const AppWorkspaceIdPKeyRouteRoute = AppWorkspaceIdPKeyRouteRouteImport.update({
   id: '/workspace/$id_/p/$key',
   path: '/workspace/$id/p/$key',
@@ -162,6 +170,12 @@ const AppWorkspaceIdPKeyIndexRoute = AppWorkspaceIdPKeyIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppWorkspaceIdPKeyRouteRoute,
 } as any)
+const AppWorkspaceIdPKeyArchiveRoute =
+  AppWorkspaceIdPKeyArchiveRouteImport.update({
+    id: '/archive',
+    path: '/archive',
+    getParentRoute: () => AppWorkspaceIdPKeyRouteRoute,
+  } as any)
 const AppWorkspaceIdPKeyBoardRoute = AppWorkspaceIdPKeyBoardRouteImport.update({
   id: '/board',
   path: '/board',
@@ -202,7 +216,9 @@ export interface FileRoutesByFullPath {
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/workspace/$id/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
+  '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
   '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/workspace/$id/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
   '/workspace/$id/p/$key/list': typeof AppWorkspaceIdPKeyListRoute
   '/workspace/$id/p/$key/settings': typeof AppWorkspaceIdPKeySettingsRoute
@@ -228,7 +244,9 @@ export interface FileRoutesByTo {
   '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/workspace/$id': typeof AppWorkspaceIdIndexRoute
+  '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
   '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/workspace/$id/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
   '/workspace/$id/p/$key/list': typeof AppWorkspaceIdPKeyListRoute
   '/workspace/$id/p/$key/settings': typeof AppWorkspaceIdPKeySettingsRoute
@@ -259,7 +277,9 @@ export interface FileRoutesById {
   '/_app/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/_app/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/_app/workspace/$id_/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
+  '/_app/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
   '/_app/workspace/$id_/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/_app/workspace/$id_/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/_app/workspace/$id_/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
   '/_app/workspace/$id_/p/$key/list': typeof AppWorkspaceIdPKeyListRoute
   '/_app/workspace/$id_/p/$key/settings': typeof AppWorkspaceIdPKeySettingsRoute
@@ -290,7 +310,9 @@ export interface FileRouteTypes {
     | '/workspace/$id/settings'
     | '/workspace/$id/'
     | '/workspace/$id/p/$key'
+    | '/workspace/$id/projects/archived'
     | '/workspace/$id/t/$ref'
+    | '/workspace/$id/p/$key/archive'
     | '/workspace/$id/p/$key/board'
     | '/workspace/$id/p/$key/list'
     | '/workspace/$id/p/$key/settings'
@@ -316,7 +338,9 @@ export interface FileRouteTypes {
     | '/workspace/$id/members'
     | '/workspace/$id/settings'
     | '/workspace/$id'
+    | '/workspace/$id/projects/archived'
     | '/workspace/$id/t/$ref'
+    | '/workspace/$id/p/$key/archive'
     | '/workspace/$id/p/$key/board'
     | '/workspace/$id/p/$key/list'
     | '/workspace/$id/p/$key/settings'
@@ -346,7 +370,9 @@ export interface FileRouteTypes {
     | '/_app/workspace/$id/settings'
     | '/_app/workspace/$id/'
     | '/_app/workspace/$id_/p/$key'
+    | '/_app/workspace/$id/projects/archived'
     | '/_app/workspace/$id_/t/$ref'
+    | '/_app/workspace/$id_/p/$key/archive'
     | '/_app/workspace/$id_/p/$key/board'
     | '/_app/workspace/$id_/p/$key/list'
     | '/_app/workspace/$id_/p/$key/settings'
@@ -518,6 +544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdSettingsRouteImport
       parentRoute: typeof AppWorkspaceIdRouteRoute
     }
+    '/_app/workspace/$id/projects/archived': {
+      id: '/_app/workspace/$id/projects/archived'
+      path: '/projects/archived'
+      fullPath: '/workspace/$id/projects/archived'
+      preLoaderRoute: typeof AppWorkspaceIdProjectsArchivedRouteImport
+      parentRoute: typeof AppWorkspaceIdRouteRoute
+    }
     '/_app/workspace/$id_/p/$key': {
       id: '/_app/workspace/$id_/p/$key'
       path: '/workspace/$id/p/$key'
@@ -537,6 +570,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/workspace/$id/p/$key/'
       preLoaderRoute: typeof AppWorkspaceIdPKeyIndexRouteImport
+      parentRoute: typeof AppWorkspaceIdPKeyRouteRoute
+    }
+    '/_app/workspace/$id_/p/$key/archive': {
+      id: '/_app/workspace/$id_/p/$key/archive'
+      path: '/archive'
+      fullPath: '/workspace/$id/p/$key/archive'
+      preLoaderRoute: typeof AppWorkspaceIdPKeyArchiveRouteImport
       parentRoute: typeof AppWorkspaceIdPKeyRouteRoute
     }
     '/_app/workspace/$id_/p/$key/board': {
@@ -590,6 +630,7 @@ interface AppWorkspaceIdRouteRouteChildren {
   AppWorkspaceIdMembersRoute: typeof AppWorkspaceIdMembersRoute
   AppWorkspaceIdSettingsRoute: typeof AppWorkspaceIdSettingsRoute
   AppWorkspaceIdIndexRoute: typeof AppWorkspaceIdIndexRoute
+  AppWorkspaceIdProjectsArchivedRoute: typeof AppWorkspaceIdProjectsArchivedRoute
 }
 
 const AppWorkspaceIdRouteRouteChildren: AppWorkspaceIdRouteRouteChildren = {
@@ -597,12 +638,14 @@ const AppWorkspaceIdRouteRouteChildren: AppWorkspaceIdRouteRouteChildren = {
   AppWorkspaceIdMembersRoute: AppWorkspaceIdMembersRoute,
   AppWorkspaceIdSettingsRoute: AppWorkspaceIdSettingsRoute,
   AppWorkspaceIdIndexRoute: AppWorkspaceIdIndexRoute,
+  AppWorkspaceIdProjectsArchivedRoute: AppWorkspaceIdProjectsArchivedRoute,
 }
 
 const AppWorkspaceIdRouteRouteWithChildren =
   AppWorkspaceIdRouteRoute._addFileChildren(AppWorkspaceIdRouteRouteChildren)
 
 interface AppWorkspaceIdPKeyRouteRouteChildren {
+  AppWorkspaceIdPKeyArchiveRoute: typeof AppWorkspaceIdPKeyArchiveRoute
   AppWorkspaceIdPKeyBoardRoute: typeof AppWorkspaceIdPKeyBoardRoute
   AppWorkspaceIdPKeyListRoute: typeof AppWorkspaceIdPKeyListRoute
   AppWorkspaceIdPKeySettingsRoute: typeof AppWorkspaceIdPKeySettingsRoute
@@ -611,6 +654,7 @@ interface AppWorkspaceIdPKeyRouteRouteChildren {
 
 const AppWorkspaceIdPKeyRouteRouteChildren: AppWorkspaceIdPKeyRouteRouteChildren =
   {
+    AppWorkspaceIdPKeyArchiveRoute: AppWorkspaceIdPKeyArchiveRoute,
     AppWorkspaceIdPKeyBoardRoute: AppWorkspaceIdPKeyBoardRoute,
     AppWorkspaceIdPKeyListRoute: AppWorkspaceIdPKeyListRoute,
     AppWorkspaceIdPKeySettingsRoute: AppWorkspaceIdPKeySettingsRoute,

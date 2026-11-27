@@ -17,6 +17,7 @@ import {
   listProjects,
   type Project,
   patchProject,
+  setProjectArchived,
 } from "../repositories/projects";
 import { requestVia } from "./via";
 
@@ -69,10 +70,24 @@ const getRoute = createRoute({
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: { params: projectParams },
   responses: {
-    200: jsonContent(z.object({ project: ProjectSchema, columns: z.array(ColumnSchema) })),
+    200: jsonContent(
+      z.object({ project: ProjectSchema, columns: z.array(ColumnSchema), taskCount: z.number() }),
+    ),
     ...errorResponses(401, 404),
   },
 });
+
+const archiveRoute = (action: "archive" | "restore") =>
+  createRoute({
+    method: "post",
+    path: `/api/workspaces/{id}/projects/{key}/${action}`,
+    middleware: [requireSession, workspaceAccess("admin", { write: true })] as const,
+    request: { params: projectParams },
+    responses: {
+      200: jsonContent(z.object({ project: ProjectSchema, taskCount: z.number() })),
+      ...errorResponses(401, 403, 404),
+    },
+  });
 
 const patchRoute = createRoute({
   method: "patch",
@@ -119,12 +134,12 @@ export const projectRoutes = new OpenAPIHono<AppEnv>()
     return c.json({ project: publicProject(project), columns }, 201);
   })
   .openapi(getRoute, async (c) => {
-    const { project, columns } = await getProjectWithColumns(
+    const { project, columns, taskCount } = await getProjectWithColumns(
       c.env.DB,
       c.var.scope,
       c.req.valid("param").key,
     );
-    return c.json({ project: publicProject(project), columns }, 200);
+    return c.json({ project: publicProject(project), columns, taskCount }, 200);
   })
   .openapi(patchRoute, async (c) => {
     const body = c.req.valid("json");
@@ -136,4 +151,24 @@ export const projectRoutes = new OpenAPIHono<AppEnv>()
       requestVia(c),
     );
     return c.json({ project: publicProject(project) }, 200);
+  })
+  .openapi(archiveRoute("archive"), async (c) => {
+    const { project, taskCount } = await setProjectArchived(
+      c.env.DB,
+      c.var.scope,
+      c.req.valid("param").key,
+      true,
+      requestVia(c),
+    );
+    return c.json({ project: publicProject(project), taskCount }, 200);
+  })
+  .openapi(archiveRoute("restore"), async (c) => {
+    const { project, taskCount } = await setProjectArchived(
+      c.env.DB,
+      c.var.scope,
+      c.req.valid("param").key,
+      false,
+      requestVia(c),
+    );
+    return c.json({ project: publicProject(project), taskCount }, 200);
   });

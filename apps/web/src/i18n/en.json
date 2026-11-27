@@ -454,7 +454,19 @@
       "priority": "Priority",
       "dueDate": "Due date"
     },
-    "tasksLabel": "Tasks"
+    "tasksLabel": "Tasks",
+    "archiveView": "Archive",
+    "archiveEmpty": "Nothing is archived in this project.",
+    "archivedBy": "Archived by {{person}} on {{date}}",
+    "archivedSubtasks_one": "With {{count}} subtask",
+    "archivedSubtasks_other": "With {{count}} subtasks",
+    "archiveSectionTitle": "Archive",
+    "archiveSectionIntro": "An archived project leaves the project list and becomes read-only. Nothing is deleted, and a workspace admin can restore it.",
+    "archiveProject": "Archive project",
+    "restoreProject": "Restore project",
+    "archiveTitle": "Archive {{project}}?",
+    "archivedProjects": "Archived projects",
+    "noArchivedProjects": "No archived projects."
   },
   "board": {
     "emptyColumn": "No tasks here.",
@@ -525,6 +537,9 @@
     "completeParentTitle": "Finish {{task}}?",
     "moveAnyway": "Move anyway",
     "expand": "Expand {{task}}",
-    "collapse": "Collapse {{task}}"
+    "collapse": "Collapse {{task}}",
+    "archiveAction": "Archive",
+    "archiveTitle": "Archive {{task}}?",
+    "restore": "Restore"
   }
 }

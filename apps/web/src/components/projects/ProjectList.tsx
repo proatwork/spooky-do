@@ -77,6 +77,13 @@ export function ProjectList({
       {projects.data && projects.data.length === 0 && create ? (
         <div className="-mt-2">{create}</div>
       ) : null}
+      <Link
+        to="/workspace/$id/projects/archived"
+        params={{ id: workspaceId }}
+        className="self-start text-sm text-accent underline"
+      >
+        {t("projects.archivedProjects")}
+      </Link>
       {canCreate ? (
         <CreateProjectDialog workspaceId={workspaceId} open={creating} onOpenChange={setCreating} />
       ) : null}

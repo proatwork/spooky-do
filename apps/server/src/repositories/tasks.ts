@@ -976,3 +976,61 @@ export async function childrenPage(
     row.number,
   ]);
 }
+
+// ---------------------------------------------------------------------------------------------
+// The project's archive (spec FR-026)
+
+export interface ArchiveItem {
+  task: Task;
+  archivedByName: string | null;
+  archivedSubtaskCount: number;
+}
+
+/** Archive roots, newest first, with who archived them and how many subtasks went too. */
+export async function archivePage(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  projectKey: string,
+  cursor: string | undefined,
+): Promise<Page<ArchiveItem>> {
+  const key = projectKey.toUpperCase();
+  const after = decodeCursor(cursor);
+  const filter = sql`from task t join project p on p.id = t.project_id
+    where p.workspace_id = ${scope.workspaceId} and p.key = ${key}
+      and t.archived_at is not null and t.archive_root_id = t.id
+      and (${after === null ? 1 : 0} or t.archived_at < ${after?.[0] ?? 0}
+        or (t.archived_at = ${after?.[0] ?? 0} and t.id < ${after?.[1] ?? ""}))`;
+  const orderBy = sql`order by t.archived_at desc, t.id desc limit ${PAGE_SIZE + 1}`;
+  const db = getDb(d1);
+  const loaded = await loadPage(
+    d1,
+    scope,
+    sql`select ${TASK_SELECT}, (select u.name from "user" u where u.id = t.archived_by)
+        as archived_by_name,
+      (select count(*) - 1 from task s where s.archive_root_id = t.id) as archived_subtask_count
+      ${filter} ${orderBy}`,
+    sql`select t.id ${filter} ${orderBy}`,
+    [
+      raw(
+        db,
+        sql`select p.id from project p where p.workspace_id = ${scope.workspaceId} and p.key = ${key}`,
+      ),
+    ],
+  );
+  if ((loaded.extra[0] ?? []).length === 0) throw new AppError("NOT_FOUND");
+  const page = toPage(loaded, (row) => [row.archived_at as number, row.id]);
+  const extra = new Map(
+    loaded.rows.map((r) => {
+      const x = r as TaskRow & { archived_by_name: string | null; archived_subtask_count: number };
+      return [x.id, { name: x.archived_by_name, count: Number(x.archived_subtask_count) }];
+    }),
+  );
+  return {
+    items: page.items.map((task) => ({
+      task,
+      archivedByName: extra.get(task.id)?.name ?? null,
+      archivedSubtaskCount: extra.get(task.id)?.count ?? 0,
+    })),
+    nextCursor: page.nextCursor,
+  };
+}

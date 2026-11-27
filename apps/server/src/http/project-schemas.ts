@@ -72,6 +72,19 @@ export const TaskPageSchema = z
   .object({ items: z.array(TaskSchema), nextCursor: z.string().nullable() })
   .openapi("TaskPage");
 
+export const ArchivePageSchema = z
+  .object({
+    items: z.array(
+      z.object({
+        task: TaskSchema,
+        archivedByName: z.string().nullable(),
+        archivedSubtaskCount: z.number(),
+      }),
+    ),
+    nextCursor: z.string().nullable(),
+  })
+  .openapi("ArchivePage");
+
 /** The project-key path parameter, e.g. `/projects/ONB`. */
 export const projectParams = z.object({ id: z.string(), key: z.string() });
 /** The task-ref path parameter, e.g. `/tasks/ONB-1`. */

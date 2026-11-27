@@ -5,7 +5,7 @@
  */
 import type { Priority } from "@ppm/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
@@ -29,6 +29,7 @@ import { InlineText } from "../ui/inline-text";
 import { PeoplePicker, type Person } from "../ui/people-picker";
 import { PrioritySelect } from "../ui/priority";
 import { Select } from "../ui/select";
+import { useArchiveTask } from "./ArchiveTask";
 import { useCompleteParentGuard } from "./CompleteParent";
 import { MoveToParentDialog } from "./MoveToParentDialog";
 import { Subtasks } from "./Subtasks";
@@ -53,6 +54,10 @@ export function TaskDetail({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [movingParent, setMovingParent] = useState(false);
   const complete = useCompleteParentGuard();
+  const navigate = useNavigate();
+  const archive = useArchiveTask(workspaceId, project.key, () =>
+    navigate({ to: "/workspace/$id/p/$key", params: { id: workspaceId, key: project.key } }),
+  );
   const { task } = data;
   const editable = canEdit && !data.projectArchived && task.archivedAt === null;
 
@@ -214,14 +219,20 @@ export function TaskDetail({
             <DueDate task={task} />
           </div>
           {editable ? (
-            <Button variant="secondary" onClick={() => setMovingParent(true)}>
-              {t("tasks.moveToParent")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => setMovingParent(true)}>
+                {t("tasks.moveToParent")}
+              </Button>
+              <Button variant="secondary" onClick={() => archive.request(task)}>
+                {t("tasks.archiveAction")}
+              </Button>
+            </div>
           ) : null}
           {fieldError ? <ErrorText>{fieldError}</ErrorText> : null}
         </aside>
       </div>
       {complete.dialog}
+      {archive.dialog}
       {movingParent ? (
         <MoveToParentDialog
           workspaceId={workspaceId}

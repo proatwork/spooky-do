@@ -103,3 +103,11 @@ export function rememberExpanded(projectId: string, ids: Set<string>) {
     // Not remembering is harmless.
   }
 }
+
+export function setProjectArchived(workspaceId: string, key: string, archived: boolean) {
+  const endpoint = api.api.workspaces[":id"].projects[":key"];
+  const args = { param: { id: workspaceId, key } };
+  return unwrap<{ project: Project; taskCount: number }>(
+    archived ? endpoint.archive.$post(args) : endpoint.restore.$post(args),
+  );
+}

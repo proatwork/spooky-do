@@ -6,7 +6,7 @@ import type { ChangeVia, StatusCategory } from "@ppm/shared";
 import { sql } from "kysely";
 import { AppError } from "../http/errors";
 import { newId } from "../lib/ids";
-import { changeEventInsert } from "./change-events";
+import { changeEventInsert, raw } from "./change-events";
 import { getDb } from "./db";
 import type { WorkspaceScope } from "./scope";
 
@@ -117,10 +117,10 @@ export async function getProjectWithColumns(
   d1: D1Database,
   scope: WorkspaceScope,
   key: string,
-): Promise<{ project: Project; columns: Column[] }> {
+): Promise<{ project: Project; columns: Column[]; taskCount: number }> {
   const db = getDb(d1);
   const upper = key.toUpperCase();
-  const [projectRows, columnRows] = await db.batch([
+  const [projectRows, columnRows, countRows] = await db.batch([
     projectQuery(d1, scope).where("key", "=", upper),
     db.k
       .selectFrom("workflow_column")
@@ -133,12 +133,19 @@ export async function getProjectWithColumns(
           .where("key", "=", upper),
       )
       .orderBy("position"),
+    // Live tasks, for the archive confirmation (spec Communication).
+    raw(
+      db,
+      sql`select count(*) as n from task t join project p on p.id = t.project_id
+        where p.workspace_id = ${scope.workspaceId} and p.key = ${upper} and t.archived_at is null`,
+    ),
   ]);
   const row = projectRows?.rows[0];
   if (!row) throw new AppError("NOT_FOUND");
   return {
     project: toProject(row as unknown as ProjectDbRow),
     columns: (columnRows?.rows ?? []) as unknown as Column[],
+    taskCount: Number(countRows?.rows[0]?.n ?? 0),
   };
 }
 
@@ -306,4 +313,60 @@ export async function patchProject(
   ]);
   if (results[0]?.changes === 0) throw new AppError("PROJECT_ARCHIVED");
   return toProject(results[2]?.rows[0] as unknown as ProjectDbRow);
+}
+
+/**
+ * Archives or restores a project (spec FR-005; workspace admins only, checked by the route). Task
+ * rows aren't touched: they become read-only through the project's state.
+ */
+export async function setProjectArchived(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  key: string,
+  archived: boolean,
+  via: ChangeVia,
+): Promise<{ project: Project; taskCount: number }> {
+  const db = getDb(d1);
+  const upper = key.toUpperCase();
+  const [projectRows, countRows] = await db.batch([
+    projectQuery(d1, scope).where("key", "=", upper),
+    raw(
+      db,
+      sql`select count(*) as n from task t join project p on p.id = t.project_id
+        where p.workspace_id = ${scope.workspaceId} and p.key = ${upper} and t.archived_at is null`,
+    ),
+  ]);
+  const row = projectRows?.rows[0];
+  if (!row) throw new AppError("NOT_FOUND");
+  const current = toProject(row as unknown as ProjectDbRow);
+  const taskCount = Number(countRows?.rows[0]?.n ?? 0);
+  if ((current.archivedAt !== null) === archived) return { project: current, taskCount };
+  const now = Date.now();
+  const results = await db.batch([
+    db.k
+      .updateTable("project")
+      .set({
+        archived_at: archived ? now : null,
+        archived_by: archived ? scope.actor.userId : null,
+        updated_at: now,
+      })
+      .where("id", "=", current.id)
+      .where("archived_at", archived ? "is" : "is not", null),
+    changeEventInsert(
+      db,
+      {
+        workspaceId: scope.workspaceId,
+        projectId: current.id,
+        subject: { type: "project", id: current.id },
+        action: archived ? "project.archived" : "project.restored",
+        actorId: scope.actor.userId,
+        via,
+        changes: { taskCount },
+        at: now,
+      },
+      sql`exists (select 1 from project where id = ${current.id} and updated_at = ${now})`,
+    ),
+    projectQuery(d1, scope).where("id", "=", current.id),
+  ]);
+  return { project: toProject(results[2]?.rows[0] as unknown as ProjectDbRow), taskCount };
 }

@@ -211,3 +211,161 @@ async function readTask(db: Db, id: string): Promise<Task> {
     })),
   );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Archive and restore (feature 003 User Story 5; FR-025–FR-027)
+
+interface ArchiveContext {
+  id: string;
+  project_id: string;
+  project_key: string;
+  project_archived_at: number | null;
+  parent_id: string | null;
+  archived_at: number | null;
+  archive_root_id: string | null;
+  root_number: number | null;
+  parent_number: number | null;
+  parent_archived_at: number | null;
+  status_category: StatusCategory;
+  subtree_count: number;
+}
+
+async function archiveContext(
+  db: Db,
+  scope: WorkspaceScope,
+  ref: { key: string; number: number },
+): Promise<ArchiveContext> {
+  const ctx = (
+    await db.k.executeQuery(
+      sql<ArchiveContext>`select t.id, t.project_id, p.key as project_key,
+          p.archived_at as project_archived_at, t.parent_id, t.archived_at, t.archive_root_id,
+          r.number as root_number, pt.number as parent_number,
+          pt.archived_at as parent_archived_at, t.status_category,
+          (select count(*) from task d where d.id in (${subtreeIds(sql`t.id`)})
+            and d.archived_at is null) as subtree_count
+        from task t join project p on p.id = t.project_id
+        left join task r on r.id = t.archive_root_id
+        left join task pt on pt.id = t.parent_id
+        where t.workspace_id = ${scope.workspaceId} and p.key = ${ref.key}
+          and t.number = ${ref.number}`.compile(db.k),
+    )
+  ).rows[0];
+  if (!ctx) throw new AppError("NOT_FOUND");
+  if (ctx.project_archived_at !== null) throw new AppError("PROJECT_ARCHIVED");
+  return ctx;
+}
+
+/**
+ * Archives a task with its live descendants (FR-025), all sharing its `archive_root_id`, and
+ * takes them out of the ancestors' progress. Nothing is deleted (FR-027).
+ */
+export async function archiveTask(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  ref: { key: string; number: number },
+  via: ChangeVia,
+): Promise<number> {
+  const db = getDb(d1);
+  const ctx = await archiveContext(db, scope, ref);
+  if (ctx.archived_at !== null) return 0;
+  const now = Date.now();
+  const live = sql`exists (select 1 from task t join project p on p.id = t.project_id
+    where t.id = ${ctx.id} and t.archived_at is null and p.archived_at is null)`;
+  const archived = sql`exists (select 1 from task where id = ${ctx.id} and archived_at = ${now})`;
+  const ownDone = isDoneCategory(ctx.status_category) ? 1 : 0;
+  const results = await db.batch(
+    [
+      chainCounters(
+        db,
+        ctx.parent_id,
+        sql`-(select descendant_count + 1 from task where id = ${ctx.id})`,
+        sql`-(select descendant_done_count + ${ownDone} from task where id = ${ctx.id})`,
+        live,
+      ),
+      raw(
+        db,
+        sql`update task set archived_at = ${now}, archived_by = ${scope.actor.userId},
+            archive_root_id = ${ctx.id}
+          where (id = ${ctx.id} or id in (${subtreeIds(ctx.id)})) and archived_at is null
+            and (${live})`,
+      ),
+      guardedChange(db, archived, {
+        workspaceId: scope.workspaceId,
+        projectId: ctx.project_id,
+        subject: { type: "task", id: ctx.id },
+        action: "task.archived",
+        actorId: scope.actor.userId,
+        via,
+        changes: { subtreeCount: ctx.subtree_count },
+        at: now,
+      }),
+    ].filter((q): q is Compilable => q !== null),
+  );
+  return results[ctx.parent_id ? 1 : 0]?.changes ?? 0;
+}
+
+/**
+ * Restores a task and exactly the subtree archived with it (FR-026). A task archived with its
+ * parent, or below an archived parent, can't come back on its own.
+ */
+export async function restoreTask(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  ref: { key: string; number: number },
+  via: ChangeVia,
+): Promise<number> {
+  const db = getDb(d1);
+  const ctx = await archiveContext(db, scope, ref);
+  if (ctx.archived_at === null) return 0;
+  if (ctx.archive_root_id !== ctx.id) {
+    const parentRef = formatTaskRef(ctx.project_key, ctx.root_number as number);
+    throw new AppError("PARENT_ARCHIVED", { parentRef }, { parent: parentRef });
+  }
+  if (ctx.parent_archived_at !== null) {
+    const parentRef = formatTaskRef(ctx.project_key, ctx.parent_number as number);
+    throw new AppError("PARENT_ARCHIVED", { parentRef }, { parent: parentRef });
+  }
+  const now = Date.now();
+  const allowed = sql`exists (select 1 from task t join project p on p.id = t.project_id
+    where t.id = ${ctx.id} and t.archive_root_id = ${ctx.id} and p.archived_at is null
+      and (t.parent_id is null or exists (select 1 from task pt where pt.id = t.parent_id
+        and pt.archived_at is null)))`;
+  const restored = sql`exists (select 1 from task where id = ${ctx.id} and archived_at is null
+    and updated_at = ${now})`;
+  const ownDone = isDoneCategory(ctx.status_category) ? 1 : 0;
+  const results = await db.batch(
+    [
+      raw(
+        db,
+        sql`update task set archived_at = null, archived_by = null, archive_root_id = null,
+            updated_at = case when id = ${ctx.id} then ${now} else updated_at end,
+            updated_by = case when id = ${ctx.id} then ${scope.actor.userId} else updated_by end
+          where archive_root_id = ${ctx.id} and (${allowed})`,
+      ),
+      chainCounters(
+        db,
+        ctx.parent_id,
+        sql`(select descendant_count + 1 from task where id = ${ctx.id})`,
+        sql`(select descendant_done_count + ${ownDone} from task where id = ${ctx.id})`,
+        restored,
+      ),
+      guardedChange(db, restored, {
+        workspaceId: scope.workspaceId,
+        projectId: ctx.project_id,
+        subject: { type: "task", id: ctx.id },
+        action: "task.restored",
+        actorId: scope.actor.userId,
+        via,
+        changes: {},
+        at: now,
+      }),
+    ].filter((q): q is Compilable => q !== null),
+  );
+  const count = results[0]?.changes ?? 0;
+  if (count === 0) {
+    const parentRef =
+      ctx.parent_number === null ? ref.key : formatTaskRef(ctx.project_key, ctx.parent_number);
+    throw new AppError("PARENT_ARCHIVED", { parentRef }, { parent: parentRef });
+  }
+  return count;
+}

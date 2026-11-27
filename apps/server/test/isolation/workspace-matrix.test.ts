@@ -82,6 +82,11 @@ const CLASSIFICATION: Record<string, Kind> = {
   "GET /api/workspaces/{id}/projects/{key}/tasks": "workspace",
   "POST /api/workspaces/{id}/tasks/{ref}/reparent": "workspace",
   "PATCH /api/workspaces/{id}/projects/{key}": "workspace",
+  "POST /api/workspaces/{id}/projects/{key}/archive": "workspace",
+  "POST /api/workspaces/{id}/projects/{key}/restore": "workspace",
+  "GET /api/workspaces/{id}/projects/{key}/archive": "workspace",
+  "POST /api/workspaces/{id}/tasks/{ref}/archive": "workspace",
+  "POST /api/workspaces/{id}/tasks/{ref}/restore": "workspace",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */

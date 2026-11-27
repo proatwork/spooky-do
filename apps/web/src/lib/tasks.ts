@@ -168,3 +168,32 @@ export function reparentTask(workspaceId: string, ref: string, parent: string | 
 /** Open subtasks at any depth: those not in a done or cancelled column (spec FR-019). */
 export const openDescendants = (task: Pick<Task, "progress">) =>
   task.progress.total - task.progress.done;
+
+export function archiveTask(workspaceId: string, ref: string) {
+  return unwrap<{ archivedCount: number }>(
+    api.api.workspaces[":id"].tasks[":ref"].archive.$post({ param: { id: workspaceId, ref } }),
+  );
+}
+
+export function restoreTask(workspaceId: string, ref: string) {
+  return unwrap<{ restoredCount: number }>(
+    api.api.workspaces[":id"].tasks[":ref"].restore.$post({ param: { id: workspaceId, ref } }),
+  );
+}
+
+type ArchiveEndpoint = (typeof api.api.workspaces)[":id"]["projects"][":key"]["archive"];
+export type ArchivePage = InferResponseType<ArchiveEndpoint["$get"], 200>;
+
+export const archiveQuery = (workspaceId: string, key: string) =>
+  infiniteQueryOptions({
+    queryKey: [...taskKeys.project(workspaceId, key), "archive"] as const,
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last: ArchivePage) => last.nextCursor ?? undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap<ArchivePage>(
+        api.api.workspaces[":id"].projects[":key"].archive.$get({
+          param: { id: workspaceId, key },
+          query: pageParam ? { cursor: pageParam } : {},
+        }),
+      ),
+  });

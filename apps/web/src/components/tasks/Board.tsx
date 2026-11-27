@@ -48,6 +48,7 @@ import { CONTROL_CLASS, ErrorText } from "../ui/field";
 import { Menu, MenuItem } from "../ui/menu";
 import { Select } from "../ui/select";
 import { ErrorState, Skeleton } from "../ui/states";
+import { useArchiveTask } from "./ArchiveTask";
 import { useCompleteParentGuard } from "./CompleteParent";
 import { TaskCard } from "./TaskCard";
 
@@ -96,6 +97,7 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
   const [moving, setMoving] = useState<Task | null>(null);
   const [error, setError] = useState<string | null>(null);
   const complete = useCompleteParentGuard();
+  const archive = useArchiveTask(workspaceId, projectKey);
   /** Where the card was last announced as being over; the drop announces the same place. */
   const lastOver = useRef<{ column: string; position: number; total: number } | null>(null);
   const sensors = useSensors(
@@ -247,6 +249,7 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
               column={column}
               canEdit={canEdit}
               onMoveTo={setMoving}
+              onArchive={archive.request}
             />
           ))}
         </div>
@@ -269,6 +272,7 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
         />
       ) : null}
       {complete.dialog}
+      {archive.dialog}
     </section>
   );
 }
@@ -288,12 +292,14 @@ function BoardColumn({
   column,
   canEdit,
   onMoveTo,
+  onArchive,
 }: {
   workspaceId: string;
   projectKey: string;
   column: Column;
   canEdit: boolean;
   onMoveTo: (task: Task) => void;
+  onArchive: (task: Task) => void;
 }) {
   const { t } = useTranslation();
   const query = useInfiniteQuery(columnTasksQuery(workspaceId, projectKey, column.id));
@@ -328,6 +334,7 @@ function BoardColumn({
                 workspaceId={workspaceId}
                 canEdit={canEdit}
                 onMoveTo={onMoveTo}
+                onArchive={onArchive}
               />
             ))}
           </ul>
@@ -358,11 +365,13 @@ function SortableCard({
   workspaceId,
   canEdit,
   onMoveTo,
+  onArchive,
 }: {
   task: Task;
   workspaceId: string;
   canEdit: boolean;
   onMoveTo: (task: Task) => void;
+  onArchive: (task: Task) => void;
 }) {
   const { t } = useTranslation();
   const {
@@ -413,6 +422,7 @@ function SortableCard({
               trigger={<MoreIcon />}
             >
               <MenuItem onClick={() => onMoveTo(task)}>{t("board.moveTo")}</MenuItem>
+              <MenuItem onClick={() => onArchive(task)}>{t("tasks.archiveAction")}</MenuItem>
             </Menu>
           ) : null
         }

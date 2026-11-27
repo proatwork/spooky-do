@@ -9,6 +9,7 @@ import {
 } from "@ppm/shared";
 import type { AppEnv } from "../http/context";
 import {
+  ArchivePageSchema,
   numberInProject,
   projectParams,
   requireRef,
@@ -19,8 +20,9 @@ import {
 import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
 import { workspaceAccess } from "../permissions/workspace-access";
-import { reparentTask } from "../repositories/hierarchy";
+import { archiveTask, reparentTask, restoreTask } from "../repositories/hierarchy";
 import {
+  archivePage,
   childrenPage,
   columnPage,
   createTask,
@@ -184,6 +186,30 @@ const reparentRoute = createRoute({
   },
 });
 
+const taskArchiveRoute = (action: "archive" | "restore") =>
+  createRoute({
+    method: "post",
+    path: `/api/workspaces/{id}/tasks/{ref}/${action}`,
+    middleware: [requireSession, workspaceAccess("member", { write: true })] as const,
+    request: { params: taskParams },
+    responses: {
+      200: jsonContent(
+        action === "archive"
+          ? z.object({ archivedCount: z.number() })
+          : z.object({ restoredCount: z.number() }),
+      ),
+      ...errorResponses(401, 403, 404, 409),
+    },
+  });
+
+const archiveListRoute = createRoute({
+  method: "get",
+  path: "/api/workspaces/{id}/projects/{key}/archive",
+  middleware: [requireSession, workspaceAccess("viewer")] as const,
+  request: { params: projectParams, query: z.object({ cursor: z.string().optional() }) },
+  responses: { 200: jsonContent(ArchivePageSchema), ...errorResponses(401, 404) },
+});
+
 export const taskRoutes = new OpenAPIHono<AppEnv>()
   .openapi(createTaskRoute, async (c) => {
     const { key } = c.req.valid("param");
@@ -285,4 +311,31 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
       requestVia(c),
     );
     return c.json({ task }, 200);
+  })
+  .openapi(taskArchiveRoute("archive"), async (c) => {
+    const archivedCount = await archiveTask(
+      c.env.DB,
+      c.var.scope,
+      requireRef(c.req.valid("param").ref),
+      requestVia(c),
+    );
+    return c.json({ archivedCount }, 200);
+  })
+  .openapi(taskArchiveRoute("restore"), async (c) => {
+    const restoredCount = await restoreTask(
+      c.env.DB,
+      c.var.scope,
+      requireRef(c.req.valid("param").ref),
+      requestVia(c),
+    );
+    return c.json({ restoredCount }, 200);
+  })
+  .openapi(archiveListRoute, async (c) => {
+    const page = await archivePage(
+      c.env.DB,
+      c.var.scope,
+      c.req.valid("param").key,
+      c.req.valid("query").cursor,
+    );
+    return c.json(page, 200);
   });

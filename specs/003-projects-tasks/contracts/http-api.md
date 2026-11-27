@@ -40,7 +40,7 @@ when one task is opened.
 |---|---|---|---|---|---|
 | `GET /workspaces/{id}/projects?archived` | viewer | `archived=true` lists archived projects | `[Project]` with `openTaskCount`, by name | — | 3 |
 | `POST /workspaces/{id}/projects` | member | `{ name, key, description? }` | 201 `{ project, columns }` | `PROJECT_KEY_TAKEN`, `VALIDATION_FAILED`, `WORKSPACE_ARCHIVED` | 3 |
-| `GET /workspaces/{id}/projects/{key}` | viewer | — | `{ project, columns }` | — | 3 |
+| `GET /workspaces/{id}/projects/{key}` | viewer | — | `{ project, columns, taskCount }` (`taskCount`: live tasks, for the archive confirmation) | — | 3 |
 | `PATCH /workspaces/{id}/projects/{key}` | member | `{ name?, description?, showSubtasksOnBoard? }` | `{ project }` | `PROJECT_ARCHIVED` | 4 |
 | `POST /workspaces/{id}/projects/{key}/archive` | admin | — | `{ project, taskCount }` | — | 4 |
 | `POST /workspaces/{id}/projects/{key}/restore` | admin | — | `{ project }` | — | 4 |
@@ -51,7 +51,7 @@ when one task is opened.
 |---|---|---|---|---|---|
 | `GET /workspaces/{id}/projects/{key}/columns/{columnId}/tasks?cursor` | viewer | — | `Page<Task>` ordered by `(rank, id)`. Top-level only unless `showSubtasksOnBoard`. | — | 3 |
 | `GET /workspaces/{id}/projects/{key}/tasks?parent&sort&order&cursor` | viewer | `parent=root` or a task `ref`; `sort` = `number`, `title`, `status`, `priority` or `dueDate` | `Page<Task>`: the children of `parent`, sorted among themselves | — | 3 |
-| `GET /workspaces/{id}/projects/{key}/archive?cursor` | viewer | — | `Page<Task>` of archive roots, newest first, each with `archivedSubtaskCount` | — | 3 |
+| `GET /workspaces/{id}/projects/{key}/archive?cursor` | viewer | — | `Page<{ task, archivedByName, archivedSubtaskCount }>` of archive roots, newest first | — | 3 |
 | `POST /workspaces/{id}/projects/{key}/tasks` | member | `{ title, columnId?, parent?, before?, after? }`. `columnId` defaults to the first column; `parent` is a ref; `before`/`after` are refs of neighbours in the column (default: last). | 201 `{ task }` | `HIERARCHY_TOO_DEEP`, `PARENT_ARCHIVED`, `PROJECT_ARCHIVED` | 4 |
 | `GET /workspaces/{id}/tasks/{ref}` | viewer | — | `{ task, projectArchived }`: the task with `description` and `ancestors`, and whether its project is archived (for the read-only banner) | — | 4 |
 | `PATCH /workspaces/{id}/tasks/{ref}` | member | `{ title?, description?, priority?, dueDate? }` (`dueDate: null` clears it) | `{ task }` | `PROJECT_ARCHIVED` | 4 |

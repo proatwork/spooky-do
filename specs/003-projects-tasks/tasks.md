@@ -212,7 +212,7 @@ sort the list; the last view is restored.
 **Independent test:** archive a parent and see its subtree go; restore it; archive and restore a
 project as a workspace admin.
 
-- [ ] T046 [P] [US5] Server tests in `apps/server/test/routes/archive.test.ts`:
+- [X] T046 [P] [US5] Server tests in `apps/server/test/routes/archive.test.ts`:
   - archive a subtree, with the count returned and `archive_root_id` shared;
   - restore exactly that subtree, leaving a descendant archived earlier on its own;
   - `PARENT_ARCHIVED` when restoring below an archived parent;
@@ -221,10 +221,10 @@ project as a workspace admin.
   - writes refused in an archived project;
   - the archive list;
   - budgets: task archive and restore 5, project archive and restore 4, archive list 3.
-- [ ] T047 [P] [US5] Web tests in `apps/web/test/archive.test.tsx`: confirmations with counts, the archive page and restore, the blocked subtask restore message, the archived-project banner, no project archive option for Members
-- [ ] T048 [P] [US5] End-to-end in `apps/web/e2e/archive.spec.ts`: quickstart scenarios 13–14
-- [ ] T049 [US5] Task archive and restore in `apps/server/src/repositories/tasks.ts` and `hierarchy.ts` (data-model.md `task.archived_at`, `task.archived_by`, `task.archive_root_id`; restore guarded by the parent's state), and project archive and restore in `apps/server/src/repositories/projects.ts` (data-model.md `project.archived_at`, `project.archived_by`); routes in `apps/server/src/routes/tasks.ts` and `projects.ts`
-- [ ] T050 [US5] Archive page `apps/web/src/routes/_app/workspace/$id/p/$key/archive.tsx`, archived projects page `apps/web/src/routes/_app/workspace/$id/projects/archived.tsx`, confirmations, and the read-only banner on archived projects' screens
+- [X] T047 [P] [US5] Web tests in `apps/web/test/archive.test.tsx`: confirmations with counts, the archive page and restore, the blocked subtask restore message, the archived-project banner, no project archive option for Members
+- [X] T048 [P] [US5] End-to-end in `apps/web/e2e/archive.spec.ts`: quickstart scenarios 13–14
+- [X] T049 [US5] Task archive and restore in `apps/server/src/repositories/tasks.ts` and `hierarchy.ts` (data-model.md `task.archived_at`, `task.archived_by`, `task.archive_root_id`; restore guarded by the parent's state), and project archive and restore in `apps/server/src/repositories/projects.ts` (data-model.md `project.archived_at`, `project.archived_by`); routes in `apps/server/src/routes/tasks.ts` and `projects.ts`
+- [X] T050 [US5] Archive page `apps/web/src/routes/_app/workspace/$id/p/$key/archive.tsx`, archived projects page `apps/web/src/routes/_app/workspace/$id/projects/archived.tsx`, confirmations, and the read-only banner on archived projects' screens
 
 **Checkpoint:** T046–T048 pass.
 

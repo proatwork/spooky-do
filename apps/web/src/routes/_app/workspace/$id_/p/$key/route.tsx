@@ -20,7 +20,8 @@ export const Route = createFileRoute("/_app/workspace/$id_/p/$key")({
 export function useProjectAccess(workspaceId: string) {
   const { workspace } = useWorkspace(workspaceId);
   const canEdit = Boolean(workspace && workspace.role !== "viewer" && !workspace.archived);
-  return { workspace, canEdit, isViewer: workspace?.role === "viewer" };
+  const isAdmin = Boolean(workspace && workspace.role === "admin" && !workspace.archived);
+  return { workspace, canEdit, isAdmin, isViewer: workspace?.role === "viewer" };
 }
 
 function ProjectLayout() {
@@ -43,7 +44,7 @@ function ProjectLayout() {
   }
   if (!project.data) return <Skeleton rows={4} />;
   const { project: p } = project.data;
-  const view = (to: "board" | "list" | "settings", label: string) => (
+  const view = (to: "board" | "list" | "archive" | "settings", label: string) => (
     <Link
       to={`/workspace/$id/p/$key/${to}`}
       params={{ id, key: p.key }}
@@ -69,6 +70,7 @@ function ProjectLayout() {
         <div className="flex flex-wrap gap-1">
           {view("board", t("projects.board"))}
           {view("list", t("projects.list"))}
+          {view("archive", t("projects.archiveView"))}
           {view("settings", t("projects.settings"))}
         </div>
       </PageHeader>
