@@ -23,7 +23,8 @@ The owner asked for these to be decided rather than asked. `/speckit-clarify` ca
   page yet. Only workspace members are suggested; text that doesn't match anyone stays plain text.
 - **History recorded before this feature is shown with the detail it has.** Changes made in
   feature 003 that didn't record their "before" value read as, for example, "Ana moved this to In
-  Progress" instead of "from To Do to In Progress".
+  Progress" instead of "from To Do to In Progress", and a title change made then reads "renamed
+  this to "…"".
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -322,8 +323,8 @@ Every write MUST include its change record in the same atomic write (constitutio
 | Mention of a former member | Everyone | Next to the name | "No longer in this workspace" |
 | No match for a mention | The person writing | In the suggestions | "No one in this workspace matches \"{text}\"." |
 | No activity yet | Everyone | Project Activity view | "Nothing has happened in this project yet." |
-| Change sentences | Everyone | Timeline and Activity view | "{person} created this task", "{person} renamed this from \"{old}\" to \"{new}\"", "{person} edited the description", "{person} moved this from {from} to {to}" (or "to {to}" when {from} wasn't recorded), "{person} set the priority to {priority}", "{person} set the due date to {date}", "{person} cleared the due date", "{person} assigned {people}", "{person} unassigned {people}", "{person} moved this under {task}", "{person} moved this to the top level", "{person} archived this task", "{person} archived {task} with its subtasks" (on a subtask archived with its parent), "{person} restored this task" |
-| Change made outside the app | Everyone | After the sentence | "via the API", "via MCP", "via {plugin}" |
+| Change sentences | Everyone | Timeline and Activity view | "{person} created this task", "{person} renamed this from \"{old}\" to \"{new}\"" (or "renamed this to \"{new}\"" when {old} wasn't recorded), "{person} edited the description", "{person} moved this from {from} to {to}" (or "to {to}" when {from} wasn't recorded), "{person} set the priority to {priority}", "{person} set the due date to {date}", "{person} cleared the due date", "{person} assigned {people}", "{person} unassigned {people}", "{person} moved this under {task}", "{person} moved this to the top level", "{person} archived this task", "{person} archived {task} with its subtasks" (on a subtask archived with its parent), "{person} restored this task" |
+| Change made outside the app | Everyone | After the sentence | "via the API", "via MCP", "via a plugin" (amended 2026-11-27, plan research R8: plugins don't record their name yet) |
 | Comment count | Everyone | On cards and rows (accessible name) | "{count} comments" |
 
 All other wording follows `GLOSSARY.md`. New terms: Comment, Mention, Timeline, Activity (of a
