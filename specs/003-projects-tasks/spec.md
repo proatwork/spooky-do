@@ -151,7 +151,7 @@ workspace home and every task from its board or list.
 2. **Given** a workspace without projects, **Then** the home says there are no projects yet and,
    for Members and Admins, offers to create the first one.
 3. **Given** a project, **Then** the person can switch between the board and the list, and the
-   project remembers the last view they used.
+   project remembers, in this browser, the last view they used.
 4. **Given** the list view, **When** the person sorts by number, title, status, priority or due
    date, **Then** siblings are sorted within their parent and the tree stays intact.
 5. **Given** a project the person last viewed, **When** they come back to the workspace, **Then**
@@ -313,8 +313,8 @@ task detail update in the other.
 
 **Views**
 
-- **FR-022**: Each project MUST offer a board and a list view, remember the last one each person
-  used, and in the list view allow sorting by number, title, status, priority and due date, with
+- **FR-022**: Each project MUST offer a board and a list view, remember in the browser the last
+  one each person used, and in the list view allow sorting by number, title, status, priority and due date, with
   siblings sorted within their parent.
 - **FR-023**: Columns MUST load their tasks in pages as the person scrolls, so a project with
   10,000 tasks stays responsive.
@@ -366,8 +366,8 @@ task detail update in the other.
 - **Task assignee**: links a task to a workspace member; a task can have many.
 - **Change record**: who changed which project or task, when, through what, and what changed. It's
   the basis for live updates now and for plugins, webhooks and the activity feed later.
-- **View preference**: per person and project, the last view used (board or list) and which tree
-  rows are collapsed.
+- **View preference**: per person and project, in this browser: the last view used (board or
+  list) and which tree rows are collapsed.
 
 ## Performance and Query Budget *(constitution Principle X)*
 
@@ -386,14 +386,21 @@ looking at the same project.
 | List a workspace's projects (with open-task counts) | 3 |
 | Create a project | 3 |
 | Open a project (columns and settings) | 3 |
-| Load one page of a column or list | 3 |
+| Edit a project | 4 |
+| Archive or restore a project | 4 |
+| Load one page of a column, of top-level tasks, or of a task's children | 3 |
+| List a project's archive | 3 |
 | Open a task (with ancestors, assignees and subtask progress) | 4 |
-| Create a task or subtask | 3 |
-| Edit a task field or its assignees | 3 |
-| Move a task (column or position) | 3 |
-| Move a task to another parent | 4 |
-| Archive or restore a task with its subtree | 4 |
-| Archive or restore a project | 3 |
+| Create a task or subtask | 4 |
+| Edit a task field or its assignees | 4 |
+| Move a task (column or position) | 4 |
+| Move a task to another parent | 5 |
+| Archive or restore a task with its subtree | 5 |
+| Open a project's live connection | 3 |
+
+The session and workspace-access checks take 2 of each budget (feature 001). Writes read once
+before their atomic write, for rank neighbours or the values the change record needs (plan
+research R2; amended 2026-11-27 from tighter first estimates).
 
 Every write MUST include its change record in the same atomic write (constitution IV).
 
