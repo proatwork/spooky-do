@@ -41,9 +41,9 @@ Scenarios 6, 7, 9 and 11 also have automated tests. Record the manual results in
 | 5–7, 9 | 2026-11-27 | Pass (automated) | `e2e/appearance.spec.ts`, `test/appearance*.test.ts*`, three browsers |
 | 8 | 2026-11-27 | Pass (automated) | `test/account-menu.test.tsx` |
 | 10 | 2026-11-27 | Pass (automated) | `e2e/keyboard.spec.ts`, three browsers (WebKit with Option+Tab, as Safari users do) |
-| 11 | — | Unverified | The reduced-motion and forced-colours CSS is in `styles.css`; no one has looked at it in high-contrast mode yet |
+| 11 | 2026-11-27 | Pass (manual, owner) | Reviewed by the owner, including Light/Dark, Orange and Teal |
 | 12 | — | Unverified by hand | The rewrite and escaping are covered by `apps/server/test/http/page.test.ts` and the T002 spike under `wrangler dev`; a full `pnpm dev` run with a renamed `APP_NAME` hasn't been done |
-| 13 | — | Unverified | Manual screen-reader pass, not run |
+| 13 | 2026-11-27 | Pass (manual, owner) | Reviewed by the owner |
 | SC-002 | 2026-11-27 | Pass (automated) | `e2e/a11y.spec.ts`: 0 WCAG 2.2 AA violations on every screen, Light and Dark, in Chromium and WebKit. Firefox is skipped: under axe its page process crashes on `aria-labelledby` name computation. Base UI's focus guards are excluded as third-party internals. Fixed on the way: the switcher and account-menu names now start with their visible text (2.5.3) |
 
 ### 001 test changes (SC-006)
