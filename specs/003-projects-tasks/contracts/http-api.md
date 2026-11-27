@@ -53,7 +53,7 @@ when one task is opened.
 | `GET /workspaces/{id}/projects/{key}/tasks?parent&sort&order&cursor` | viewer | `parent=root` or a task `ref`; `sort` = `number`, `title`, `status`, `priority` or `dueDate` | `Page<Task>`: the children of `parent`, sorted among themselves | — | 3 |
 | `GET /workspaces/{id}/projects/{key}/archive?cursor` | viewer | — | `Page<Task>` of archive roots, newest first, each with `archivedSubtaskCount` | — | 3 |
 | `POST /workspaces/{id}/projects/{key}/tasks` | member | `{ title, columnId?, parent?, before?, after? }`. `columnId` defaults to the first column; `parent` is a ref; `before`/`after` are refs of neighbours in the column (default: last). | 201 `{ task }` | `HIERARCHY_TOO_DEEP`, `PARENT_ARCHIVED`, `PROJECT_ARCHIVED` | 4 |
-| `GET /workspaces/{id}/tasks/{ref}` | viewer | — | `{ task }` with `description` and `ancestors` | — | 4 |
+| `GET /workspaces/{id}/tasks/{ref}` | viewer | — | `{ task, projectArchived }`: the task with `description` and `ancestors`, and whether its project is archived (for the read-only banner) | — | 4 |
 | `PATCH /workspaces/{id}/tasks/{ref}` | member | `{ title?, description?, priority?, dueDate? }` (`dueDate: null` clears it) | `{ task }` | `PROJECT_ARCHIVED` | 4 |
 | `PUT /workspaces/{id}/tasks/{ref}/assignees` | member | `{ userIds: [...] }`, the whole set | `{ task }` | `NOT_A_MEMBER` | 4 |
 | `POST /workspaces/{id}/tasks/{ref}/move` | member | `{ columnId, before?, after? }` (refs of the new neighbours) | `{ task }` | `PROJECT_ARCHIVED` | 4 |

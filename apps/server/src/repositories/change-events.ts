@@ -29,7 +29,12 @@ export interface ChangeInput {
  * The insert for one change record. `sequence` is computed in the same statement, per subject
  * (data-model.md `change_event.sequence`), so concurrent batches can't share one.
  */
-export function changeEventInsert(db: Db, input: ChangeInput): Compilable {
+export function changeEventInsert(
+  db: Db,
+  input: ChangeInput,
+  /** Written only when this holds, e.g. when the change it records actually happened. */
+  guard: RawBuilder<unknown> = sql`1`,
+): Compilable {
   if (!(CHANGE_ACTIONS as readonly string[]).includes(input.action)) {
     throw new Error(`Unknown change action: ${input.action}`);
   }
@@ -39,9 +44,11 @@ export function changeEventInsert(db: Db, input: ChangeInput): Compilable {
       (id, workspace_id, project_id, subject_type, subject_id, sequence, action, actor_id, via,
        changes, created_at)
       select ${newId()}, ${input.workspaceId}, ${input.projectId}, ${input.subject.type},
-        ${input.subject.id}, coalesce(max(sequence), 0) + 1, ${input.action}, ${input.actorId},
+        ${input.subject.id}, next_sequence, ${input.action}, ${input.actorId},
         ${input.via}, ${JSON.stringify(input.changes)}, ${input.at}
-      from change_event
-      where subject_type = ${input.subject.type} and subject_id = ${input.subject.id}`,
+      from (select coalesce(max(sequence), 0) + 1 as next_sequence from change_event
+        where subject_type = ${input.subject.type} and subject_id = ${input.subject.id})
+      -- The guard sits outside the aggregate, which always yields one row.
+      where (${guard})`,
   );
 }

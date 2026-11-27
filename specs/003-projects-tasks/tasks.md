@@ -66,14 +66,14 @@ see the same board; as a Viewer, see it read-only.
 
 ### Tests for User Story 1
 
-- [ ] T013 [P] [US1] Server tests for projects in `apps/server/test/routes/projects.test.ts`:
+- [X] T013 [P] [US1] Server tests for projects in `apps/server/test/routes/projects.test.ts`:
   - create, with key validation, `PROJECT_KEY_TAKEN` naming the project, archived projects counted;
   - list with open-task counts;
   - get with columns;
   - Viewers get `FORBIDDEN` on create, outsiders `NOT_FOUND`;
   - a change event for each write;
   - budgets: list 3, create 3, get 3.
-- [ ] T014 [P] [US1] Server tests for task create and move in `apps/server/test/routes/tasks-board.test.ts`:
+- [X] T014 [P] [US1] Server tests for task create and move in `apps/server/test/routes/tasks-board.test.ts`:
   - numbering, including 20 concurrent creates getting 20 distinct consecutive numbers;
   - default column and last position;
   - move between and within columns writes one task row and keeps `(rank, id)` order;
@@ -91,13 +91,13 @@ see the same board; as a Viewer, see it read-only.
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] Project writes in `apps/server/src/repositories/projects.ts`: create a project linked to the starter template (data-model.md `project.template_id`) with `next_task_number` 1 (data-model.md `project.next_task_number`), mapping the unique-key violation to `PROJECT_KEY_TAKEN`; list with open-task counts from the `status_category` index (research R7)
-- [ ] T019 [US1] Task create and move in `apps/server/src/repositories/tasks.ts`:
+- [X] T018 [US1] Project writes in `apps/server/src/repositories/projects.ts`: create a project linked to the starter template (data-model.md `project.template_id`) with `next_task_number` 1 (data-model.md `project.next_task_number`), mapping the unique-key violation to `PROJECT_KEY_TAKEN`; list with open-task counts from the `status_category` index (research R7)
+- [X] T019 [US1] Task create and move in `apps/server/src/repositories/tasks.ts`:
   - create: number from data-model.md `project.next_task_number` in the same batch (research R4) into data-model.md `task.number`; copy `status_category` from the column (data-model.md `task.status_category`); rank after the column's last task (data-model.md `task.rank`); check the column belongs to the project's template (data-model.md `task.column_id`);
   - move: one row, rank between the given neighbours, `status_category` updated;
   - column pages ordered by `(rank, id)` with opaque cursors;
   - change events in the same batch.
-- [ ] T020 [US1] Routes for projects (list, create, get) and tasks (create, move, column page) in `apps/server/src/routes/projects.ts` and `apps/server/src/routes/tasks.ts`, using `workspaceAccess` (viewer for reads, member for writes; research R15); mount them in `apps/server/src/index.ts`; run `pnpm --filter @ppm/server openapi:update` and check the snapshot shows only these routes
+- [X] T020 [US1] Routes for projects (list, create, get) and tasks (create, move, column page) in `apps/server/src/routes/projects.ts` and `apps/server/src/routes/tasks.ts`, using `workspaceAccess` (viewer for reads, member for writes; research R15); mount them in `apps/server/src/index.ts`; run `pnpm --filter @ppm/server openapi:update` and check the snapshot shows only these routes
 - [ ] T021 [P] [US1] Web data layer in `apps/web/src/lib/projects.ts` and `apps/web/src/lib/tasks.ts`: query keys, project and column-page queries, create and move mutations with optimistic updates and revert
 - [ ] T022 [US1] Workspace home project list and "Create project" dialog in `apps/web/src/routes/_app/workspace/$id/index.tsx` and `apps/web/src/components/projects/CreateProjectDialog.tsx`, replacing the empty state (FR-006); project links in `apps/web/src/components/shell/Sidebar.tsx` / `WorkspaceNav.tsx`
 - [ ] T023 [US1] Board in `apps/web/src/components/tasks/Board.tsx`, `BoardColumn.tsx` and `TaskCard.tsx` with `@dnd-kit` (pointer, touch and keyboard sensors, announcements per contracts/ui-contract.md), quick add, paging as a column scrolls (FR-023), the "Task actions" menu with "Move to…", and the Viewer note
@@ -116,7 +116,7 @@ land on it.
 
 ### Tests for User Story 2
 
-- [ ] T025 [P] [US2] Server tests in `apps/server/test/routes/tasks-detail.test.ts`:
+- [X] T025 [P] [US2] Server tests in `apps/server/test/routes/tasks-detail.test.ts`:
   - get by ref, case-insensitive;
   - patch each field, with `dueDate: null` clearing it;
   - assignees: members only (`NOT_A_MEMBER`), removed members kept and flagged `inWorkspace: false`;
@@ -133,8 +133,8 @@ land on it.
 
 ### Implementation for User Story 2
 
-- [ ] T028 [US2] Task get, patch and assignees in `apps/server/src/repositories/tasks.ts`: get returns the task with ancestors from one recursive query (constitution XII), assignees and progress; patch writes data-model.md `task.title`, `task.description`, `task.priority`, `task.due_date` plus `updated_by`/`updated_at` and one change event; assignees replace the set in data-model.md `task_assignee`, accepting only workspace members (data-model.md `task_assignee.user_id`)
-- [ ] T029 [US2] Routes for get, patch and assignees in `apps/server/src/routes/tasks.ts`; update the OpenAPI snapshot
+- [X] T028 [US2] Task get, patch and assignees in `apps/server/src/repositories/tasks.ts`: get returns the task with ancestors from one recursive query (constitution XII), assignees and progress; patch writes data-model.md `task.title`, `task.description`, `task.priority`, `task.due_date` plus `updated_by`/`updated_at` and one change event; assignees replace the set in data-model.md `task_assignee`, accepting only workspace members (data-model.md `task_assignee.user_id`)
+- [X] T029 [US2] Routes for get, patch and assignees in `apps/server/src/routes/tasks.ts`; update the OpenAPI snapshot
 - [ ] T030 [P] [US2] Inline editors in `apps/web/src/components/ui/inline-text.tsx` and `inline-markdown.tsx` (Write/Preview tabs, `markdown-it` with raw HTML off and link validation), `people-picker.tsx`, `date-picker.tsx`, `priority.tsx` (icon and picker), per contracts/ui-contract.md
 - [ ] T031 [US2] Task detail in `apps/web/src/components/tasks/TaskDetail.tsx`, as a side panel from the board and as the page `apps/web/src/routes/_app/workspace/$id/t/$ref.tsx`; the task link survives sign-in through 001's `next` parameter (FR-010)
 - [ ] T032 [US2] Cards show assignees, priority, due date and "Overdue" text (FR-012) in `apps/web/src/components/tasks/TaskCard.tsx`

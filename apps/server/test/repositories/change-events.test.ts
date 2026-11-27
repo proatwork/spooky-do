@@ -43,6 +43,18 @@ describe("change events", () => {
     expect(rows[0]?.delivered_at).toBeNull();
   });
 
+  it("writes nothing when its guard doesn't hold", async () => {
+    const { db, input } = await setup();
+    const { sql } = await import("kysely");
+    await db.batch([changeEventInsert(db, input("t4"), sql`0`)]);
+    const rows = await db.k
+      .selectFrom("change_event")
+      .select("id")
+      .where("subject_id", "=", "t4")
+      .execute();
+    expect(rows).toEqual([]);
+  });
+
   it("refuses an unknown action before anything is written", async () => {
     const { db, input } = await setup();
     expect(() =>

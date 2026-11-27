@@ -2,10 +2,15 @@
  * Projects (feature 003 data-model.md `project`, `workflow_column`). Every function takes a
  * WorkspaceScope and filters by its workspace (constitution VI).
  */
-import type { StatusCategory } from "@ppm/shared";
+import type { ChangeVia, StatusCategory } from "@ppm/shared";
 import { AppError } from "../http/errors";
+import { newId } from "../lib/ids";
+import { changeEventInsert } from "./change-events";
 import { getDb } from "./db";
 import type { WorkspaceScope } from "./scope";
+
+/** research R13: the seeded starter template every workspace uses until template management. */
+export const STARTER_TEMPLATE_ID = "wft_starter";
 
 export interface Project {
   id: string;
@@ -50,7 +55,7 @@ type ProjectDbRow = {
   name: string;
   description: string | null;
   template_id: string;
-  show_subtasks_on_board: number;
+  show_subtasks_on_board: 0 | 1;
   next_task_number: number;
   created_by: string;
   created_at: number;
@@ -106,7 +111,136 @@ export async function getColumns(d1: D1Database, templateId: string): Promise<Co
   return (await columnsQuery(d1, templateId).execute()) as Column[];
 }
 
+/** A project and its columns in one batch (contracts budget 3 with session and access). */
+export async function getProjectWithColumns(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  key: string,
+): Promise<{ project: Project; columns: Column[] }> {
+  const db = getDb(d1);
+  const upper = key.toUpperCase();
+  const [projectRows, columnRows] = await db.batch([
+    projectQuery(d1, scope).where("key", "=", upper),
+    db.k
+      .selectFrom("workflow_column")
+      .select(["id", "name", "category", "color"])
+      .where("template_id", "=", (eb) =>
+        eb
+          .selectFrom("project")
+          .select("template_id")
+          .where("workspace_id", "=", scope.workspaceId)
+          .where("key", "=", upper),
+      )
+      .orderBy("position"),
+  ]);
+  const row = projectRows?.rows[0];
+  if (!row) throw new AppError("NOT_FOUND");
+  return {
+    project: toProject(row as unknown as ProjectDbRow),
+    columns: (columnRows?.rows ?? []) as unknown as Column[],
+  };
+}
+
 /** Refuses writes to an archived project (spec FR-029, contracts PROJECT_ARCHIVED). */
 export function assertProjectWritable(project: Pick<Project, "archivedAt">): void {
   if (project.archivedAt !== null) throw new AppError("PROJECT_ARCHIVED");
+}
+
+export interface ProjectListItem extends Project {
+  openTaskCount: number;
+}
+
+/** The workspace's projects, by name, with their open-task counts (research R7). One query. */
+export async function listProjects(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  archived: boolean,
+): Promise<ProjectListItem[]> {
+  const rows = await projectQuery(d1, scope)
+    .select((eb) =>
+      eb
+        .selectFrom("task")
+        .select((t) => t.fn.countAll<number>().as("n"))
+        .whereRef("task.project_id", "=", "project.id")
+        .where("task.archived_at", "is", null)
+        .where("task.status_category", "not in", ["done", "cancelled"])
+        .as("open_task_count"),
+    )
+    .where("archived_at", archived ? "is not" : "is", null)
+    .orderBy("name")
+    .execute();
+  return rows.map((r) => ({
+    ...toProject(r as ProjectDbRow),
+    openTaskCount: Number(r.open_task_count ?? 0),
+  }));
+}
+
+/** Data-model.md `project.key` uniqueness, archived projects included (spec Edge Cases). */
+export function isProjectKeyConflict(error: unknown): boolean {
+  return String(error).includes("project.workspace_id, project.key");
+}
+
+/** Who already holds this key, for PROJECT_KEY_TAKEN's details. */
+export async function projectNameForKey(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  key: string,
+): Promise<string | undefined> {
+  const row = await projectQuery(d1, scope).where("key", "=", key).executeTakeFirst();
+  return row?.name;
+}
+
+/**
+ * Creates a project linked to the starter template (data-model.md `project.template_id`; spec
+ * FR-003), with its change record in the same batch. A taken key throws PROJECT_KEY_TAKEN.
+ */
+export async function createProject(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  input: { name: string; key: string; description: string | null },
+  via: ChangeVia,
+): Promise<{ project: Project; columns: Column[] }> {
+  const db = getDb(d1);
+  const now = Date.now();
+  const row: ProjectDbRow = {
+    id: newId(),
+    key: input.key,
+    name: input.name,
+    description: input.description,
+    template_id: STARTER_TEMPLATE_ID,
+    show_subtasks_on_board: 0,
+    next_task_number: 1,
+    created_by: scope.actor.userId,
+    created_at: now,
+    updated_at: now,
+    archived_at: null,
+    archived_by: null,
+  };
+  let columns: Column[] = [];
+  try {
+    const results = await db.batch([
+      db.k.insertInto("project").values({ ...row, workspace_id: scope.workspaceId }),
+      changeEventInsert(db, {
+        workspaceId: scope.workspaceId,
+        projectId: row.id,
+        subject: { type: "project", id: row.id },
+        action: "project.created",
+        actorId: scope.actor.userId,
+        via,
+        changes: { key: row.key, name: row.name, description: row.description },
+        at: now,
+      }),
+      columnsQuery(d1, STARTER_TEMPLATE_ID),
+    ]);
+    columns = (results[2]?.rows ?? []) as unknown as Column[];
+  } catch (error) {
+    if (!isProjectKeyConflict(error)) throw error;
+    const holder = await projectNameForKey(d1, scope, input.key);
+    throw new AppError(
+      "PROJECT_KEY_TAKEN",
+      { key: input.key, projectName: holder },
+      { key: input.key, project: holder ?? input.key },
+    );
+  }
+  return { project: toProject(row), columns };
 }

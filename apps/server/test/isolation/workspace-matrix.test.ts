@@ -69,6 +69,16 @@ const CLASSIFICATION: Record<string, Kind> = {
   "GET /api/admin/audit": "self",
   "PATCH /api/workspaces/{id}/members/{userId}": "workspace",
   "DELETE /api/workspaces/{id}/members/{userId}": "workspace",
+  // Feature 003.
+  "GET /api/workspaces/{id}/projects": "workspace",
+  "POST /api/workspaces/{id}/projects": "workspace",
+  "GET /api/workspaces/{id}/projects/{key}": "workspace",
+  "POST /api/workspaces/{id}/projects/{key}/tasks": "workspace",
+  "GET /api/workspaces/{id}/projects/{key}/columns/{columnId}/tasks": "workspace",
+  "POST /api/workspaces/{id}/tasks/{ref}/move": "workspace",
+  "GET /api/workspaces/{id}/tasks/{ref}": "workspace",
+  "PATCH /api/workspaces/{id}/tasks/{ref}": "workspace",
+  "PUT /api/workspaces/{id}/tasks/{ref}/assignees": "workspace",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */
@@ -78,6 +88,11 @@ const BODIES: Record<string, unknown> = {
   "POST /api/workspaces/{id}/members": { userId: "x", role: "admin" },
   "POST /api/workspaces": { name: "Sneaky" },
   "PATCH /api/workspaces/{id}/members/{userId}": { role: "viewer" },
+  "POST /api/workspaces/{id}/projects": { name: "Sneaky", key: "SNK" },
+  "POST /api/workspaces/{id}/projects/{key}/tasks": { title: "Sneaky" },
+  "POST /api/workspaces/{id}/tasks/{ref}/move": { columnId: "wfc_done" },
+  "PATCH /api/workspaces/{id}/tasks/{ref}": { title: "Hijacked" },
+  "PUT /api/workspaces/{id}/tasks/{ref}/assignees": { userIds: [] },
 };
 
 /** Fills `{param}` placeholders; anything not given becomes a harmless dummy value. */

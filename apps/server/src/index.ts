@@ -29,7 +29,9 @@ import { healthRoutes } from "./routes/health";
 import { invitationRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
 import { onboardingRoutes } from "./routes/onboarding";
+import { projectRoutes } from "./routes/projects";
 import { setupRoutes } from "./routes/setup";
+import { taskRoutes } from "./routes/tasks";
 import { workspaceRoutes } from "./routes/workspaces";
 import { wsRoutes } from "./routes/ws";
 
@@ -86,7 +88,9 @@ const routes = app
   .route("/", adminUserRoutes)
   .route("/", adminProviderRoutes)
   .route("/", adminDomainRoutes)
-  .route("/", adminAuditRoutes);
+  .route("/", adminAuditRoutes)
+  .route("/", projectRoutes)
+  .route("/", taskRoutes);
 
 app.all("/api/*", () => {
   throw new AppError("NOT_FOUND");
