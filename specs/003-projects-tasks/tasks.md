@@ -80,14 +80,14 @@ see the same board; as a Viewer, see it read-only.
   - column pages of 50 with cursors;
   - `PROJECT_ARCHIVED` on writes to an archived project;
   - budgets: create 4, move 4, column page 3.
-- [ ] T015 [P] [US1] Web tests in `apps/web/test/board.test.tsx`:
+- [X] T015 [P] [US1] Web tests in `apps/web/test/board.test.tsx`:
   - columns from the project;
   - quick add keeps focus for the next title;
   - an optimistic move that reverts on failure;
   - keyboard move announcements;
   - a Viewer sees no editing controls and sees the Viewer note.
-- [ ] T016 [P] [US1] Web tests for the workspace home and sidebar in `apps/web/test/projects-home.test.tsx`: project list with counts, empty states per role, create-project dialog with key errors, sidebar project links
-- [ ] T017 [P] [US1] End-to-end in `apps/web/e2e/board.spec.ts`: quickstart scenarios 1–4 in three browsers, including a keyboard-only move
+- [X] T016 [P] [US1] Web tests for the workspace home and sidebar in `apps/web/test/projects-home.test.tsx`: project list with counts, empty states per role, create-project dialog with key errors, sidebar project links
+- [X] T017 [P] [US1] End-to-end in `apps/web/e2e/board.spec.ts`: quickstart scenarios 1–4 in three browsers, including a keyboard-only move
 
 ### Implementation for User Story 1
 
@@ -98,10 +98,10 @@ see the same board; as a Viewer, see it read-only.
   - column pages ordered by `(rank, id)` with opaque cursors;
   - change events in the same batch.
 - [X] T020 [US1] Routes for projects (list, create, get) and tasks (create, move, column page) in `apps/server/src/routes/projects.ts` and `apps/server/src/routes/tasks.ts`, using `workspaceAccess` (viewer for reads, member for writes; research R15); mount them in `apps/server/src/index.ts`; run `pnpm --filter @ppm/server openapi:update` and check the snapshot shows only these routes
-- [ ] T021 [P] [US1] Web data layer in `apps/web/src/lib/projects.ts` and `apps/web/src/lib/tasks.ts`: query keys, project and column-page queries, create and move mutations with optimistic updates and revert
-- [ ] T022 [US1] Workspace home project list and "Create project" dialog in `apps/web/src/routes/_app/workspace/$id/index.tsx` and `apps/web/src/components/projects/CreateProjectDialog.tsx`, replacing the empty state (FR-006); project links in `apps/web/src/components/shell/Sidebar.tsx` / `WorkspaceNav.tsx`
-- [ ] T023 [US1] Board in `apps/web/src/components/tasks/Board.tsx`, `BoardColumn.tsx` and `TaskCard.tsx` with `@dnd-kit` (pointer, touch and keyboard sensors, announcements per contracts/ui-contract.md), quick add, paging as a column scrolls (FR-023), the "Task actions" menu with "Move to…", and the Viewer note
-- [ ] T024 [US1] Project routes `apps/web/src/routes/_app/workspace/$id/p/$key/route.tsx` (project header with the `h1`, Board/List links) and `board.tsx`; regenerate `routeTree.gen.ts` through the router plugin build
+- [X] T021 [P] [US1] Web data layer in `apps/web/src/lib/projects.ts` and `apps/web/src/lib/tasks.ts`: query keys, project and column-page queries, create and move mutations with optimistic updates and revert
+- [X] T022 [US1] Workspace home project list and "Create project" dialog in `apps/web/src/routes/_app/workspace/$id/index.tsx` and `apps/web/src/components/projects/CreateProjectDialog.tsx`, replacing the empty state (FR-006); project links in `apps/web/src/components/shell/Sidebar.tsx` / `WorkspaceNav.tsx`
+- [X] T023 [US1] Board in `apps/web/src/components/tasks/Board.tsx`, `BoardColumn.tsx` and `TaskCard.tsx` with `@dnd-kit` (pointer, touch and keyboard sensors, announcements per contracts/ui-contract.md), quick add, paging as a column scrolls (FR-023), the "Task actions" menu with "Move to…", and the Viewer note
+- [X] T024 [US1] Project routes `apps/web/src/routes/_app/workspace/$id/p/$key/route.tsx` (project header with the `h1`, Board/List links) and `board.tsx`; regenerate `routeTree.gen.ts` through the router plugin build
 
 **Checkpoint:** T013–T017 pass. A Member can create a project and work its board.
 
@@ -123,21 +123,21 @@ land on it.
   - `PROJECT_ARCHIVED`;
   - a change event with the changed fields;
   - budgets: get 4, patch 4, assignees 4.
-- [ ] T026 [P] [US2] Web tests in `apps/web/test/task-detail.test.tsx`:
+- [X] T026 [P] [US2] Web tests in `apps/web/test/task-detail.test.tsx`:
   - every field editable in place;
   - failure reverts with the message;
   - the people picker;
   - "Overdue" as text;
   - the Markdown preview renders no raw HTML and no `javascript:` links.
-- [ ] T027 [P] [US2] End-to-end in `apps/web/e2e/task-detail.spec.ts`: quickstart scenarios 5–7, including the task link through sign-in
+- [X] T027 [P] [US2] End-to-end in `apps/web/e2e/task-detail.spec.ts`: quickstart scenarios 5–7, including the task link through sign-in
 
 ### Implementation for User Story 2
 
 - [X] T028 [US2] Task get, patch and assignees in `apps/server/src/repositories/tasks.ts`: get returns the task with ancestors from one recursive query (constitution XII), assignees and progress; patch writes data-model.md `task.title`, `task.description`, `task.priority`, `task.due_date` plus `updated_by`/`updated_at` and one change event; assignees replace the set in data-model.md `task_assignee`, accepting only workspace members (data-model.md `task_assignee.user_id`)
 - [X] T029 [US2] Routes for get, patch and assignees in `apps/server/src/routes/tasks.ts`; update the OpenAPI snapshot
-- [ ] T030 [P] [US2] Inline editors in `apps/web/src/components/ui/inline-text.tsx` and `inline-markdown.tsx` (Write/Preview tabs, `markdown-it` with raw HTML off and link validation), `people-picker.tsx`, `date-picker.tsx`, `priority.tsx` (icon and picker), per contracts/ui-contract.md
-- [ ] T031 [US2] Task detail in `apps/web/src/components/tasks/TaskDetail.tsx`, as a side panel from the board and as the page `apps/web/src/routes/_app/workspace/$id/t/$ref.tsx`; the task link survives sign-in through 001's `next` parameter (FR-010)
-- [ ] T032 [US2] Cards show assignees, priority, due date and "Overdue" text (FR-012) in `apps/web/src/components/tasks/TaskCard.tsx`
+- [X] T030 [P] [US2] Inline editors in `apps/web/src/components/ui/inline-text.tsx` and `inline-markdown.tsx` (Write/Preview tabs, `markdown-it` with raw HTML off and link validation), `people-picker.tsx`, `date-picker.tsx`, `priority.tsx` (icon and picker), per contracts/ui-contract.md
+- [X] T031 [US2] Task detail in `apps/web/src/components/tasks/TaskDetail.tsx`, as a side panel from the board and as the page `apps/web/src/routes/_app/workspace/$id/t/$ref.tsx`; the task link survives sign-in through 001's `next` parameter (FR-010)
+- [X] T032 [US2] Cards show assignees, priority, due date and "Overdue" text (FR-012) in `apps/web/src/components/tasks/TaskCard.tsx`
 
 **Checkpoint:** T025–T027 pass. **MVP:** projects, the board and task details work end to end.
 

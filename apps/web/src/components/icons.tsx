@@ -76,3 +76,48 @@ export const BackIcon = (p: IconProps) => (
     <path d="M13 8H3.5M7.5 4L3.5 8l4 4" />
   </Icon>
 );
+
+export const MoreIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="3.5" cy="8" r="0.75" fill="currentColor" />
+    <circle cx="8" cy="8" r="0.75" fill="currentColor" />
+    <circle cx="12.5" cy="8" r="0.75" fill="currentColor" />
+  </Icon>
+);
+
+/** Signal bars: as many filled as the priority is high; "urgent" is an exclamation mark. */
+export const PriorityIcon = ({ level, ...p }: IconProps & { level: 0 | 1 | 2 | 3 | 4 }) =>
+  level === 4 ? (
+    <Icon {...p}>
+      <rect x="2" y="2" width="12" height="12" rx="2.5" />
+      <path d="M8 4.75v4M8 11.25v.01" />
+    </Icon>
+  ) : (
+    <Icon {...p}>
+      {[0, 1, 2].map((i) => (
+        <path
+          key={i}
+          d={`M${3.5 + i * 4.5} ${13}V${10 - i * 3}`}
+          strokeWidth={2}
+          opacity={i < level ? 1 : 0.3}
+        />
+      ))}
+    </Icon>
+  );
+
+export const CalendarIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="2" y="3" width="12" height="11" rx="1.5" />
+    <path d="M2 6.5h12M5.5 1.75v2.5M10.5 1.75v2.5" />
+  </Icon>
+);
+
+export const GripIcon = (p: IconProps) => (
+  <Icon {...p}>
+    {[5.5, 10.5].flatMap((x) =>
+      [4, 8, 12].map((y) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="0.9" fill="currentColor" stroke="none" />
+      )),
+    )}
+  </Icon>
+);

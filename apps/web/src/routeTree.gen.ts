@@ -31,6 +31,10 @@ import { Route as AppWorkspaceIdIndexRouteImport } from './routes/_app/workspace
 import { Route as AppWorkspaceIdAuditRouteImport } from './routes/_app/workspace/$id/audit'
 import { Route as AppWorkspaceIdMembersRouteImport } from './routes/_app/workspace/$id/members'
 import { Route as AppWorkspaceIdSettingsRouteImport } from './routes/_app/workspace/$id/settings'
+import { Route as AppWorkspaceIdPKeyRouteRouteImport } from './routes/_app/workspace/$id_/p/$key/route'
+import { Route as AppWorkspaceIdTRefRouteImport } from './routes/_app/workspace/$id_/t/$ref'
+import { Route as AppWorkspaceIdPKeyIndexRouteImport } from './routes/_app/workspace/$id_/p/$key/index'
+import { Route as AppWorkspaceIdPKeyBoardRouteImport } from './routes/_app/workspace/$id_/p/$key/board'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -141,6 +145,26 @@ const AppWorkspaceIdSettingsRoute = AppWorkspaceIdSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppWorkspaceIdRouteRoute,
 } as any)
+const AppWorkspaceIdPKeyRouteRoute = AppWorkspaceIdPKeyRouteRouteImport.update({
+  id: '/workspace/$id_/p/$key',
+  path: '/workspace/$id/p/$key',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWorkspaceIdTRefRoute = AppWorkspaceIdTRefRouteImport.update({
+  id: '/workspace/$id_/t/$ref',
+  path: '/workspace/$id/t/$ref',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWorkspaceIdPKeyIndexRoute = AppWorkspaceIdPKeyIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppWorkspaceIdPKeyRouteRoute,
+} as any)
+const AppWorkspaceIdPKeyBoardRoute = AppWorkspaceIdPKeyBoardRouteImport.update({
+  id: '/board',
+  path: '/board',
+  getParentRoute: () => AppWorkspaceIdPKeyRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -164,6 +188,10 @@ export interface FileRoutesByFullPath {
   '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/workspace/$id/': typeof AppWorkspaceIdIndexRoute
+  '/workspace/$id/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
+  '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
+  '/workspace/$id/p/$key/': typeof AppWorkspaceIdPKeyIndexRoute
 }
 export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
@@ -185,6 +213,9 @@ export interface FileRoutesByTo {
   '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/workspace/$id': typeof AppWorkspaceIdIndexRoute
+  '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
+  '/workspace/$id/p/$key': typeof AppWorkspaceIdPKeyIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -210,6 +241,10 @@ export interface FileRoutesById {
   '/_app/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/_app/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/_app/workspace/$id/': typeof AppWorkspaceIdIndexRoute
+  '/_app/workspace/$id_/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
+  '/_app/workspace/$id_/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/_app/workspace/$id_/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
+  '/_app/workspace/$id_/p/$key/': typeof AppWorkspaceIdPKeyIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -235,6 +270,10 @@ export interface FileRouteTypes {
     | '/workspace/$id/members'
     | '/workspace/$id/settings'
     | '/workspace/$id/'
+    | '/workspace/$id/p/$key'
+    | '/workspace/$id/t/$ref'
+    | '/workspace/$id/p/$key/board'
+    | '/workspace/$id/p/$key/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/setup'
@@ -256,6 +295,9 @@ export interface FileRouteTypes {
     | '/workspace/$id/members'
     | '/workspace/$id/settings'
     | '/workspace/$id'
+    | '/workspace/$id/t/$ref'
+    | '/workspace/$id/p/$key/board'
+    | '/workspace/$id/p/$key'
   id:
     | '__root__'
     | '/_app'
@@ -280,6 +322,10 @@ export interface FileRouteTypes {
     | '/_app/workspace/$id/members'
     | '/_app/workspace/$id/settings'
     | '/_app/workspace/$id/'
+    | '/_app/workspace/$id_/p/$key'
+    | '/_app/workspace/$id_/t/$ref'
+    | '/_app/workspace/$id_/p/$key/board'
+    | '/_app/workspace/$id_/p/$key/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -447,6 +493,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdSettingsRouteImport
       parentRoute: typeof AppWorkspaceIdRouteRoute
     }
+    '/_app/workspace/$id_/p/$key': {
+      id: '/_app/workspace/$id_/p/$key'
+      path: '/workspace/$id/p/$key'
+      fullPath: '/workspace/$id/p/$key'
+      preLoaderRoute: typeof AppWorkspaceIdPKeyRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/workspace/$id_/t/$ref': {
+      id: '/_app/workspace/$id_/t/$ref'
+      path: '/workspace/$id/t/$ref'
+      fullPath: '/workspace/$id/t/$ref'
+      preLoaderRoute: typeof AppWorkspaceIdTRefRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/workspace/$id_/p/$key/': {
+      id: '/_app/workspace/$id_/p/$key/'
+      path: '/'
+      fullPath: '/workspace/$id/p/$key/'
+      preLoaderRoute: typeof AppWorkspaceIdPKeyIndexRouteImport
+      parentRoute: typeof AppWorkspaceIdPKeyRouteRoute
+    }
+    '/_app/workspace/$id_/p/$key/board': {
+      id: '/_app/workspace/$id_/p/$key/board'
+      path: '/board'
+      fullPath: '/workspace/$id/p/$key/board'
+      preLoaderRoute: typeof AppWorkspaceIdPKeyBoardRouteImport
+      parentRoute: typeof AppWorkspaceIdPKeyRouteRoute
+    }
   }
 }
 
@@ -489,6 +563,22 @@ const AppWorkspaceIdRouteRouteChildren: AppWorkspaceIdRouteRouteChildren = {
 const AppWorkspaceIdRouteRouteWithChildren =
   AppWorkspaceIdRouteRoute._addFileChildren(AppWorkspaceIdRouteRouteChildren)
 
+interface AppWorkspaceIdPKeyRouteRouteChildren {
+  AppWorkspaceIdPKeyBoardRoute: typeof AppWorkspaceIdPKeyBoardRoute
+  AppWorkspaceIdPKeyIndexRoute: typeof AppWorkspaceIdPKeyIndexRoute
+}
+
+const AppWorkspaceIdPKeyRouteRouteChildren: AppWorkspaceIdPKeyRouteRouteChildren =
+  {
+    AppWorkspaceIdPKeyBoardRoute: AppWorkspaceIdPKeyBoardRoute,
+    AppWorkspaceIdPKeyIndexRoute: AppWorkspaceIdPKeyIndexRoute,
+  }
+
+const AppWorkspaceIdPKeyRouteRouteWithChildren =
+  AppWorkspaceIdPKeyRouteRoute._addFileChildren(
+    AppWorkspaceIdPKeyRouteRouteChildren,
+  )
+
 interface AppRouteChildren {
   AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
   AppChangePasswordRoute: typeof AppChangePasswordRoute
@@ -496,6 +586,8 @@ interface AppRouteChildren {
   AppProfileRoute: typeof AppProfileRoute
   AppIndexRoute: typeof AppIndexRoute
   AppWorkspaceIdRouteRoute: typeof AppWorkspaceIdRouteRouteWithChildren
+  AppWorkspaceIdPKeyRouteRoute: typeof AppWorkspaceIdPKeyRouteRouteWithChildren
+  AppWorkspaceIdTRefRoute: typeof AppWorkspaceIdTRefRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -505,6 +597,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppProfileRoute: AppProfileRoute,
   AppIndexRoute: AppIndexRoute,
   AppWorkspaceIdRouteRoute: AppWorkspaceIdRouteRouteWithChildren,
+  AppWorkspaceIdPKeyRouteRoute: AppWorkspaceIdPKeyRouteRouteWithChildren,
+  AppWorkspaceIdTRefRoute: AppWorkspaceIdTRefRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

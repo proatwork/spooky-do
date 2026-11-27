@@ -425,12 +425,37 @@
     "keyFixed": "The key can't change, so task numbers and links keep working.",
     "archiveConfirm_one": "Archive {{project}}? Its {{count}} task becomes read-only and it leaves the project list. You can restore it later.",
     "archiveConfirm_other": "Archive {{project}}? Its {{count}} tasks become read-only and it leaves the project list. You can restore it later.",
-    "archivedBanner": "This project is archived, so it's read-only. A workspace admin can restore it."
+    "archivedBanner": "This project is archived, so it's read-only. A workspace admin can restore it.",
+    "title": "Projects",
+    "createTitle": "Create a project",
+    "nameLabel": "Name",
+    "keyLabel": "Key",
+    "keyHint": "Task numbers start with it, like {{key}}-1.",
+    "descriptionLabel": "Description (optional)",
+    "openTasks_one": "{{count}} open task",
+    "openTasks_other": "{{count}} open tasks",
+    "board": "Board",
+    "list": "List",
+    "views": "Views",
+    "nameInvalid": "Enter a project name, up to {{max}} characters."
   },
   "board": {
     "emptyColumn": "No tasks here.",
     "addTask": "Add task",
-    "viewerNote": "You're a Viewer here, so you can see tasks but not change them."
+    "viewerNote": "You're a Viewer here, so you can see tasks but not change them.",
+    "label": "Board",
+    "addTaskLabel": "New task in {{column}}",
+    "taskActions": "Task actions",
+    "moveTo": "Move to…",
+    "moveToTitle": "Move {{task}}",
+    "columnLabel": "Column",
+    "move": "Move",
+    "pickedUp": "Picked up {{task}}.",
+    "over": "{{task}} is over {{column}}, position {{position}} of {{total}}.",
+    "dropped": "{{task}} moved to {{column}}, position {{position}} of {{total}}.",
+    "cancelled": "Moving {{task}} was cancelled.",
+    "instructions": "To move a task, press Space, use the arrow keys, then press Space again. Press Escape to cancel.",
+    "loadMore": "Show more"
   },
   "tasks": {
     "tooDeep": "Subtasks can go 5 levels deep. {{task}} is already at level 5.",
@@ -445,6 +470,31 @@
     "saveFailed": "We couldn't save that change, so it's back to how it was. Try again.",
     "overdue": "Overdue",
     "noLongerInWorkspace": "No longer in this workspace",
-    "progress": "{{done}} of {{total}} done"
+    "progress": "{{done}} of {{total}} done",
+    "titleLabel": "Title",
+    "descriptionLabel": "Description",
+    "statusLabel": "Status",
+    "assigneesLabel": "Assignees",
+    "priorityLabel": "Priority",
+    "dueDateLabel": "Due date",
+    "parentLabel": "Parent",
+    "write": "Write",
+    "preview": "Preview",
+    "noDescription": "No description yet.",
+    "unassigned": "Unassigned",
+    "noDueDate": "No due date",
+    "edit": "Edit {{field}}",
+    "clearDueDate": "Clear the due date",
+    "findPeople": "Find people",
+    "noPeopleMatch": "No one matches that name.",
+    "backTo": "Back to {{project}}",
+    "priorities": {
+      "none": "No priority",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "path": "Task path"
   }
 }

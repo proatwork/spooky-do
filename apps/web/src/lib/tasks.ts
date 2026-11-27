@@ -1,0 +1,129 @@
+/** Tasks (feature 003 contracts/http-api.md "Tasks"). */
+import {
+  type InfiniteData,
+  infiniteQueryOptions,
+  type QueryClient,
+  queryOptions,
+} from "@tanstack/react-query";
+import type { InferResponseType } from "hono/client";
+import { api, unwrap } from "./api";
+
+type TaskEndpoint = (typeof api.api.workspaces)[":id"]["tasks"][":ref"];
+type ColumnEndpoint =
+  (typeof api.api.workspaces)[":id"]["projects"][":key"]["columns"][":columnId"]["tasks"];
+export type TaskDetail = InferResponseType<TaskEndpoint["$get"], 200>;
+export type Task = TaskDetail["task"];
+export type TaskPage = InferResponseType<ColumnEndpoint["$get"], 200>;
+
+export const taskKeys = {
+  project: (workspaceId: string, key: string) => ["tasks", workspaceId, key.toUpperCase()] as const,
+  column: (workspaceId: string, key: string, columnId: string) =>
+    ["tasks", workspaceId, key.toUpperCase(), "column", columnId] as const,
+  one: (workspaceId: string, ref: string) => ["task", workspaceId, ref.toUpperCase()] as const,
+};
+
+export const columnTasksQuery = (workspaceId: string, key: string, columnId: string) =>
+  infiniteQueryOptions({
+    queryKey: taskKeys.column(workspaceId, key, columnId),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last: TaskPage) => last.nextCursor ?? undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap<TaskPage>(
+        api.api.workspaces[":id"].projects[":key"].columns[":columnId"].tasks.$get({
+          param: { id: workspaceId, key, columnId },
+          query: pageParam ? { cursor: pageParam } : {},
+        }),
+      ),
+  });
+
+export const taskQuery = (workspaceId: string, ref: string) =>
+  queryOptions({
+    queryKey: taskKeys.one(workspaceId, ref),
+    queryFn: () =>
+      unwrap<TaskDetail>(
+        api.api.workspaces[":id"].tasks[":ref"].$get({ param: { id: workspaceId, ref } }),
+      ),
+  });
+
+export function createTask(
+  workspaceId: string,
+  key: string,
+  body: {
+    title: string;
+    columnId?: string;
+    parent?: string;
+    before?: string | null;
+    after?: string | null;
+  },
+) {
+  return unwrap<{ task: Task }>(
+    api.api.workspaces[":id"].projects[":key"].tasks.$post({
+      param: { id: workspaceId, key },
+      json: body,
+    }),
+  );
+}
+
+export function moveTask(
+  workspaceId: string,
+  ref: string,
+  body: { columnId: string; before?: string | null; after?: string | null },
+) {
+  return unwrap<{ task: Task }>(
+    api.api.workspaces[":id"].tasks[":ref"].move.$post({
+      param: { id: workspaceId, ref },
+      json: body,
+    }),
+  );
+}
+
+export type TaskPatch = {
+  title?: string;
+  description?: string;
+  priority?: Task["priority"];
+  dueDate?: string | null;
+};
+
+export function patchTask(workspaceId: string, ref: string, body: TaskPatch) {
+  return unwrap<{ task: Task }>(
+    api.api.workspaces[":id"].tasks[":ref"].$patch({ param: { id: workspaceId, ref }, json: body }),
+  );
+}
+
+export function setAssignees(workspaceId: string, ref: string, userIds: string[]) {
+  return unwrap<{ task: Task }>(
+    api.api.workspaces[":id"].tasks[":ref"].assignees.$put({
+      param: { id: workspaceId, ref },
+      json: { userIds },
+    }),
+  );
+}
+
+/** Every task loaded in a column, in board order. */
+export function columnItems(data: InfiniteData<TaskPage> | undefined): Task[] {
+  return data?.pages.flatMap((p) => p.items) ?? [];
+}
+
+/** Replaces a task wherever it's cached: its own query and any loaded column page. */
+export function cacheTask(queryClient: QueryClient, workspaceId: string, key: string, task: Task) {
+  queryClient.setQueryData<TaskDetail>(taskKeys.one(workspaceId, task.ref), (old) =>
+    old ? { ...old, task: { ...old.task, ...task } } : old,
+  );
+  for (const [queryKey] of queryClient.getQueriesData<InfiniteData<TaskPage>>({
+    queryKey: taskKeys.project(workspaceId, key),
+  })) {
+    queryClient.setQueryData<InfiniteData<TaskPage>>(queryKey, (old) =>
+      old
+        ? {
+            ...old,
+            pages: old.pages.map((p) => ({
+              ...p,
+              items: p.items.map((i) =>
+                i.id === task.id ? { ...i, ...task, description: undefined } : i,
+              ),
+            })),
+          }
+        : old,
+    );
+  }
+}

@@ -140,6 +140,18 @@ describe("moving tasks", () => {
     expect((await columnTasks(t, key, todo)).map((x) => x.id)).toEqual([first, c.id, second]);
   });
 
+  it("moves to the end of the column when no neighbours are given", async () => {
+    const { t, key, todo, doing } = await board();
+    const a = await createTask(t, key, { title: "A" });
+    const b = await createTask(t, key, { title: "B", columnId: doing });
+    const c = await createTask(t, key, { title: "C", columnId: doing });
+    await move(t, a.ref, { columnId: doing });
+    expect((await columnTasks(t, key, doing)).map((x) => x.title)).toEqual(["B", "C", "A"]);
+    expect(await columnTasks(t, key, todo)).toEqual([]);
+    void b;
+    void c;
+  });
+
   it("refuses Viewers and writes to an archived project", async () => {
     const { t, key, doing, projectId } = await board();
     const a = await createTask(t, key, { title: "A" });

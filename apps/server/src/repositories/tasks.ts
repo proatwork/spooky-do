@@ -437,6 +437,8 @@ interface MoveContext {
   before_rank: string | null;
   before_id: string | null;
   after_rank: string | null;
+  last_rank: string | null;
+  last_id: string | null;
   archived_at: number | null;
 }
 
@@ -458,7 +460,13 @@ export async function moveTask(
           p.archived_at as project_archived_at, t.parent_id, t.archived_at,
           t.column_id as from_column, t.status_category as from_category,
           c.id as to_column, c.category as to_category,
-          bt.rank as before_rank, bt.id as before_id, at.rank as after_rank
+          bt.rank as before_rank, bt.id as before_id, at.rank as after_rank,
+          (select x.rank from task x where x.project_id = p.id and x.column_id = c.id
+             and x.archived_at is null and x.id != t.id order by x.rank desc, x.id desc limit 1)
+            as last_rank,
+          (select x.id from task x where x.project_id = p.id and x.column_id = c.id
+             and x.archived_at is null and x.id != t.id order by x.rank desc, x.id desc limit 1)
+            as last_id
         from task t join project p on p.id = t.project_id
         left join workflow_column c on c.template_id = p.template_id and c.id = ${to.columnId}
         left join task bt on bt.project_id = p.id and bt.number = ${to.beforeNumber ?? null}
@@ -475,12 +483,17 @@ export async function moveTask(
   }
   if (!ctx.to_column || !ctx.to_category) throw new AppError("VALIDATION_FAILED");
 
+  // No neighbours given (e.g. a status change from the task detail): to the column's end.
+  const placed =
+    to.beforeNumber !== undefined || to.afterNumber !== undefined
+      ? { before: ctx.before_rank, after: ctx.after_rank, beforeId: ctx.before_id }
+      : { before: ctx.last_rank, after: null, beforeId: ctx.last_id };
   const { rank, renumber } = await placeInColumn(
     d1,
     db,
     ctx.project_id,
     ctx.to_column,
-    { before: ctx.before_rank, after: ctx.after_rank, beforeId: ctx.before_id },
+    placed,
     ctx.id,
   );
   const now = Date.now();
