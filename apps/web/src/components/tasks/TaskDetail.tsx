@@ -21,6 +21,7 @@ import {
   taskKeys,
 } from "../../lib/tasks";
 import { membersQuery } from "../../lib/workspaces";
+import { Button } from "../ui/button";
 import { DatePicker } from "../ui/date-picker";
 import { ErrorText } from "../ui/field";
 import { InlineMarkdown } from "../ui/inline-markdown";
@@ -28,6 +29,9 @@ import { InlineText } from "../ui/inline-text";
 import { PeoplePicker, type Person } from "../ui/people-picker";
 import { PrioritySelect } from "../ui/priority";
 import { Select } from "../ui/select";
+import { useCompleteParentGuard } from "./CompleteParent";
+import { MoveToParentDialog } from "./MoveToParentDialog";
+import { Subtasks } from "./Subtasks";
 import { DueDate } from "./TaskCard";
 
 export function TaskDetail({
@@ -47,6 +51,8 @@ export function TaskDetail({
   const queryClient = useQueryClient();
   const members = useQuery({ ...membersQuery(workspaceId), enabled: canEdit });
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const [movingParent, setMovingParent] = useState(false);
+  const complete = useCompleteParentGuard();
   const { task } = data;
   const editable = canEdit && !data.projectArchived && task.archivedAt === null;
 
@@ -81,8 +87,9 @@ export function TaskDetail({
       columnId,
       ...(column ? { statusCategory: column.category } : {}),
     });
-    // The task left one column for another: both reload.
+    // The task left one column for another, and its ancestors' progress may change: reload.
     await queryClient.invalidateQueries({ queryKey: taskKeys.project(workspaceId, project.key) });
+    await queryClient.invalidateQueries({ queryKey: ["task", workspaceId] });
     await queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });
   }
 
@@ -135,19 +142,35 @@ export function TaskDetail({
       </header>
 
       <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <InlineMarkdown
-          label={t("tasks.descriptionLabel")}
-          value={task.description ?? ""}
-          maxLength={50_000}
-          readOnly={!editable}
-          onSave={(description) => save({ description })}
-        />
+        <div className="flex min-w-0 flex-col gap-8">
+          <InlineMarkdown
+            label={t("tasks.descriptionLabel")}
+            value={task.description ?? ""}
+            maxLength={50_000}
+            readOnly={!editable}
+            onSave={(description) => save({ description })}
+          />
+          <Subtasks
+            workspaceId={workspaceId}
+            projectKey={project.key}
+            task={task}
+            columns={columns}
+            editable={editable}
+          />
+        </div>
         <aside className="flex flex-col gap-4">
           <Select
             label={t("tasks.statusLabel")}
             value={task.columnId}
             disabled={!editable}
-            onChange={(e) => void changeStatus(e.target.value)}
+            onChange={(e) => {
+              const columnId = e.target.value;
+              complete.guard(
+                task,
+                columns.find((c) => c.id === columnId),
+                () => changeStatus(columnId),
+              );
+            }}
           >
             {columns.map((c) => (
               <option key={c.id} value={c.id}>
@@ -190,9 +213,30 @@ export function TaskDetail({
             />
             <DueDate task={task} />
           </div>
+          {editable ? (
+            <Button variant="secondary" onClick={() => setMovingParent(true)}>
+              {t("tasks.moveToParent")}
+            </Button>
+          ) : null}
           {fieldError ? <ErrorText>{fieldError}</ErrorText> : null}
         </aside>
       </div>
+      {complete.dialog}
+      {movingParent ? (
+        <MoveToParentDialog
+          workspaceId={workspaceId}
+          projectKey={project.key}
+          task={task}
+          onClose={() => setMovingParent(false)}
+          onMoved={() => {
+            // Ancestors, progress and positions change across the project.
+            void queryClient.invalidateQueries({
+              queryKey: taskKeys.project(workspaceId, project.key),
+            });
+            void queryClient.invalidateQueries({ queryKey: ["task", workspaceId] });
+          }}
+        />
+      ) : null}
     </article>
   );
 }

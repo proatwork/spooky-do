@@ -437,7 +437,24 @@
     "board": "Board",
     "list": "List",
     "views": "Views",
-    "nameInvalid": "Enter a project name, up to {{max}} characters."
+    "nameInvalid": "Enter a project name, up to {{max}} characters.",
+    "settings": "Settings",
+    "boardSettingTitle": "Board",
+    "boardSettingIntro": "What the board shows.",
+    "showSubtasksLabel": "Show subtasks on the board",
+    "showSubtasksHint": "Subtasks appear as their own cards, with their path. Otherwise only top-level tasks appear, each with its progress.",
+    "sortLabel": "Sort by",
+    "orderLabel": "Order",
+    "ascending": "Ascending",
+    "descending": "Descending",
+    "sorts": {
+      "number": "Number",
+      "title": "Title",
+      "status": "Status",
+      "priority": "Priority",
+      "dueDate": "Due date"
+    },
+    "tasksLabel": "Tasks"
   },
   "board": {
     "emptyColumn": "No tasks here.",
@@ -495,6 +512,19 @@
       "high": "High",
       "urgent": "Urgent"
     },
-    "path": "Task path"
+    "path": "Task path",
+    "subtasks": "Subtasks",
+    "noSubtasks": "No subtasks yet.",
+    "addSubtaskLabel": "New subtask of {{task}}",
+    "addSubtask": "Add a subtask",
+    "moveToParent": "Move to parent…",
+    "moveToParentTitle": "Move {{task}} under another task",
+    "parentRefLabel": "Parent task number",
+    "parentRefHint": "For example {{example}}. Leave it empty to make {{task}} a top-level task.",
+    "parentRefInvalid": "Enter a task number from this project, like {{example}}.",
+    "completeParentTitle": "Finish {{task}}?",
+    "moveAnyway": "Move anyway",
+    "expand": "Expand {{task}}",
+    "collapse": "Collapse {{task}}"
   }
 }

@@ -48,6 +48,7 @@ import { CONTROL_CLASS, ErrorText } from "../ui/field";
 import { Menu, MenuItem } from "../ui/menu";
 import { Select } from "../ui/select";
 import { ErrorState, Skeleton } from "../ui/states";
+import { useCompleteParentGuard } from "./CompleteParent";
 import { TaskCard } from "./TaskCard";
 
 /** Pixels the pointer must travel before a press becomes a drag, so clicks still open tasks. */
@@ -94,6 +95,7 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
   const [active, setActive] = useState<Task | null>(null);
   const [moving, setMoving] = useState<Task | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const complete = useCompleteParentGuard();
   /** Where the card was last announced as being over; the drop announces the same place. */
   const lastOver = useRef<{ column: string; position: number; total: number } | null>(null);
   const sensors = useSensors(
@@ -107,7 +109,8 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
   const columnKey = (columnId: string) => taskKeys.column(workspaceId, projectKey, columnId);
   const itemsOf = (columnId: string) =>
     columnItems(queryClient.getQueryData<InfiniteData<TaskPage>>(columnKey(columnId)));
-  const columnName = (id: string) => columns.find((c) => c.id === id)?.name ?? "";
+  const columnOf = (id: string) => columns.find((c) => c.id === id);
+  const columnName = (id: string) => columnOf(id)?.name ?? "";
   const findTask = (id: string) => {
     for (const c of columns) {
       const task = itemsOf(c.id).find((x) => x.id === id);
@@ -168,6 +171,11 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
         after: list[at + 1]?.ref ?? null,
       });
       cacheTask(queryClient, workspaceId, projectKey, saved);
+      // Done-ness changed: the ancestors' progress on other cards and pages changed too.
+      if (saved.parentId && saved.statusCategory !== task.statusCategory) {
+        void queryClient.invalidateQueries({ queryKey: taskKeys.project(workspaceId, projectKey) });
+        void queryClient.invalidateQueries({ queryKey: ["task", workspaceId] });
+      }
     } catch (e) {
       for (const [key, data] of snapshot) queryClient.setQueryData(key, data);
       setError(e instanceof ApiError ? e.message : t("tasks.saveFailed"));
@@ -187,7 +195,7 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
     if (!to) return;
     const from = itemsOf(task.columnId).findIndex((x) => x.id === task.id);
     if (to.columnId === task.columnId && to.index === from) return;
-    void move(task, to.columnId, to.index);
+    complete.guard(task, columnOf(to.columnId), () => move(task, to.columnId, to.index));
   }
 
   const positionOf = (overId: string | number | undefined, activeId: string) => {
@@ -254,10 +262,13 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
           onMove={(columnId) => {
             const task = moving;
             setMoving(null);
-            void move(task, columnId, itemsOf(columnId).filter((x) => x.id !== task.id).length);
+            complete.guard(task, columnOf(columnId), () =>
+              move(task, columnId, itemsOf(columnId).filter((x) => x.id !== task.id).length),
+            );
           }}
         />
       ) : null}
+      {complete.dialog}
     </section>
   );
 }

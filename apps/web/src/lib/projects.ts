@@ -46,3 +46,60 @@ export function createProject(
     api.api.workspaces[":id"].projects.$post({ param: { id: workspaceId }, json: body }),
   );
 }
+
+export function patchProject(
+  workspaceId: string,
+  key: string,
+  body: { name?: string; description?: string | null; showSubtasksOnBoard?: boolean },
+) {
+  return unwrap<{ project: Project }>(
+    api.api.workspaces[":id"].projects[":key"].$patch({
+      param: { id: workspaceId, key },
+      json: body,
+    }),
+  );
+}
+
+/**
+ * The view last used for a project, in this browser (feature 003 research R10). Keyed by the
+ * project's key, which never changes, so the redirect needs no fetch.
+ */
+export const VIEW_KEY = (workspaceId: string, key: string) =>
+  `ppm.project.${workspaceId}.${key.toUpperCase()}.view`;
+export type ProjectView = "board" | "list";
+
+export function rememberedView(workspaceId: string, key: string): ProjectView {
+  try {
+    return localStorage.getItem(VIEW_KEY(workspaceId, key)) === "list" ? "list" : "board";
+  } catch {
+    return "board";
+  }
+}
+
+export function rememberView(workspaceId: string, key: string, view: ProjectView) {
+  try {
+    localStorage.setItem(VIEW_KEY(workspaceId, key), view);
+  } catch {
+    // Storage can be full or blocked; the board is the default.
+  }
+}
+
+/** Tasks expanded in the list view, per project, in this browser. */
+export const EXPANDED_KEY = (projectId: string) => `ppm.project.${projectId}.expanded`;
+
+export function rememberedExpanded(projectId: string): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(EXPANDED_KEY(projectId)) ?? "[]");
+    return new Set(Array.isArray(raw) ? raw.filter((x) => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function rememberExpanded(projectId: string, ids: Set<string>) {
+  try {
+    localStorage.setItem(EXPANDED_KEY(projectId), JSON.stringify([...ids]));
+  } catch {
+    // Not remembering is harmless.
+  }
+}

@@ -134,8 +134,8 @@ Every write to `project`, `task` or `task_assignee` inserts its `change_event` r
 
 | Where | Key | Value |
 |---|---|---|
-| `localStorage` | `ppm.project.<projectId>.view` | `board` or `list` |
-| `localStorage` | `ppm.project.<projectId>.collapsed` | JSON array of collapsed task IDs in the list view |
+| `localStorage` | `ppm.project.<workspaceId>.<KEY>.view` | `board` or `list` (keyed by the key, which never changes, so the redirect needs no fetch) |
+| `localStorage` | `ppm.project.<projectId>.expanded` | JSON array of task IDs expanded in the list view (collapsed by default) |
 
 ## State transitions
 

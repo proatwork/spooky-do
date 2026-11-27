@@ -14,7 +14,7 @@ later features rely on.
 | `/workspace/{id}/p/{KEY}/board` and `/list` | Board or list, explicitly | the project name |
 | `/workspace/{id}/p/{KEY}/archive` | The project's archive | the project name |
 | `/workspace/{id}/p/{KEY}/settings` | Project settings | the project name |
-| `/workspace/{id}/t/{KEY-n}` | Task detail as a page; from the board and list it opens as a side panel with the same address | the task title |
+| `/workspace/{id}/t/{KEY-n}` | Task detail as a page, opened from cards, list rows and links | the task title |
 
 Every task link survives the sign-in redirect (FR-010) through 001's `next` parameter.
 
@@ -27,7 +27,7 @@ Every task link survives the sign-in redirect (FR-010) through 001's `next` para
 | Card | a link named "{KEY-n} {title}" that opens the task; status, assignees, priority, due date and path as text |
 | Card actions | button "Task actions" → menu: "Move to…", "Move to parent…", "Archive" |
 | Keyboard move | on a focused card, Space picks it up; arrows move it; Space drops; Escape cancels. Each step is announced. |
-| List | `treegrid` "Tasks"; rows expand and collapse with the arrow keys |
+| List | `region` "Tasks" of nested lists; each parent has an "Expand {KEY-n}" / "Collapse {KEY-n}" button with `aria-expanded` (simpler and honest than a `treegrid`, whose grid keyboard model it wouldn't implement) |
 | View switch | links "Board" and "List" in the project header, the current one marked |
 | Task detail | `dialog` (side panel) or `main` content named by the task title; the breadcrumb is a `navigation` "Task path" |
 | Field editors | each labelled: "Title", "Description", "Status", "Assignees", "Priority", "Due date", "Parent" |

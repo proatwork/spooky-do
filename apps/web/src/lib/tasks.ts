@@ -127,3 +127,44 @@ export function cacheTask(queryClient: QueryClient, workspaceId: string, key: st
     );
   }
 }
+
+export type ListSort = "number" | "title" | "status" | "priority" | "dueDate";
+
+export const childrenQuery = (
+  workspaceId: string,
+  key: string,
+  parent: string | "root",
+  sort: ListSort = "number",
+  order: "asc" | "desc" = "asc",
+) =>
+  infiniteQueryOptions({
+    queryKey: [
+      ...taskKeys.project(workspaceId, key),
+      "children",
+      parent.toUpperCase(),
+      sort,
+      order,
+    ] as const,
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last: TaskPage) => last.nextCursor ?? undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap<TaskPage>(
+        api.api.workspaces[":id"].projects[":key"].tasks.$get({
+          param: { id: workspaceId, key },
+          query: { parent, sort, order, ...(pageParam ? { cursor: pageParam } : {}) },
+        }),
+      ),
+  });
+
+export function reparentTask(workspaceId: string, ref: string, parent: string | null) {
+  return unwrap<{ task: Task }>(
+    api.api.workspaces[":id"].tasks[":ref"].reparent.$post({
+      param: { id: workspaceId, ref },
+      json: { parent },
+    }),
+  );
+}
+
+/** Open subtasks at any depth: those not in a done or cancelled column (spec FR-019). */
+export const openDescendants = (task: Pick<Task, "progress">) =>
+  task.progress.total - task.progress.done;

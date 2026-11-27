@@ -43,7 +43,7 @@ function ProjectLayout() {
   }
   if (!project.data) return <Skeleton rows={4} />;
   const { project: p } = project.data;
-  const view = (to: "board", label: string) => (
+  const view = (to: "board" | "list" | "settings", label: string) => (
     <Link
       to={`/workspace/$id/p/$key/${to}`}
       params={{ id, key: p.key }}
@@ -66,7 +66,11 @@ function ProjectLayout() {
         ) : isViewer ? (
           <p className="text-sm text-muted">{t("board.viewerNote")}</p>
         ) : null}
-        <div className="flex gap-1">{view("board", t("projects.board"))}</div>
+        <div className="flex flex-wrap gap-1">
+          {view("board", t("projects.board"))}
+          {view("list", t("projects.list"))}
+          {view("settings", t("projects.settings"))}
+        </div>
       </PageHeader>
       <Outlet />
     </div>

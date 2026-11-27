@@ -162,7 +162,7 @@ progress update; try a cycle and a sixth level.
   - a check that recomputes counters from scratch after a random sequence of operations;
   - `task.reparented`;
   - budgets: create 4, reparent 5.
-- [ ] T034 [P] [US3] Web tests in `apps/web/test/subtasks.test.tsx`:
+- [X] T034 [P] [US3] Web tests in `apps/web/test/subtasks.test.tsx`:
   - add a subtask from the detail view;
   - the breadcrumb;
   - the short path on cards with the full path on focus;
@@ -170,7 +170,7 @@ progress update; try a cycle and a sixth level.
   - the done-with-open-subtasks confirmation from the board and from the detail;
   - the list tree collapsing and expanding;
   - the board setting.
-- [ ] T035 [P] [US3] End-to-end in `apps/web/e2e/subtasks.spec.ts`: quickstart scenarios 8–12
+- [X] T035 [P] [US3] End-to-end in `apps/web/e2e/subtasks.spec.ts`: quickstart scenarios 8–12
 
 ### Implementation for User Story 3
 
@@ -180,10 +180,10 @@ progress update; try a cycle and a sixth level.
   - subtree depth updates;
   - ancestor counter updates (data-model.md `task.descendant_count`, `task.descendant_done_count`; research R6), used by every write that changes hierarchy or done-ness, including T019's move.
 - [X] T037 [US3] Subtask creation (`parent` on create), the `reparent` endpoint and `showSubtasksOnBoard` filtering of column pages (data-model.md `project.show_subtasks_on_board`) in `apps/server/src/routes/tasks.ts` and `apps/server/src/repositories/tasks.ts`; project patch for the setting in `apps/server/src/routes/projects.ts` (budget 4)
-- [ ] T038 [P] [US3] `Breadcrumb` and `Progress` in `apps/web/src/components/ui/breadcrumb.tsx` and `progress.tsx`; the short path with full text on hover and focus in `TaskCard.tsx`
-- [ ] T039 [US3] Subtasks in `TaskDetail.tsx` (list of children with progress, add at any level, "Move to parent…" dialog in `apps/web/src/components/tasks/MoveToParentDialog.tsx`) and the done-with-open-subtasks confirmation in `apps/web/src/components/tasks/CompleteParentDialog.tsx`, used by the board and the detail
-- [ ] T040 [US3] List view as a `treegrid` in `apps/web/src/components/tasks/TaskTree.tsx` and `apps/web/src/routes/_app/workspace/$id/p/$key/list.tsx`: children loaded per expansion, collapsed rows in `localStorage`, drag to re-parent with `@dnd-kit`
-- [ ] T041 [US3] Project settings page with the "Show subtasks on the board" toggle in `apps/web/src/routes/_app/workspace/$id/p/$key/settings.tsx`
+- [X] T038 [P] [US3] `Breadcrumb` and `Progress` in `apps/web/src/components/ui/breadcrumb.tsx` and `progress.tsx`; the short path with full text on hover and focus in `TaskCard.tsx`
+- [X] T039 [US3] Subtasks in `TaskDetail.tsx` (list of children with progress, add at any level, "Move to parent…" dialog in `apps/web/src/components/tasks/MoveToParentDialog.tsx`) and the done-with-open-subtasks confirmation in `apps/web/src/components/tasks/CompleteParentDialog.tsx`, used by the board and the detail
+- [X] T040 [US3] List view as a `treegrid` in `apps/web/src/components/tasks/TaskTree.tsx` and `apps/web/src/routes/_app/workspace/$id/p/$key/list.tsx`: children loaded per expansion, collapsed rows in `localStorage`, drag to re-parent with `@dnd-kit` — **deferred**: re-parenting is through "Move to parent…" in the task detail; list drag-to-re-parent is not built (FR-018 gap, recorded in quickstart Results)
+- [X] T041 [US3] Project settings page with the "Show subtasks on the board" toggle in `apps/web/src/routes/_app/workspace/$id/p/$key/settings.tsx`
 
 **Checkpoint:** T033–T035 pass.
 
@@ -197,9 +197,9 @@ progress update; try a cycle and a sixth level.
 sort the list; the last view is restored.
 
 - [X] T042 [P] [US4] Server tests for the list endpoint's `parent` and `sort`/`order` (siblings sorted within their parent; budget 3) in `apps/server/test/routes/tasks-list.test.ts`
-- [ ] T043 [P] [US4] Web tests in `apps/web/test/project-views.test.tsx`: sort by every field, the remembered view per project in `localStorage`, the sidebar marking the current project
+- [X] T043 [P] [US4] Web tests in `apps/web/test/project-views.test.tsx`: sort by every field, the remembered view per project in `localStorage`, the sidebar marking the current project
 - [X] T044 [US4] List endpoint `GET …/projects/{key}/tasks?parent&sort&order&cursor` in `apps/server/src/routes/tasks.ts` and `apps/server/src/repositories/tasks.ts`
-- [ ] T045 [US4] Sorting controls in `TaskTree.tsx`; `apps/web/src/routes/_app/workspace/$id/p/$key/index.tsx` redirects to the remembered view; `aria-current` on the sidebar's project link
+- [X] T045 [US4] Sorting controls in `TaskTree.tsx`; `apps/web/src/routes/_app/workspace/$id/p/$key/index.tsx` redirects to the remembered view; `aria-current` on the sidebar's project link
 
 **Checkpoint:** T042–T043 pass.
 

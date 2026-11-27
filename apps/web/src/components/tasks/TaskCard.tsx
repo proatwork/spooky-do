@@ -11,6 +11,7 @@ import type { Task } from "../../lib/tasks";
 import { CalendarIcon } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { PriorityBadge } from "../ui/priority";
+import { Progress } from "../ui/progress";
 
 const AVATAR_PX = 20;
 const MAX_AVATARS = 3;
@@ -38,8 +39,14 @@ export function TaskPath({ task }: { task: Pick<Task, "ancestors"> }) {
   const short = task.ancestors.length > 2 ? `${top} › … › ${parent}` : full;
   return (
     <span className="block min-w-0 truncate text-xs text-muted" title={full}>
-      <span aria-hidden="true">{short}</span>
-      <span className="sr-only">{full}</span>
+      {short === full ? (
+        full
+      ) : (
+        <>
+          <span aria-hidden="true">{short}</span>
+          <span className="sr-only">{full}</span>
+        </>
+      )}
     </span>
   );
 }
@@ -58,7 +65,6 @@ export function TaskCard({
   handle?: ReactNode;
   dragging?: boolean;
 }) {
-  const { t } = useTranslation();
   const shown = task.assignees.slice(0, MAX_AVATARS);
   return (
     <div
@@ -81,11 +87,7 @@ export function TaskCard({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden">
         <PriorityBadge priority={task.priority} compact />
         <DueDate task={task} />
-        {task.progress.total > 0 ? (
-          <span className="text-xs text-muted">
-            {t("tasks.progress", { done: task.progress.done, total: task.progress.total })}
-          </span>
-        ) : null}
+        <Progress done={task.progress.done} total={task.progress.total} />
         {shown.length > 0 ? (
           <span className="ml-auto flex -space-x-1.5">
             {shown.map((a) => (
