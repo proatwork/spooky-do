@@ -35,7 +35,9 @@ function communicationQuotes(spec: string): string[] {
 }
 
 const values = CATALOGS.flatMap((p) => flatten(JSON.parse(readFileSync(p, "utf8"))));
-const patterns = values.map(catalogPattern);
+/** A value that is only placeholders (such as "{{appName}}") would match every quote. */
+const hasLiteralText = (value: string) => value.replace(/\{\{[^}]+\}\}/g, "").trim().length > 0;
+const patterns = values.filter(hasLiteralText).map(catalogPattern);
 const missing: string[] = [];
 
 for (const dir of readdirSync(SPECS_DIR)) {
