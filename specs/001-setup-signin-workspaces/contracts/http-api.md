@@ -1,0 +1,120 @@
+# HTTP API Contract: Feature 001
+
+This is the human-readable contract. The source of truth will be the `@hono/zod-openapi` route
+definitions, from which the OpenAPI spec is generated and checked for drift in CI (constitution
+III).
+
+- **Base path:** `/api`
+- **Authentication:** the better-auth session cookie, resolved by one middleware (constitution
+  VII).
+- **CSRF:** Hono's `csrf()` middleware checks every cookie-authenticated POST, PUT, PATCH and
+  DELETE outside `/api/auth/*` against the deployment's origin (research R17).
+- **Errors:** every error has the shape `{ "code": "SNAKE_CASE", "message": "<plain sentence>",
+  "details"?: {} }`. `message` is the English source string from the translation catalog
+  (constitution XIII).
+- **Query budget:** every endpoint below lists its maximum number of D1 queries (constitution X).
+  A `batch()` counts as one query. Tests assert each budget.
+- **Measured, 2026-11-27:** budgets were set from the implementation. A signed-in request costs 1
+  query for the session (better-auth with joins), and a workspace-scoped one 1 more for the
+  access check. Where the original estimate was lower, the row now shows the measured value.
+
+## Common error codes
+
+| Code | HTTP | When |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | No session, or the session is invalid |
+| `FORBIDDEN` | 403 | The person's role doesn't allow the action |
+| `NOT_FOUND` | 404 | The item doesn't exist, **or the person can't see it**. No difference is leaked (FR-016). |
+| `VALIDATION_FAILED` | 422 | `details.issues[]` comes from zod |
+| `RATE_LIMITED` | 429 | `details.retryAfterSeconds` |
+| `WORKSPACE_ARCHIVED` | 409 | A write to an archived workspace |
+| `MUST_CHANGE_PASSWORD` | 403 | Every endpoint except `POST /me/password`, `GET /me`, `GET /auth/get-session` and sign-out, until the password is changed |
+
+## Setup (User Story 1)
+
+| Method and path | Auth | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /setup/status` | none | — | `{ state: "no_code" \| "unclaimed" \| "claimed" }` | — | 1 |
+| `GET /setup/providers` | none | — | `{ providers: ("google" \| "microsoft")[] }`: the enabled providers only, for the sign-in page's buttons | — | 1 |
+| `POST /setup/claim` | none | `{ code, name, email, password, avatar?: never }`. The avatar is uploaded afterwards with `PUT /me/avatar`. | 201, sets the session cookie, `{ user }` | `SETUP_CODE_INVALID` 400, `ALREADY_CLAIMED` 409, `NO_SETUP_CODE` 409, `PASSWORD_TOO_SHORT` 422 | 14 (measured: runs once per deployment; better-auth's create-user and sign-in are about 10) |
+| `GET /onboarding` | deployment admin | — | `{ steps: [{ id: "workspace"\|"invite", done }] }` | — | 2 |
+
+## Sign-in, provided by better-auth (User Stories 2 and 4)
+
+These are mounted at `/api/auth/*` (R2). Only the endpoints used by this feature are listed.
+
+| Endpoint | Notes | Budget |
+|---|---|---|
+| `POST /auth/sign-in/email` `{ email, password }` | Lockout hooks (R8). The error is always `INVALID_CREDENTIALS`, or `RATE_LIMITED` with `retryAfterSeconds`, or `ACCOUNT_DEACTIVATED`, or `DOMAIN_NOT_ALLOWED`. | 8 |
+| `POST /auth/sign-out` | | 4 (measured: session lookup, find, delete, account check) |
+| `GET /auth/get-session` | The cookie cache is off, so this is a real lookup (R2) | 2 |
+| `POST /auth/sign-in/social` `{ provider, callbackURL }` | Provider sign-up is disabled. New accounts come only through the gate (R6). | 3 |
+| `GET /auth/callback/{provider}` | Runs the account-creation gate. Errors redirect to `/sign-in?error=CODE`: `NO_ACCESS`, `EMAIL_NOT_VERIFIED_FOR_LINK`, `DOMAIN_NOT_ALLOWED`, `ACCOUNT_DEACTIVATED`. | 10 |
+| `POST /auth/request-password-reset`, `POST /auth/reset-password` | Only when `EmailSender.isConfigured()` is true. Otherwise `EMAIL_NOT_CONFIGURED` 409. The response is the same whether or not the account exists. | 4 |
+
+## Me and avatars (FR-008b)
+
+| Method and path | Auth | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /me` | session | — | `{ user: { id, name, email, image, position, isDeploymentAdmin, mustChangePassword }, workspaces: [{ id, name, role, archived }] }` | — | 3 |
+| `PATCH /me` | session | `{ name?, position? }` | `{ user }` | `VALIDATION_FAILED` | 2 |
+| `PUT /me/avatar` | session | body: an image of 2 MB or less (PNG, JPEG or WebP, checked by magic bytes) | `{ image }` | `AVATAR_TOO_LARGE` 413, `AVATAR_TYPE` 415 | 2 |
+| `DELETE /me/avatar` | session | — | 204 | — | 2 |
+| `POST /me/password` | session | `{ currentPassword?, newPassword }`. `currentPassword` is skipped when `mustChangePassword` is set. | 204, other sessions end | `PASSWORD_TOO_SHORT`, `INVALID_CREDENTIALS` | 4 |
+| `GET /me/accounts`, `POST /me/accounts/{provider}/link` | session | — | the linked providers / redirect to the provider | — | 2 / 4 |
+| `GET /avatars/{key}` | session | — | the image, with `ETag` and `Cache-Control: private, max-age=31536000, immutable` (keys are content hashes, research R11) | `NOT_FOUND` | 2 (session check), plus 1 R2 read |
+
+## Workspaces (User Stories 3, 5 and 6)
+
+| Method and path | Who | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /workspaces?archived=false` | session | — | Workspaces the person belongs to. Deployment admins get all of them. | — | 2 |
+| `POST /workspaces` | deployment admin | `{ name }` | 201 `{ workspace }`. The creator becomes an `admin` member (R7). | `NAME_TAKEN` 409 | 4 |
+| `GET /workspaces/{id}` | any member | — | `{ workspace, notice? }`, including the auto-join setting | `NOT_FOUND` for non-members | 3 |
+| `PATCH /workspaces/{id}` | workspace admin | `{ name?, autoJoinEnabled?, autoJoinRole? }` | `{ workspace, notice? }`. `notice: "AUTO_JOIN_NEEDS_PROVIDER"` when email isn't configured. | `NAME_TAKEN`, `WORKSPACE_ARCHIVED` | 5 |
+| `POST /workspaces/{id}/archive`, `/restore` | deployment admin | — | `{ workspace }` | — | 5 (archive includes the member list for its live push) |
+| `GET /workspaces/{id}/members` | any member | — | `[{ userId, name, email, image, position, role }]` | `NOT_FOUND` for non-members | 3 |
+| `POST /workspaces/{id}/members` | deployment admin | `{ userId, role }` | 201 `{ member }`. Adds an existing user directly, effective immediately (spec FR-009). Audited as `member.added`. | `ALREADY_MEMBER` 409, `NOT_FOUND`, `WORKSPACE_ARCHIVED` | 5 |
+| `PATCH /workspaces/{id}/members/{userId}` | workspace admin | `{ role }` | `{ member }`, and pushes `ROLE_CHANGED`. When a person changes their own role, the acting session gets nothing and their other sessions get `bySelf: true` (constitution X). | `LAST_WORKSPACE_ADMIN` 409 | 5 |
+| `DELETE /workspaces/{id}/members/{userId}` | workspace admin, or the member themselves (leaving) | — | 204, and pushes `ACCESS_REVOKED`. When the member leaves, the acting session gets nothing and their other sessions get `bySelf: true` (constitution X). | `LAST_WORKSPACE_ADMIN` 409 | 6 |
+| `POST /me/last-workspace` | session | `{ workspaceId }` | 204 | `NOT_FOUND` | 3 |
+
+## Invitations (User Story 3, FR-010–FR-012, FR-019a)
+
+| Method and path | Who | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /workspaces/{id}/invitations` | workspace admin | — | pending invitations | — | 3 |
+| `POST /workspaces/{id}/invitations` | workspace admin | `{ email, role }` | 201 `{ invitation, link? }`. `link` is present only when email isn't configured. | `ALREADY_MEMBER` 409, `DOMAIN_NOT_ALLOWED` 422, `WORKSPACE_ARCHIVED` | 6 |
+| `POST /invitations/{id}/resend` | workspace admin | — | `{ invitation, link? }`. The old link stops working, and the expiry is fresh. | `NOT_FOUND` | 6 (includes the member and domain checks) |
+| `DELETE /invitations/{id}` | workspace admin | — | 204 | — | 4 |
+| `GET /invitations/{id}/public` | none | — | `{ status, workspaceName, inviterName, email, role, expiresAt, hasAccount, providers: ["google"?, "microsoft"?] }` | `NOT_FOUND`, the same for an unknown or wrong ID | 3 |
+| `POST /invitations/{id}/accept` | none, or a session | For a new account: `{ name, password }`. When signed in as the invitee: `{}`. | 201, sets the session cookie, `{ workspaceId }` | `INVITATION_EXPIRED` 410, `INVITATION_REVOKED` 410, `DOMAIN_NOT_ALLOWED`, `PASSWORD_TOO_SHORT`, `ACCOUNT_EXISTS_SIGN_IN` 409 (an existing account must sign in first) | 14 (new account: better-auth's create-user and sign-in) |
+| `POST /invitations/{id}/accept/social` | none | `{ provider }` | `{ redirectUrl }`. The invitation ID rides inside better-auth's signed, single-use OAuth state, via `addOAuthServerContext`, and the callback reads it back (R6). The route calls `signInSocial` with `requestSignUp: true` (R3). | the same as above | 3 |
+
+## Deployment administration (User Stories 4, 5, 7 and 8)
+
+All of these require `deployment_admin`, except `GET /admin/audit`, which a workspace admin may call for their own workspace.
+
+| Method and path | Request | Response | Errors | Budget |
+|---|---|---|---|---|
+| `GET /admin/users?query&cursor` | — | `[{ id, name, email, status, isDeploymentAdmin, workspaces, sessionCount }]` | — | 3 |
+| `POST /admin/users/{id}/deactivate` | — | `{ sessionsEnded }`, and pushes `ACCOUNT_DEACTIVATED` | `LAST_DEPLOYMENT_ADMIN` 409 | 4 |
+| `POST /admin/users/{id}/reactivate` | — | 204 | — | 3 |
+| `POST /admin/users/{id}/sessions/revoke` | — | `{ sessionsEnded }`, and pushes `SESSIONS_ENDED` | — | 3 |
+| `POST /admin/users/{id}/password` | `{ temporaryPassword }` | 204. Sessions end and `mustChangePassword` is set. | `PASSWORD_TOO_SHORT` | 4 |
+| `PUT` / `DELETE /admin/deployment-admins/{userId}` | — | 204 | `LAST_DEPLOYMENT_ADMIN` | 3 |
+| `GET /admin/settings/domains` | — | `{ companyDomains, requireCompanyDomains }` | — | 2 |
+| `POST /admin/settings/domains/preview` | `{ companyDomains, requireCompanyDomains }` | `{ affectedAccounts: [{ id, name, email }], affectedInvitations }` | — | 3 |
+| `PUT /admin/settings/domains` | `{ companyDomains, requireCompanyDomains, confirm: true }` | `{ settings }` | `VALIDATION_FAILED` (bad domain) | 4 |
+| `GET /admin/providers` | — | `[{ provider, enabled, clientId, hasSecret, microsoftTenantId?, lastTest: { at, ok, message } }]`. **Never returns the secret** (FR-018). | — | 2 |
+| `PUT /admin/providers/{provider}` | `{ clientId, clientSecret?, microsoftTenantId? }`. Leaving out `clientSecret` keeps the saved one. | `{ provider, pending: true }` while the provider is enabled: the current credentials keep working until the new ones pass "Test" (R12). If the provider is disabled, the credentials are saved directly. | — | 3 |
+| `POST /admin/providers/{provider}/test` | — | `{ authorizeUrl }`, opened in a popup and built with better-auth's provider helper `createAuthorizationURL` (R3). The test uses the pending credentials if there are any, and promotes them on success. | `CREDENTIALS_MISSING` | 5 |
+| `GET /auth/callback/{provider}?state=<test-state>` | provider redirect | A Hono route ahead of better-auth catches test-only states on the **real** callback path. It returns an HTML page that posts the result to the opener. Every other state passes through to better-auth (R3). | — | 3 |
+| `POST /admin/providers/{provider}/enable` | — | `{ provider }` | `TEST_REQUIRED` 409 | 3 |
+| `POST /admin/providers/{provider}/disable` | `{ endSessionsOfProviderOnlyUsers: boolean }` | `{ provider, providerOnlyUsers, sessionsEnded }` | — | 4 |
+| `GET /admin/providers/{provider}/provider-only-users` | — | `{ count }`: people who sign in only with this provider, for the disable dialog | — | 4 |
+| `GET /admin/audit?workspaceId&cursor` | — | Entries, newest first, 50 per page. A workspace admin may call this with their own `workspaceId`, and only gets that workspace's entries (FR-024). | `FORBIDDEN` | 2 |
+
+## Live channel
+
+`GET /ws/user` upgrades to a WebSocket. See [live-channel.md](./live-channel.md).

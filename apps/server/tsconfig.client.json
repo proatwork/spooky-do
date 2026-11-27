@@ -1,0 +1,13 @@
+{
+  // Emits declarations only, so the web app can import `AppType` for the typed `hc` client
+  // without compiling Worker sources against the DOM lib (constitution III).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist-types",
+    "rootDir": "."
+  },
+  "include": ["src", "types", "worker-configuration.d.ts"]
+}

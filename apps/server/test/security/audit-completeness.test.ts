@@ -1,0 +1,256 @@
+/**
+ * SC-007: every admin action appears in the audit log, exactly once per action, and together
+ * the admin endpoints cover every action in the closed list (data-model.md
+ * `audit_log_entry.action`).
+ */
+import { env } from "cloudflare:workers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AUDIT_ACTIONS } from "../../src/repositories/audit";
+import { getDb } from "../../src/repositories/db";
+import { call, createUser, json, req, signedInUser } from "../support/fixtures";
+import { mockTokenEndpoint } from "../support/oauth";
+
+afterEach(() => vi.restoreAllMocks());
+
+async function auditCount() {
+  const r = await getDb(env.DB)
+    .k.selectFrom("audit_log_entry")
+    .select((eb) => eb.fn.countAll<number>().as("n"))
+    .executeTakeFirstOrThrow();
+  return Number(r.n);
+}
+
+async function lastActions(n: number) {
+  const rows = await getDb(env.DB)
+    .k.selectFrom("audit_log_entry")
+    .select("action")
+    .orderBy("at", "desc")
+    .orderBy("id", "desc")
+    .limit(n)
+    .execute();
+  return rows.map((r) => r.action);
+}
+
+describe("audit completeness (SC-007)", () => {
+  it("records exactly one entry per admin action, covering every action in the list", async () => {
+    const seen = new Set<string>();
+    async function expectOne(action: string, run: () => Promise<Response>) {
+      const before = await auditCount();
+      const res = await run();
+      expect(res.status, `${action}: ${await res.clone().text()}`).toBeLessThan(400);
+      expect(await auditCount(), action).toBe(before + 1);
+      expect(await lastActions(1), action).toEqual([action]);
+      seen.add(action);
+      return res;
+    }
+
+    // deployment.claimed
+    await expectOne("deployment.claimed", () =>
+      call(
+        req("/api/setup/claim", {
+          method: "POST",
+          body: {
+            code: "test-code-123",
+            name: "Root",
+            email: "root@acme.com",
+            password: "correct horse battery",
+          },
+        }),
+      ),
+    );
+    const { signIn } = await import("../support/fixtures");
+    const root = { cookie: await signIn("root@acme.com") };
+    const da = await signedInUser({ role: "deployment_admin" });
+    const target = await signedInUser();
+
+    const created = await expectOne("workspace.created", () =>
+      call(
+        req("/api/workspaces", { method: "POST", cookie: root.cookie, body: { name: "Audit Co" } }),
+      ),
+    );
+    const w = (await json<{ workspace: { id: string } }>(created)).workspace.id;
+    await expectOne("workspace.renamed", () =>
+      call(
+        req(`/api/workspaces/${w}`, {
+          method: "PATCH",
+          cookie: da.cookie,
+          body: { name: "Audit Co 2" },
+        }),
+      ),
+    );
+    await expectOne("workspace.auto_join_changed", () =>
+      call(
+        req(`/api/workspaces/${w}`, {
+          method: "PATCH",
+          cookie: da.cookie,
+          body: { autoJoinEnabled: true },
+        }),
+      ),
+    );
+    await expectOne("member.added", () =>
+      call(
+        req(`/api/workspaces/${w}/members`, {
+          method: "POST",
+          cookie: da.cookie,
+          body: { userId: target.id, role: "member" },
+        }),
+      ),
+    );
+    await expectOne("member.role_changed", () =>
+      call(
+        req(`/api/workspaces/${w}/members/${target.id}`, {
+          method: "PATCH",
+          cookie: da.cookie,
+          body: { role: "viewer" },
+        }),
+      ),
+    );
+    await expectOne("member.removed", () =>
+      call(
+        req(`/api/workspaces/${w}/members/${target.id}`, { method: "DELETE", cookie: da.cookie }),
+      ),
+    );
+    const inv = await expectOne("invitation.created", () =>
+      call(
+        req(`/api/workspaces/${w}/invitations`, {
+          method: "POST",
+          cookie: da.cookie,
+          body: { email: "new@acme.com", role: "member" },
+        }),
+      ),
+    );
+    const invId = (await json<{ invitation: { id: string } }>(inv)).invitation.id;
+    const resent = await expectOne("invitation.resent", () =>
+      call(
+        req(`/api/invitations/${invId}/resend`, { method: "POST", cookie: da.cookie, body: {} }),
+      ),
+    );
+    const resentId = (await json<{ invitation: { id: string } }>(resent)).invitation.id;
+    await expectOne("invitation.revoked", () =>
+      call(req(`/api/invitations/${resentId}`, { method: "DELETE", cookie: da.cookie })),
+    );
+    const inv2 = await json<{ invitation: { id: string } }>(
+      await call(
+        req(`/api/workspaces/${w}/invitations`, {
+          method: "POST",
+          cookie: da.cookie,
+          body: { email: "joiner@acme.com", role: "member" },
+        }),
+      ),
+    );
+    // Accepting writes two entries (invitation.accepted + member.added), by design.
+    const before = await auditCount();
+    await call(
+      req(`/api/invitations/${inv2.invitation.id}/accept`, {
+        method: "POST",
+        body: { name: "Joiner", password: "correct horse battery" },
+      }),
+    );
+    expect(await auditCount()).toBe(before + 2);
+    expect((await lastActions(2)).sort()).toEqual(["invitation.accepted", "member.added"]);
+    seen.add("invitation.accepted");
+
+    await expectOne("workspace.archived", () =>
+      call(req(`/api/workspaces/${w}/archive`, { method: "POST", cookie: da.cookie, body: {} })),
+    );
+    await expectOne("workspace.restored", () =>
+      call(req(`/api/workspaces/${w}/restore`, { method: "POST", cookie: da.cookie, body: {} })),
+    );
+
+    const victim = await createUser();
+    await expectOne("user.deactivated", () =>
+      call(
+        req(`/api/admin/users/${victim.id}/deactivate`, {
+          method: "POST",
+          cookie: da.cookie,
+          body: {},
+        }),
+      ),
+    );
+    await expectOne("user.reactivated", () =>
+      call(
+        req(`/api/admin/users/${victim.id}/reactivate`, {
+          method: "POST",
+          cookie: da.cookie,
+          body: {},
+        }),
+      ),
+    );
+    await expectOne("user.sessions_ended", () =>
+      call(
+        req(`/api/admin/users/${victim.id}/sessions/revoke`, {
+          method: "POST",
+          cookie: da.cookie,
+          body: {},
+        }),
+      ),
+    );
+    await expectOne("user.password_reset_by_admin", () =>
+      call(
+        req(`/api/admin/users/${victim.id}/password`, {
+          method: "POST",
+          cookie: da.cookie,
+          body: { temporaryPassword: "temporary password 1" },
+        }),
+      ),
+    );
+    await expectOne("deployment_admin.granted", () =>
+      call(req(`/api/admin/deployment-admins/${victim.id}`, { method: "PUT", cookie: da.cookie })),
+    );
+    await expectOne("deployment_admin.revoked", () =>
+      call(
+        req(`/api/admin/deployment-admins/${victim.id}`, { method: "DELETE", cookie: da.cookie }),
+      ),
+    );
+
+    await expectOne("provider.credentials_changed", () =>
+      call(
+        req("/api/admin/providers/google", {
+          method: "PUT",
+          cookie: da.cookie,
+          body: { clientId: "gid", clientSecret: "gsecret" },
+        }),
+      ),
+    );
+    const test = await json<{ authorizeUrl: string }>(
+      await call(
+        req("/api/admin/providers/google/test", { method: "POST", cookie: da.cookie, body: {} }),
+      ),
+    );
+    mockTokenEndpoint("google", {
+      sub: "g",
+      email: "root@acme.com",
+      email_verified: true,
+      name: "Root",
+    });
+    const state = new URL(test.authorizeUrl).searchParams.get("state") as string;
+    await expectOne("provider.tested", () =>
+      call(req(`/api/auth/callback/google?code=c&state=${state}`, { origin: null })),
+    );
+    await expectOne("provider.enabled", () =>
+      call(
+        req("/api/admin/providers/google/enable", { method: "POST", cookie: da.cookie, body: {} }),
+      ),
+    );
+    await expectOne("provider.disabled", () =>
+      call(
+        req("/api/admin/providers/google/disable", { method: "POST", cookie: da.cookie, body: {} }),
+      ),
+    );
+
+    // Changing domains and the switch in one save writes both entries.
+    const b2 = await auditCount();
+    await call(
+      req("/api/admin/settings/domains", {
+        method: "PUT",
+        cookie: da.cookie,
+        body: { companyDomains: ["acme.com"], requireCompanyDomains: true, confirm: true },
+      }),
+    );
+    expect(await auditCount()).toBe(b2 + 2);
+    seen.add("settings.domains_changed");
+    seen.add("settings.enforcement_changed");
+
+    expect([...seen].sort()).toEqual([...AUDIT_ACTIONS].sort());
+  });
+});

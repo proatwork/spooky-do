@@ -1,0 +1,24 @@
+{
+  "dialect": "sqlite",
+  "outFile": "src/db/types.ts",
+  "overrides": {
+    "columns": {
+      "user.role": "Generated<\"user\" | \"deployment_admin\">",
+      "user.emailVerified": "Generated<0 | 1>",
+      "user.banned": "Generated<0 | 1>",
+      "user.mustChangePassword": "Generated<0 | 1>",
+      "organization.autoJoinEnabled": "Generated<0 | 1>",
+      "organization.autoJoinRole": "Generated<\"member\" | \"viewer\">",
+      "member.role": "\"admin\" | \"member\" | \"viewer\"",
+      "invitation.role": "\"admin\" | \"member\" | \"viewer\"",
+      "invitation.status": "\"pending\" | \"accepting\" | \"accepted\" | \"canceled\" | \"expired\" | \"rejected\"",
+      "account.providerId": "\"credential\" | \"google\" | \"microsoft\"",
+      "deployment_settings.require_company_domains": "Generated<0 | 1>",
+      "sign_in_provider.provider": "\"google\" | \"microsoft\"",
+      "sign_in_provider.enabled": "Generated<0 | 1>",
+      "sign_in_provider.last_test_ok": "0 | 1 | null",
+      "audit_log_entry.target_type": "\"user\" | \"workspace\" | \"member\" | \"invitation\" | \"provider\" | \"settings\" | \"deployment\"",
+      "audit_log_entry.action": "\"deployment.claimed\" | \"workspace.created\" | \"workspace.renamed\" | \"workspace.archived\" | \"workspace.restored\" | \"workspace.auto_join_changed\" | \"member.added\" | \"member.role_changed\" | \"member.removed\" | \"invitation.created\" | \"invitation.resent\" | \"invitation.revoked\" | \"invitation.accepted\" | \"user.deactivated\" | \"user.reactivated\" | \"user.sessions_ended\" | \"user.password_reset_by_admin\" | \"deployment_admin.granted\" | \"deployment_admin.revoked\" | \"provider.credentials_changed\" | \"provider.tested\" | \"provider.enabled\" | \"provider.disabled\" | \"settings.domains_changed\" | \"settings.enforcement_changed\""
+    }
+  }
+}

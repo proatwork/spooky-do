@@ -1,0 +1,9 @@
+# Copy to .dev.vars for `wrangler dev`. Never commit .dev.vars.
+
+# Required. 32+ random bytes each, e.g. `openssl rand -base64 32`.
+AUTH_SECRET=
+SECRETS_KEY=
+
+# Optional. The one-time code that lets you claim a fresh deployment.
+# Leave it unset to see the "no setup code" screen.
+SETUP_CODE=

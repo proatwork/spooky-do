@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Wrangler local state (local D1, R2, Durable Objects)
+.wrangler/
+
+# Secrets — keep the example files
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Claude Code local files
+.claude/settings.local.json
+.cc-writes/
+
+# Generated declaration files for the web app's typed client
+apps/server/dist-types/
+apps/server/worker-configuration.d.ts

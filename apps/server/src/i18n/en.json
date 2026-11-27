@@ -1,0 +1,52 @@
+{
+  "errors": {
+    "UNAUTHENTICATED": "You need to sign in to do that.",
+    "FORBIDDEN": "Your role doesn't allow this. Ask a workspace admin if you need access.",
+    "NOT_FOUND": "We couldn't find that. It may not exist, or you may not have access to it.",
+    "VALIDATION_FAILED": "Some details aren't valid. Check the highlighted fields and try again.",
+    "RATE_LIMITED": "Too many attempts. Try again in {{minutes}} minutes.",
+    "WORKSPACE_ARCHIVED": "This workspace is archived, so it's read-only. A deployment admin can restore it.",
+    "MUST_CHANGE_PASSWORD": "Set a new password before you continue.",
+    "SETUP_CODE_INVALID": "That setup code isn't valid. Check the code you set when deploying.",
+    "ALREADY_CLAIMED": "This deployment was just set up. Sign in with your account, or ask the admin for an invitation.",
+    "NO_SETUP_CODE": "This deployment has no setup code yet. Set one as a deployment secret, then reload this page.",
+    "PASSWORD_TOO_SHORT": "Use at least 12 characters.",
+    "INVALID_CREDENTIALS": "Email or password is incorrect.",
+    "ACCOUNT_DEACTIVATED": "Your account is deactivated. Contact your administrator.",
+    "DOMAIN_NOT_ALLOWED": "Only {{domains}} accounts can sign in here. Contact your administrator.",
+    "NO_ACCESS": "There's no account for this email yet. Ask a workspace admin for an invitation.",
+    "EMAIL_NOT_VERIFIED_FOR_LINK": "We couldn't confirm this email with {{provider}}. Sign in with your password, then connect {{provider}} from your profile.",
+    "EMAIL_NOT_CONFIGURED": "Password reset by email isn't available here. Ask your administrator to reset it.",
+    "AVATAR_TOO_LARGE": "That image is larger than 2 MB. Choose a smaller one.",
+    "AVATAR_TYPE": "Use a PNG, JPEG or WebP image.",
+    "NAME_TAKEN": "A workspace with that name already exists. Choose another name.",
+    "LAST_WORKSPACE_ADMIN": "A workspace needs at least one admin. Appoint another admin first.",
+    "LAST_DEPLOYMENT_ADMIN": "The deployment needs at least one active deployment admin. Appoint another one first.",
+    "ALREADY_MEMBER": "This person is already a member of this workspace.",
+    "INVITATION_EXPIRED": "This invitation has expired.",
+    "INVITATION_REVOKED": "This invitation was withdrawn.",
+    "ACCOUNT_EXISTS_SIGN_IN": "An account with this email already exists. Sign in to accept the invitation.",
+    "CREDENTIALS_MISSING": "Enter the client ID and secret before running the test.",
+    "TEST_REQUIRED": "Run a successful test before enabling this sign-in method.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Try again in a moment.",
+    "WOULD_LOCK_OUT_ADMINS": "This would block every deployment admin from signing in. Add a company domain that covers at least one deployment admin first."
+  },
+  "email": {
+    "invitation": {
+      "subject": "{{inviter}} invited you to {{workspace}}",
+      "body": "Join {{workspace}} as {{role}}. This invitation expires on {{date}}.",
+      "button": "Accept invitation"
+    },
+    "passwordReset": {
+      "subject": "Reset your password",
+      "body": "Someone asked to reset the password for {{email}}. This link expires in 1 hour. If it wasn't you, ignore this email.",
+      "button": "Reset password"
+    }
+  },
+  "providerTest": {
+    "ok": "{{provider}} sign-in works.",
+    "failed": "{{provider}} rejected the credentials: {{reason}}. Check the client ID and secret.",
+    "wrongTenant": "the account signed in from another Microsoft tenant than {{tenant}}",
+    "popupTitle": "Sign-in test"
+  }
+}

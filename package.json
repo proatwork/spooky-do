@@ -1,0 +1,29 @@
+{
+  "name": "ppm",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.22.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "dev": "pnpm --filter @ppm/web build && pnpm --filter @ppm/server dev",
+    "build": "pnpm --filter @ppm/web build",
+    "check": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @ppm/web test:e2e",
+    "openapi:check": "pnpm --filter @ppm/server openapi:check",
+    "i18n:check": "node scripts/check-communication.ts && pnpm --filter @ppm/web i18n:check",
+    "db:migrate:local": "pnpm --filter @ppm/server db:migrate:local",
+    "db:types": "pnpm --filter @ppm/server db:types",
+    "e2e:claim-race": "node scripts/e2e-claim-race.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "typescript": "7.0.2"
+  }
+}

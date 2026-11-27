@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Supply chain (constitution Platform Constraints, research R1):
+# a dependency version must be at least 7 days old before it can be installed.
+minimumReleaseAge: 10080
+
+# Build scripts stay blocked except for these packages. better-sqlite3 (kysely-codegen) and
+# @swc/core (i18next-cli) are dev-only; esbuild and workerd are Wrangler's own toolchain and
+# verify their platform binaries in postinstall.
+allowBuilds:
+  better-sqlite3: true
+  "@swc/core": true
+  esbuild: true
+  workerd: true

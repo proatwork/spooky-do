@@ -1,0 +1,171 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { AddMemberDialog } from "../../../components/admin/AddMemberDialog";
+import { WorkspaceNameDialog } from "../../../components/admin/WorkspaceNameDialog";
+import { Button } from "../../../components/ui/button";
+import { ConfirmDialog } from "../../../components/ui/confirm-dialog";
+import { ApiError, api, unwrap } from "../../../lib/api";
+import { meQuery } from "../../../lib/me";
+import { type WorkspaceListItem, workspaceKeys, workspacesQuery } from "../../../lib/workspaces";
+
+/** /admin/workspaces: create, rename, archive, restore and add members (FR-009). */
+export const Route = createFileRoute("/_app/admin/workspaces")({
+  component: AdminWorkspacesPage,
+});
+
+type Pending =
+  | { kind: "rename" | "archive" | "restore" | "addMember"; workspace: WorkspaceListItem }
+  | { kind: "create" }
+  | null;
+
+function WorkspaceRows({
+  workspaces,
+  empty,
+  actions,
+}: {
+  workspaces: WorkspaceListItem[] | undefined;
+  empty: string;
+  actions: (w: WorkspaceListItem) => React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  if (!workspaces) return <p className="text-sm text-muted">{t("common.loading")}</p>;
+  if (workspaces.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  return (
+    <ul className="divide-y divide-line">
+      {workspaces.map((w) => (
+        <li key={w.id} className="flex flex-wrap items-center gap-2 py-2">
+          <span className="min-w-0 flex-1 text-sm font-medium">{w.name}</span>
+          {actions(w)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Turns a failed call into an Error carrying the sentence to show. */
+async function orMessage<T>(call: Promise<T>, fallback: string): Promise<T> {
+  try {
+    return await call;
+  } catch (e) {
+    throw e instanceof ApiError ? e : new Error(fallback);
+  }
+}
+
+function AdminWorkspacesPage() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const active = useQuery(workspacesQuery(false));
+  const archived = useQuery(workspacesQuery(true));
+  const [pending, setPending] = useState<Pending>(null);
+  const close = () => setPending(null);
+  const target = pending && pending.kind !== "create" ? pending.workspace : null;
+  const isOpen = (kind: NonNullable<Pending>["kind"]) => pending?.kind === kind;
+
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+      queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
+    ]);
+  const run = async (call: Promise<Response>) => {
+    await orMessage(unwrap(call), t("common.unexpectedError"));
+    await refresh();
+  };
+  /** Runs `call` on the workspace the open dialog is about. */
+  const onTarget =
+    <A extends unknown[]>(call: (id: string, ...args: A) => Promise<Response>) =>
+    (...args: A) =>
+      target ? run(call(target.id, ...args)) : Promise.resolve();
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">{t("adminWorkspaces.title")}</h1>
+        <Button onClick={() => setPending({ kind: "create" })}>
+          {t("adminWorkspaces.create")}
+        </Button>
+      </div>
+      {active.isError || archived.isError ? (
+        <p role="alert">{t("common.unexpectedError")}</p>
+      ) : null}
+      <WorkspaceRows
+        workspaces={active.data}
+        empty={t("adminWorkspaces.none")}
+        actions={(w) => (
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setPending({ kind: "addMember", workspace: w })}
+            >
+              {t("adminWorkspaces.addMember")}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setPending({ kind: "rename", workspace: w })}
+            >
+              {t("adminWorkspaces.rename")}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setPending({ kind: "archive", workspace: w })}
+            >
+              {t("adminWorkspaces.archive")}
+            </Button>
+          </>
+        )}
+      />
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">{t("adminWorkspaces.archivedHeading")}</h2>
+        <WorkspaceRows
+          workspaces={archived.data}
+          empty={t("adminWorkspaces.noArchived")}
+          actions={(w) => (
+            <Button
+              variant="secondary"
+              onClick={() => setPending({ kind: "restore", workspace: w })}
+            >
+              {t("adminWorkspaces.restore")}
+            </Button>
+          )}
+        />
+      </section>
+
+      <WorkspaceNameDialog
+        open={isOpen("create")}
+        onOpenChange={(open) => !open && close()}
+        title={t("adminWorkspaces.createTitle")}
+        submitLabel={t("adminWorkspaces.create")}
+        onSubmit={(name) => run(api.api.workspaces.$post({ json: { name } }))}
+      />
+      <WorkspaceNameDialog
+        open={isOpen("rename")}
+        onOpenChange={(open) => !open && close()}
+        title={target ? t("adminWorkspaces.renameTitle", { name: target.name }) : ""}
+        submitLabel={t("adminWorkspaces.rename")}
+        initialName={target?.name ?? ""}
+        onSubmit={onTarget((id, name: string) =>
+          api.api.workspaces[":id"].$patch({ param: { id }, json: { name } }),
+        )}
+      />
+      <ConfirmDialog
+        open={isOpen("archive")}
+        onOpenChange={(open) => !open && close()}
+        title={t("adminWorkspaces.archive")}
+        message={target ? t("adminWorkspaces.archiveConfirm", { name: target.name }) : null}
+        confirmLabel={t("adminWorkspaces.archive")}
+        danger
+        onConfirm={onTarget((id) => api.api.workspaces[":id"].archive.$post({ param: { id } }))}
+      />
+      <ConfirmDialog
+        open={isOpen("restore")}
+        onOpenChange={(open) => !open && close()}
+        title={t("adminWorkspaces.restore")}
+        message={target ? t("adminWorkspaces.restoreConfirm", { name: target.name }) : null}
+        confirmLabel={t("adminWorkspaces.restore")}
+        onConfirm={onTarget((id) => api.api.workspaces[":id"].restore.$post({ param: { id } }))}
+      />
+      <AddMemberDialog workspace={isOpen("addMember") ? target : null} onClose={close} />
+    </div>
+  );
+}

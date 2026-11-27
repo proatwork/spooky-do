@@ -1,0 +1,44 @@
+/**
+ * The single principal middleware (constitution VII): one lookup of the better-auth session per
+ * request (the same lookup as `GET /api/auth/get-session`; the cookie cache is off), and one
+ * place that turns it into a Principal.
+ */
+
+import type { Context } from "hono";
+import { createMiddleware } from "hono/factory";
+import { DEPLOYMENT_ADMIN_ROLE } from "../permissions/roles";
+import { type AppEnv, ensureAuth, type Principal } from "./context";
+import { AppError } from "./errors";
+import { assertPasswordChangeNotRequired } from "./must-change-password";
+
+export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | null> {
+  const auth = await ensureAuth(c);
+  const result = await auth.api.getSession({ headers: c.req.raw.headers });
+  if (!result) return null;
+  const user = result.user as typeof result.user & {
+    role?: string | null;
+    banned?: boolean | null;
+    position?: string | null;
+    mustChangePassword?: boolean | null;
+  };
+  if (user.banned) throw new AppError("ACCOUNT_DEACTIVATED");
+  return {
+    userId: user.id,
+    name: user.name,
+    email: user.email,
+    image: user.image ?? null,
+    position: user.position ?? null,
+    isDeploymentAdmin: user.role === DEPLOYMENT_ADMIN_ROLE,
+    mustChangePassword: Boolean(user.mustChangePassword),
+    sessionId: result.session.id,
+  };
+}
+
+/** Requires a signed-in, active user. */
+export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
+  const principal = await resolvePrincipal(c);
+  if (!principal) throw new AppError("UNAUTHENTICATED");
+  assertPasswordChangeNotRequired(principal.mustChangePassword, c.req.method, c.req.path);
+  c.set("principal", principal);
+  await next();
+});

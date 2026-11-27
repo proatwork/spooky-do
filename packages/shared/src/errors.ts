@@ -1,0 +1,50 @@
+/**
+ * Every API error code and its HTTP status (contracts/http-api.md). The English sentence for
+ * each code lives in the server translation catalog (constitution XIII).
+ */
+export const ERROR_STATUS = {
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  VALIDATION_FAILED: 422,
+  RATE_LIMITED: 429,
+  WORKSPACE_ARCHIVED: 409,
+  MUST_CHANGE_PASSWORD: 403,
+  SETUP_CODE_INVALID: 400,
+  ALREADY_CLAIMED: 409,
+  NO_SETUP_CODE: 409,
+  PASSWORD_TOO_SHORT: 422,
+  INVALID_CREDENTIALS: 401,
+  ACCOUNT_DEACTIVATED: 403,
+  DOMAIN_NOT_ALLOWED: 422,
+  NO_ACCESS: 403,
+  EMAIL_NOT_VERIFIED_FOR_LINK: 403,
+  EMAIL_NOT_CONFIGURED: 409,
+  AVATAR_TOO_LARGE: 413,
+  AVATAR_TYPE: 415,
+  NAME_TAKEN: 409,
+  LAST_WORKSPACE_ADMIN: 409,
+  LAST_DEPLOYMENT_ADMIN: 409,
+  ALREADY_MEMBER: 409,
+  INVITATION_EXPIRED: 410,
+  INVITATION_REVOKED: 410,
+  ACCOUNT_EXISTS_SIGN_IN: 409,
+  CREDENTIALS_MISSING: 409,
+  TEST_REQUIRED: 409,
+  WOULD_LOCK_OUT_ADMINS: 409,
+  INTERNAL_ERROR: 500,
+} as const;
+
+export type ErrorCode = keyof typeof ERROR_STATUS;
+export const ERROR_CODES = Object.keys(ERROR_STATUS) as ErrorCode[];
+
+/** Non-error notices returned alongside a successful response. */
+export const NOTICE_CODES = ["AUTO_JOIN_NEEDS_PROVIDER"] as const;
+export type NoticeCode = (typeof NOTICE_CODES)[number];
+
+/** The shape of every API error body. */
+export interface ApiError {
+  code: ErrorCode;
+  message: string;
+  details?: Record<string, unknown>;
+}

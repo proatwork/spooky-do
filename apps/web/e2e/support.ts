@@ -1,0 +1,215 @@
+/**
+ * Shared constants and steps for the browser tests. One server and one database serve the whole
+ * run (playwright.config.ts): us1-claim claims the deployment first, then the P1 journey runs,
+ * then every browser project runs the remaining specs against that same database. So:
+ * - the admin below exists from us1-claim onwards, and
+ * - anything a spec creates must be unique per project (`unique()`), or the second browser hits
+ *   NAME_TAKEN or ALREADY_MEMBER.
+ */
+import { execFileSync } from "node:child_process";
+import { type Browser, expect, type Page, type TestInfo } from "@playwright/test";
+
+/** The deployment admin created by us1-claim.spec.ts. */
+export const ADMIN = {
+  name: "Ana Pop",
+  email: "ana@example.com",
+  password: "correct horse battery staple",
+};
+/** The workspace us1-claim creates during onboarding. */
+export const FIRST_WORKSPACE = "Engineering";
+/** A password that passes FR-008a, for invitees. */
+export const INVITEE_PASSWORD = "invitee password 123";
+
+export const SIGN_IN_FAILED = "Email or password is incorrect.";
+export const NO_EMAIL_NOTICE =
+  /^Email isn't set up, so send this link to .+ yourself\. It expires on .+\.$/;
+export const WORKSPACE_PATH = /\/workspace\/([^/?#]+)/;
+
+/** The e2e D1 state lives here, relative to apps/server (see playwright.config.ts). */
+const E2E_PERSIST_DIR = ".wrangler/e2e";
+
+/** A suffix unique to this browser project and run, for names and emails. */
+export function unique(testInfo: TestInfo): string {
+  return `${testInfo.project.name}-${Date.now().toString(36)}`;
+}
+
+export function uniqueEmail(prefix: string, testInfo: TestInfo): string {
+  return `${prefix}+${unique(testInfo)}@example.com`;
+}
+
+/** Fills and submits the sign-in form, and waits for the server's answer. */
+export async function submitSignIn(page: Page, email: string, password: string) {
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/api/auth/sign-in/email")),
+    page.getByRole("button", { name: "Sign in" }).click(),
+  ]);
+}
+
+export async function signIn(page: Page, email: string, password: string) {
+  await settledGoto(page, "/sign-in");
+  await submitSignIn(page, email, password);
+  await expect(page).not.toHaveURL(/\/sign-in/);
+  // Landing redirects again (/ → the workspace); let it finish so the next goto isn't interrupted.
+  await page.waitForLoadState("networkidle");
+}
+
+export const signInAsAdmin = (page: Page) => signIn(page, ADMIN.email, ADMIN.password);
+
+export async function signOut(page: Page) {
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+}
+
+/** The workspace id in the current URL. */
+export function workspaceIdFromUrl(page: Page): string {
+  const id = WORKSPACE_PATH.exec(new URL(page.url()).pathname)?.[1];
+  if (!id) throw new Error(`Not on a workspace page: ${page.url()}`);
+  return id;
+}
+
+/** Opens a workspace through the switcher and returns its id. */
+export async function openWorkspace(page: Page, name: string): Promise<string> {
+  await page.getByRole("button", { name: "Switch workspace" }).click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  return workspaceIdFromUrl(page);
+}
+
+/** Invites from the open workspace's Members page and returns the link shown to copy. */
+export async function inviteFromMembersPage(page: Page, email: string): Promise<string> {
+  // The workspace tabs; the home page's empty state links to Members too.
+  await page.getByRole("navigation").getByRole("link", { name: "Members", exact: true }).click();
+  await page.getByRole("button", { name: "Invite people" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Email", { exact: true }).fill(email);
+  await dialog.getByRole("button", { name: "Send invitation" }).click();
+  await expect(dialog.getByText(NO_EMAIL_NOTICE)).toContainText(email);
+  const link = await dialog.getByLabel("Invitation link").inputValue();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  return link;
+}
+
+/** Registers from an invitation link in a fresh browser context, as a new person. */
+export async function acceptAsNewPerson(browser: Browser, link: string, name: string) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(link);
+  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Password", { exact: true }).fill(INVITEE_PASSWORD);
+  await page.getByRole("button", { name: "Create account and join" }).click();
+  await expect(page).toHaveURL(WORKSPACE_PATH);
+  return { context, page };
+}
+
+/** Opens a link in a fresh, signed-out browser context. */
+export async function openSignedOut(browser: Browser, link: string) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(link);
+  return { context, page };
+}
+
+/** Runs SQL straight against the e2e database, for state no API can set. */
+function runE2eSql(sql: string) {
+  execFileSync(
+    "pnpm",
+    [
+      "--filter",
+      "@ppm/server",
+      "exec",
+      "wrangler",
+      "d1",
+      "execute",
+      "DB",
+      "--local",
+      "--persist-to",
+      E2E_PERSIST_DIR,
+      "--command",
+      sql,
+    ],
+    { stdio: "pipe" },
+  );
+}
+
+/**
+ * Moves an invitation's expiry into the past, straight in the e2e database: there's no API for
+ * it, and the server evaluates expiry lazily on read (data-model.md `invitation.expires_at`).
+ */
+export function expireInvitation(invitationId: string) {
+  if (!/^[\w-]+$/.test(invitationId)) throw new Error(`Unexpected invitation id: ${invitationId}`);
+  runE2eSql(
+    `UPDATE invitation SET "expiresAt" = '2000-01-01T00:00:00.000Z' WHERE id = '${invitationId}'`,
+  );
+}
+
+/**
+ * Records a passing "Test" for a provider, as the real callback would after a Google round trip
+ * that CI can't make (tasks.md T142). Enabling checks this on the server.
+ */
+export function markProviderTestPassed(provider: "google" | "microsoft", message: string) {
+  if (!/^[\w .,'-]+$/.test(message)) throw new Error(`Unexpected message: ${message}`);
+  runE2eSql(
+    `UPDATE sign_in_provider SET last_test_ok = 1, last_test_at = ${Date.now()}, last_test_message = '${message.replace(/'/g, "''")}' WHERE provider = '${provider}'`,
+  );
+}
+
+/** Headers for a cookie-authenticated API write from `page` (the server checks Origin, R17). */
+export function sameOrigin(page: Page) {
+  return { origin: new URL(page.url()).origin };
+}
+
+/**
+ * Sets up a member through the API: a new workspace, an invitation and its acceptance in a fresh
+ * browser context. `admin` must be signed in as the deployment admin.
+ */
+export async function newMemberInNewWorkspace(
+  browser: Browser,
+  admin: Page,
+  testInfo: TestInfo,
+  label: string,
+  opts: { email?: string } = {},
+) {
+  const suffix = unique(testInfo);
+  const workspaceName = `${label} ${suffix}`;
+  const created = await admin.request.post("/api/workspaces", {
+    data: { name: workspaceName },
+    headers: sameOrigin(admin),
+  });
+  expect(created.status()).toBe(201);
+  const workspaceId = ((await created.json()) as { workspace: { id: string } }).workspace.id;
+  const email = opts.email ?? uniqueEmail(label.toLowerCase().replace(/\W+/g, "-"), testInfo);
+  const invited = await admin.request.post(`/api/workspaces/${workspaceId}/invitations`, {
+    data: { email, role: "member" },
+    headers: sameOrigin(admin),
+  });
+  expect(invited.status()).toBe(201);
+  const { link } = (await invited.json()) as { link: string };
+  const name = `${label} Member ${suffix}`;
+  const member = await acceptAsNewPerson(browser, link, name);
+  return { ...member, name, email, workspaceId, workspaceName };
+}
+
+/** The invitation id at the end of an invitation link. */
+export function invitationIdFromLink(link: string): string {
+  const id = new URL(link).pathname.split("/").at(-1);
+  if (!id) throw new Error(`Not an invitation link: ${link}`);
+  return id;
+}
+
+/**
+ * Reloads once the app's own client-side navigation (landing redirects) has settled: Firefox
+ * aborts a reload that overlaps one (NS_BINDING_ABORTED).
+ */
+/** Like settledReload, for page.goto (WebKit reports "Frame load interrupted"). */
+export async function settledGoto(page: Page, url: string) {
+  await page.waitForLoadState("networkidle");
+  await page.goto(url);
+}
+
+export async function settledReload(page: Page) {
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+}

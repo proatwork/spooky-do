@@ -1,0 +1,80 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/.wrangler",
+      "!**/worker-configuration.d.ts",
+      "!**/src/db/types.ts",
+      "!**/routeTree.gen.ts",
+      "!**/openapi.json",
+      "!specs",
+      "!.specify",
+      "!.claude",
+      "!**/*.md",
+      "!**/src/i18n/*.d.ts"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "apps/server/src/**",
+        "!apps/server/src/repositories/**",
+        "!apps/server/src/auth/adapter.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "kysely": "Database access goes through apps/server/src/repositories (constitution VI). Only repositories and src/auth/adapter.ts may import this."
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "**/repositories/db",
+                      "**/repositories/d1-dialect",
+                      "**/repositories/batch"
+                    ],
+                    "message": "Database access goes through apps/server/src/repositories (constitution VI). Only repositories and src/auth/adapter.ts may import this."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  }
+}

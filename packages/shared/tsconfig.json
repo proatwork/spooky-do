@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // URL is used by the domain schema and exists in every runtime we target.
+    "lib": ["ES2024", "DOM"]
+  },
+  "include": ["src", "test"]
+}

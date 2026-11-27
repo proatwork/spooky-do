@@ -1,0 +1,18 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { AuditLog } from "../../../components/AuditLog";
+
+/** /admin/audit: every admin action across the deployment (spec User Story 8, FR-024). */
+export const Route = createFileRoute("/_app/admin/audit")({
+  component: AdminAuditPage,
+});
+
+function AdminAuditPage() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-semibold">{t("audit.title")}</h1>
+      <AuditLog />
+    </div>
+  );
+}

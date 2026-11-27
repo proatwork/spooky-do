@@ -1,0 +1,91 @@
+# Self-hosting
+
+PPM runs as one Cloudflare Worker in your company's own Cloudflare account. One deployment serves
+one company.
+
+## Requirements
+
+- A Cloudflare account on the **Workers Paid** plan. The free plan's 10 ms of CPU per request is
+  too little for password hashing and sign-in.
+- Node 24 or later and pnpm 12, for building and deploying.
+
+## Resources
+
+`apps/server/wrangler.jsonc` declares everything the Worker needs:
+
+| Binding | What it is |
+|---|---|
+| `DB` | The D1 database. It holds all data of record. |
+| `AVATARS` | An R2 bucket for avatar images. |
+| `USER_CHANNEL` | A Durable Object namespace for live access updates. It holds no data. |
+| `AUTH_RATE_LIMITER` | A Workers Rate Limiting binding: a coarse flood guard on sign-in routes. |
+| `ASSETS` | The web app, built into `apps/web/dist`. |
+
+Wrangler creates missing resources on the first deploy. Before deploying, change `database_name`
+and `bucket_name` if those names are already taken in your account.
+
+## Secrets
+
+Set these with `wrangler secret put <NAME>`, from `apps/server`:
+
+| Secret | Required | What it is |
+|---|---|---|
+| `AUTH_SECRET` | yes | Signs sessions. Use 32 random bytes, for example `openssl rand -base64 32`. |
+| `SECRETS_KEY` | yes | Encrypts saved sign-in provider secrets in D1. Use 32 random bytes. |
+| `SETUP_CODE` | only to claim | The one-time code that claims a fresh deployment. See [setup-code.md](setup-code.md). |
+
+The Worker refuses to start without the required secrets. Google and Microsoft sign-in, and later
+email, are configured inside the app, not as secrets.
+
+## First deploy
+
+```bash
+pnpm install
+pnpm build                                              # builds the web app
+cd apps/server
+wrangler secret put AUTH_SECRET
+wrangler secret put SECRETS_KEY
+wrangler secret put SETUP_CODE
+wrangler d1 migrations apply DB --remote                # always before deploying
+wrangler deploy
+```
+
+Open the deployment's URL, enter the setup code and create the first admin account.
+
+The repository's `deploy` workflow (`.github/workflows/deploy.yml`) does the same steps, starting
+with the migrations. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`.
+
+## Upgrades
+
+Apply migrations before deploying the new Worker, every time:
+
+```bash
+cd apps/server
+wrangler d1 migrations apply DB --remote
+wrangler deploy
+```
+
+## Google and Microsoft sign-in
+
+In the app, open **Admin → Sign-in** as a deployment admin.
+
+1. Create an OAuth client in the provider's console with this redirect URI:
+   `https://<your-domain>/api/auth/callback/google` (or `.../callback/microsoft`).
+2. Paste the client ID and secret. The secret is never shown again after saving.
+3. Click **Test**. It signs in through the same redirect URI, so a passing test proves the URI is
+   registered.
+4. Click **Enable**. No redeploy is needed; every Worker instance picks it up within 30 seconds.
+
+**Microsoft tenant ID.** Enter your company's Entra tenant ID. A Microsoft email counts as verified
+only when the person signs in from that tenant, because anyone can put a company address on an
+account in their own tenant. Accounts from other tenants and personal accounts can still accept
+invitations, but they can't join automatically, be linked to an existing account automatically, or
+pass "Require company email domains".
+
+## Backups
+
+D1 Time Travel restores any point in the last 30 days:
+`wrangler d1 time-travel restore DB --timestamp <ISO time>`. A scheduled export to R2 for longer
+retention isn't built yet; it's planned for a dedicated operations feature before the first
+production release.

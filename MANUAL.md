@@ -1,0 +1,78 @@
+# Manual
+
+How to run, test and configure PPM locally. For deploying to Cloudflare, see
+[docs/self-hosting.md](docs/self-hosting.md).
+
+## Requirements
+
+- Node 24 or later.
+- pnpm 12 (`corepack enable` picks up the version pinned in `package.json`). pnpm 8 won't work.
+
+## First run
+
+```bash
+pnpm install
+cp apps/server/.dev.vars.example apps/server/.dev.vars   # then fill it in (below)
+pnpm db:migrate:local
+pnpm dev                                                 # builds the web app, starts wrangler dev
+```
+
+Open the URL Wrangler prints and claim the deployment with your `SETUP_CODE`.
+
+## Secrets (`apps/server/.dev.vars`)
+
+| Name | Required | Value |
+|---|---|---|
+| `AUTH_SECRET` | yes | Signs sessions. `openssl rand -base64 32` |
+| `SECRETS_KEY` | yes | Encrypts saved sign-in provider secrets. `openssl rand -base64 32` |
+| `SETUP_CODE` | to claim only | The one-time code for claiming a fresh deployment. See [docs/setup-code.md](docs/setup-code.md) |
+
+The Worker refuses to start without the required ones. Never commit `.dev.vars`.
+
+## Scripts (run from the repo root)
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Builds the web app and serves everything through `wrangler dev` |
+| `pnpm build` | Builds the web app into `apps/web/dist` |
+| `pnpm check` | Lint and format check (Biome) |
+| `pnpm format` | Fixes formatting and safe lint issues |
+| `pnpm typecheck` | Typechecks every package |
+| `pnpm test` | Unit and Worker-runtime tests for every package |
+| `pnpm test:e2e` | Browser tests in Chromium, Firefox and WebKit against `wrangler dev` |
+| `pnpm openapi:check` | Fails if the API's OpenAPI document changed without a snapshot update |
+| `pnpm i18n:check` | Fails on missing translation keys or spec-wording drift |
+| `pnpm db:migrate:local` | Applies D1 migrations to the local database |
+| `pnpm db:types` | Regenerates the Kysely database types from the migrations (`--verify` only checks) |
+| `pnpm e2e:claim-race` | Two simultaneous claims against `wrangler dev`: one must win, one must get 409 |
+
+Server-only scripts, run with `pnpm --filter @ppm/server <script>`:
+
+| Script | What it does |
+|---|---|
+| `test:coverage` | Server tests with coverage thresholds for `auth/` and `permissions/` |
+| `openapi:update` | Accepts an intended OpenAPI change by updating the snapshot |
+
+## Before the first e2e run
+
+```bash
+pnpm --filter @ppm/web exec playwright install
+```
+
+Each e2e run starts from a fresh database in `apps/server/.wrangler/e2e` and its own secrets, so
+it doesn't need `.dev.vars`.
+
+## Changing the database
+
+1. Add a new file in `apps/server/migrations/`. Never edit a migration that has shipped.
+2. `pnpm db:migrate:local`
+3. `pnpm db:types` (never hand-edit the generated types).
+
+## Before committing
+
+The pre-commit hook (`.githooks/`, set up by `pnpm install`) runs only `pnpm check`. CI runs the
+rest, so run it yourself first:
+
+```bash
+pnpm check && pnpm typecheck && pnpm i18n:check && pnpm openapi:check && pnpm test
+```
