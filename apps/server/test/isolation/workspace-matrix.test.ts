@@ -142,20 +142,94 @@ describe("route isolation matrix", () => {
       inviterId: bOwner.id,
       email: "b@example.com",
     });
+    // Feature 003: a real project and task in B, so refusals are about access, not absence.
+    const projectInB = await call(
+      req(`/api/workspaces/${b.id}/projects`, {
+        method: "POST",
+        cookie: bOwner.cookie,
+        body: { name: "Secret", key: "SEC" },
+      }),
+    );
+    expect(projectInB.status).toBe(201);
+    const { project } = (await projectInB.json()) as { project: { id: string; key: string } };
+    const taskInB = await call(
+      req(`/api/workspaces/${b.id}/projects/SEC/tasks`, {
+        method: "POST",
+        cookie: bOwner.cookie,
+        body: { title: "Secret task" },
+      }),
+    );
+    const { task } = (await taskInB.json()) as { task: { ref: string } };
 
     for (const route of await ourRoutes()) {
       if (CLASSIFICATION[route] !== "workspace") continue;
       const [method, template] = route.split(" ") as [string, string];
       const id = template.startsWith("/api/invitations/") ? invitationInB : b.id;
       const res = await call(
-        req(fill(template, { id, userId: bOwner.id }), {
-          method,
-          cookie: attacker.cookie,
-          body: method === "GET" ? undefined : (BODIES[route] ?? {}),
-        }),
+        req(
+          fill(template, {
+            id,
+            userId: bOwner.id,
+            key: project.key,
+            ref: task.ref,
+            columnId: "wfc_todo",
+          }),
+          {
+            method,
+            cookie: attacker.cookie,
+            body: method === "GET" ? undefined : (BODIES[route] ?? {}),
+          },
+        ),
       );
       expect([403, 404], route).toContain(res.status);
     }
+    // Nothing in B changed.
+    const read = await call(
+      req(`/api/workspaces/${b.id}/tasks/${task.ref}`, { cookie: bOwner.cookie }),
+    );
+    expect(
+      ((await read.json()) as { task: { title: string; archivedAt: number | null } }).task,
+    ).toMatchObject({
+      title: "Secret task",
+      archivedAt: null,
+    });
+  });
+
+  it("refuses Viewers on every feature 003 write", async () => {
+    const w = await createWorkspace();
+    const owner = await signedInUser();
+    const viewer = await signedInUser();
+    await addMember(w.id, owner.id, "admin");
+    await addMember(w.id, viewer.id, "viewer");
+    await call(
+      req(`/api/workspaces/${w.id}/projects`, {
+        method: "POST",
+        cookie: owner.cookie,
+        body: { name: "P", key: "VW" },
+      }),
+    );
+    await call(
+      req(`/api/workspaces/${w.id}/projects/VW/tasks`, {
+        method: "POST",
+        cookie: owner.cookie,
+        body: { title: "T" },
+      }),
+    );
+    let checked = 0;
+    for (const route of await ourRoutes()) {
+      const [method, template] = route.split(" ") as [string, string];
+      if (method === "GET" || !/\/(projects|tasks)\b/.test(template)) continue;
+      checked++;
+      const res = await call(
+        req(fill(template, { id: w.id, key: "VW", ref: "VW-1", columnId: "wfc_todo" }), {
+          method,
+          cookie: viewer.cookie,
+          body: BODIES[route] ?? {},
+        }),
+      );
+      expect(res.status, route).toBe(403);
+    }
+    expect(checked).toBeGreaterThanOrEqual(11);
   });
 
   it("refuses non-deployment-admins on every deployment-admin route", async () => {

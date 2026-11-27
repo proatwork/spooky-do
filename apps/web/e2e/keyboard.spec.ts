@@ -3,7 +3,16 @@
  * ring at every step. No pointer events are used: focus moves only with Tab, arrows and Enter.
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { ADMIN, FIRST_WORKSPACE, settledGoto, uniqueEmail } from "./support";
+import {
+  ADMIN,
+  afterPickup,
+  FIRST_WORKSPACE,
+  openWorkspace,
+  settledGoto,
+  signIn,
+  unique,
+  uniqueEmail,
+} from "./support";
 
 /** More than any page has focusable elements before the one we want. */
 const MAX_TABS = 80;
@@ -170,4 +179,71 @@ test("every 001 flow works from the keyboard alone, with a visible focus ring", 
   await arrowTo(page, "Sign out");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("projects and tasks work from the keyboard alone (feature 003)", async ({
+  page,
+  browserName,
+}, testInfo) => {
+  TAB = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await signIn(page, ADMIN.email, ADMIN.password);
+  const id = await openWorkspace(page, FIRST_WORKSPACE);
+  const key = `K${unique(testInfo)
+    .replace(/[^A-Za-z0-9]/g, "")
+    .slice(-4)
+    .toUpperCase()}`;
+
+  // Create a project.
+  await settledGoto(page, `/workspace/${id}`);
+  await tabTo(page, page.getByRole("button", { name: "Create project" }).first());
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  // The dialog moves focus into itself a moment after opening; typing before then can be lost.
+  await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await tabTo(page, dialog.getByLabel("Name"));
+  await page.keyboard.type("Keyboard project");
+  await tabTo(page, dialog.getByLabel("Key"));
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(key);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Keyboard project" })).toBeVisible();
+
+  // Quick add two tasks.
+  const add = page.getByLabel("New task in To Do");
+  await tabTo(page, add);
+  await page.keyboard.type("First");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: `${key}-1 First` })).toBeVisible();
+  await page.keyboard.type("Second");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: `${key}-2 Second` })).toBeVisible();
+
+  // Move a card with the keyboard, once the board has settled after the quick adds.
+  await page.waitForLoadState("networkidle");
+  await tabTo(page, page.getByRole("button", { name: `Move ${key}-2` }), true);
+  await page.keyboard.press("Space");
+  await expect(page.getByText(/Second is over To Do/)).toBeAttached();
+  await afterPickup(page);
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByText("Second is over To Do, position 1 of 2.")).toBeAttached();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Second moved to To Do, position 1 of 2.")).toBeAttached();
+  await expect(page.getByRole("list", { name: "To Do", exact: true }).getByRole("link")).toHaveText(
+    [new RegExp(`${key}-2 Second`), new RegExp(`${key}-1 First`)],
+  );
+
+  // Open a task, edit it, add a subtask.
+  await tabTo(page, page.getByRole("link", { name: `${key}-1 First` }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "First" })).toBeVisible();
+  await tabTo(page, page.getByRole("button", { name: "Edit Title" }));
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("First, edited");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "First, edited" })).toBeVisible();
+  await tabTo(page, page.getByLabel(`New subtask of ${key}-1`));
+  await page.keyboard.type("A subtask");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: `${key}-3 A subtask` })).toBeVisible();
 });

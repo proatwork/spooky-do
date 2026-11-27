@@ -85,6 +85,30 @@ for (const scheme of SCHEMES) {
       await signInAsAdmin(page);
       const id = await openWorkspace(page, FIRST_WORKSPACE);
       await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+      // A project with a task, a subtask and an archived task (created once per run).
+      const made = await page.request.post(`/api/workspaces/${id}/projects`, {
+        data: { name: "Accessibility", key: "A11Y" },
+        headers: sameOrigin(page),
+      });
+      if (made.status() === 201) {
+        const base = `/api/workspaces/${id}/projects/A11Y/tasks`;
+        const headers = sameOrigin(page);
+        await page.request.post(base, { data: { title: "Prepare laptop" }, headers });
+        await page.request.post(base, {
+          data: { title: "Order hardware", parent: "A11Y-1" },
+          headers,
+        });
+        await page.request.post(base, { data: { title: "Old task" }, headers });
+        await page.request.post(`/api/workspaces/${id}/tasks/A11Y-3/archive`, { headers });
+        await page.request.patch(`/api/workspaces/${id}/tasks/A11Y-1`, {
+          data: {
+            priority: "high",
+            dueDate: "2020-01-01",
+            description: "**Bold** and a [link](https://example.com)",
+          },
+          headers,
+        });
+      }
       for (const [path, screen] of [
         ["/onboarding", "onboarding"],
         [`/workspace/${id}`, "workspace home"],
@@ -97,6 +121,13 @@ for (const scheme of SCHEMES) {
         ["/admin/sign-in", "admin sign-in methods"],
         ["/admin/domains", "admin company domains"],
         ["/admin/audit", "admin audit log"],
+        // Feature 003.
+        [`/workspace/${id}/p/A11Y/board`, "project board"],
+        [`/workspace/${id}/p/A11Y/list`, "project list"],
+        [`/workspace/${id}/p/A11Y/archive`, "project archive"],
+        [`/workspace/${id}/p/A11Y/settings`, "project settings"],
+        [`/workspace/${id}/t/A11Y-1`, "task detail"],
+        [`/workspace/${id}/projects/archived`, "archived projects"],
       ] as const) {
         await settledGoto(page, path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();

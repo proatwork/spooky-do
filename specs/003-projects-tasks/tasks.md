@@ -252,12 +252,12 @@ seconds, never echoed to the actor.
 
 ## Phase 9: Polish and cross-cutting
 
-- [ ] T056 Extend `apps/server/test/isolation/workspace-matrix.test.ts` with every new endpoint: outsiders get `NOT_FOUND`, Viewers get `FORBIDDEN` on writes, deployment admins act as Admins (FR-028, FR-031, SC-006)
-- [ ] T057 [P] Test that every write endpoint inserts its change event in the same batch as its data (FR-030), in `apps/server/test/security/change-events-completeness.test.ts`
-- [ ] T058 [P] Performance e2e in `apps/web/e2e/perf-board.spec.ts`: seed a 10,000-task project with an SQL helper in `apps/web/e2e/support.ts`, assert the board's and list's first tasks within 1 second and that scrolling a column to its end keeps working (SC-002)
-- [ ] T059 [P] Add the new screens (workspace home with projects, board, list, task detail, archive, project settings, archived projects) to `apps/web/e2e/a11y.spec.ts` in both themes (SC-007)
-- [ ] T060 [P] Add the new keyboard flows (create a project, quick add, move a card, edit a task, add a subtask) to `apps/web/e2e/keyboard.spec.ts`
-- [ ] T061 Run every 001 and 002 test, and fix only what this feature broke
+- [X] T056 Extend `apps/server/test/isolation/workspace-matrix.test.ts` with every new endpoint: outsiders get `NOT_FOUND`, Viewers get `FORBIDDEN` on writes, deployment admins act as Admins (FR-028, FR-031, SC-006)
+- [X] T057 [P] Test that every write endpoint inserts its change event in the same batch as its data (FR-030), in `apps/server/test/security/change-events-completeness.test.ts`
+- [X] T058 [P] Performance e2e in `apps/web/e2e/perf-board.spec.ts`: seed a 10,000-task project with an SQL helper in `apps/web/e2e/support.ts`, assert the board's and list's first tasks within 1 second and that scrolling a column to its end keeps working (SC-002)
+- [X] T059 [P] Add the new screens (workspace home with projects, board, list, task detail, archive, project settings, archived projects) to `apps/web/e2e/a11y.spec.ts` in both themes (SC-007)
+- [X] T060 [P] Add the new keyboard flows (create a project, quick add, move a card, edit a task, add a subtask) to `apps/web/e2e/keyboard.spec.ts`
+- [X] T061 Run every 001 and 002 test, and fix only what this feature broke
 - [ ] T062 Run the full gates: `pnpm check`, `pnpm typecheck`, `pnpm i18n:check`, `pnpm openapi:check`, `pnpm db:types --verify`, `pnpm test`, `pnpm --filter @ppm/server test:coverage` and `pnpm test:e2e`. Fix any failures
 - [ ] T063 Visual review: screenshot the board, list, task detail and archive in Light and Dark at 1280 px and 375 px, and fix spacing, hierarchy and state issues (impeccable polish against PRODUCT.md)
 - [ ] T064 Run the quickstart scenarios and record the results in `specs/003-projects-tasks/quickstart.md`. Scenario 18 (screen reader) stays unverified until a person runs it

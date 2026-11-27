@@ -214,3 +214,34 @@ export async function settledReload(page: Page) {
   await page.waitForLoadState("networkidle");
   await page.reload();
 }
+
+/**
+ * Seeds `count` tasks into a project straight in the e2e database (feature 003 SC-002), spread
+ * over the starter template's three columns, far faster than the API.
+ */
+export function seedTasks(workspaceId: string, projectId: string, userId: string, count: number) {
+  for (const id of [workspaceId, projectId, userId]) {
+    if (!/^[A-Za-z0-9]+$/.test(id)) throw new Error(`Unexpected id: ${id}`);
+  }
+  if (!Number.isInteger(count) || count < 1) throw new Error(`Unexpected count: ${count}`);
+  runE2eSql(
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+     INSERT INTO task (id, workspace_id, project_id, number, title, column_id, status_category,
+       rank, created_by, updated_by, created_at, updated_at)
+     SELECT 'seed' || i || '${projectId}', '${workspaceId}', '${projectId}', i, 'Seeded task ' || i,
+       CASE i % 3 WHEN 0 THEN 'wfc_todo' WHEN 1 THEN 'wfc_in_progress' ELSE 'wfc_done' END,
+       CASE i % 3 WHEN 0 THEN 'todo' WHEN 1 THEN 'in_progress' ELSE 'done' END,
+       printf('a%08d', i), '${userId}', '${userId}', 0, 0
+     FROM n;
+     UPDATE project SET next_task_number = ${count + 1} WHERE id = '${projectId}';`,
+  );
+}
+
+/**
+ * Waits for a keyboard drag to be ready for arrow keys. dnd-kit attaches its key listener in a
+ * `setTimeout` after pickup, so the "picked up" announcement can appear a few milliseconds before
+ * the first arrow key would be heard. People are never that fast; tests are.
+ */
+export async function afterPickup(page: Page) {
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
+}

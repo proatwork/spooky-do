@@ -3,7 +3,13 @@
  * move them by pointer and by keyboard, and see the same board after a reload.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { newMemberInNewWorkspace, settledGoto, settledReload, signInAsAdmin } from "./support";
+import {
+  afterPickup,
+  newMemberInNewWorkspace,
+  settledGoto,
+  settledReload,
+  signInAsAdmin,
+} from "./support";
 
 const column = (page: Page, name: string) => page.getByRole("list", { name, exact: true });
 const card = (page: Page, ref: string) => page.getByRole("link", { name: new RegExp(`^${ref} `) });
@@ -71,6 +77,7 @@ test("a member creates a project and works its board", async ({ page, browser },
   await live.getByRole("button", { name: "Move ONB-3" }).focus();
   await live.keyboard.press("Space");
   await expect(live.getByText(/Book desk is over To Do/)).toBeAttached();
+  await afterPickup(live);
   await live.keyboard.press("ArrowUp");
   await expect(live.getByText("Book desk is over To Do, position 1 of 2.")).toBeAttached();
   await live.keyboard.press("Space");

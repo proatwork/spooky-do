@@ -39,7 +39,6 @@ export function PeoplePicker({
   const labelId = useId();
   const chosen = new Set(value.map((p) => p.userId));
   const options = [...value.filter((p) => !p.inWorkspace), ...people];
-  const summary = value.length === 0 ? t("tasks.unassigned") : value.map((p) => p.name).join(", ");
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -57,11 +56,14 @@ export function PeoplePicker({
       >
         <Combobox.Trigger
           role="button"
-          aria-labelledby={labelId}
-          aria-description={summary}
+          // Named by the label and what it shows, so the visible text is in the name (WCAG 2.5.3).
+          aria-labelledby={`${labelId} ${labelId}-value`}
           className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-2.5 text-left text-sm text-ink hover:not-disabled:border-ink disabled:opacity-55"
         >
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          <span
+            id={`${labelId}-value`}
+            className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
+          >
             {value.length === 0 ? (
               <span className="text-muted">{t("tasks.unassigned")}</span>
             ) : (
