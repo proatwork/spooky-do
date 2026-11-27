@@ -11,7 +11,7 @@ import { z } from "zod";
 import type { AdminUser } from "../../lib/admin-users";
 import { ApiError, api, unwrap } from "../../lib/api";
 import { Button } from "../ui/button";
-import { Dialog } from "../ui/dialog";
+import { Dialog, DialogActions } from "../ui/dialog";
 import { Field } from "../ui/field";
 
 const PASSWORD_TOO_SHORT = "PASSWORD_TOO_SHORT";
@@ -67,7 +67,7 @@ function ResetForm({
 
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={handleSubmit(onSubmit)}>
-      <p className="text-sm">{t("adminUsers.resetIntro", { name: user.name })}</p>
+      <p className="text-sm text-ink">{t("adminUsers.resetIntro", { name: user.name })}</p>
       <Field
         label={t("adminUsers.temporaryLabel")}
         type="text"
@@ -75,14 +75,14 @@ function ResetForm({
         error={fieldError}
         {...register("temporaryPassword")}
       />
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" disabled={isSubmitting} onClick={onCancel}>
+      <DialogActions>
+        <Button variant="secondary" disabled={isSubmitting} onClick={onCancel}>
           {t("common.cancel")}
         </Button>
-        <Button type="submit" variant="danger" disabled={isSubmitting}>
+        <Button type="submit" variant="danger" pending={isSubmitting}>
           {t("adminUsers.resetSubmit")}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   );
 }
@@ -111,14 +111,14 @@ export function ResetPasswordDialog({
     >
       {user && doneFor === user.id ? (
         <>
-          <p role="status" className="text-sm">
+          <p role="status" className="text-sm text-ink">
             {t("adminUsers.resetDone", { name: user.name })}
           </p>
-          <div className="mt-4 flex justify-end">
-            <Button variant="ghost" onClick={close}>
+          <DialogActions>
+            <Button variant="secondary" onClick={close}>
               {t("common.close")}
             </Button>
-          </div>
+          </DialogActions>
         </>
       ) : user ? (
         <ResetForm

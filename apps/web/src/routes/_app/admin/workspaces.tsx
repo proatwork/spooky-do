@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +6,8 @@ import { AddMemberDialog } from "../../../components/admin/AddMemberDialog";
 import { WorkspaceNameDialog } from "../../../components/admin/WorkspaceNameDialog";
 import { Button } from "../../../components/ui/button";
 import { ConfirmDialog } from "../../../components/ui/confirm-dialog";
+import { PageHeader, SectionHeading } from "../../../components/ui/page-header";
+import { EmptyState, ErrorState, Skeleton } from "../../../components/ui/states";
 import { ApiError, api, unwrap } from "../../../lib/api";
 import { meQuery } from "../../../lib/me";
 import { type WorkspaceListItem, workspaceKeys, workspacesQuery } from "../../../lib/workspaces";
@@ -21,23 +23,33 @@ type Pending =
   | null;
 
 function WorkspaceRows({
-  workspaces,
+  query,
   empty,
   actions,
 }: {
-  workspaces: WorkspaceListItem[] | undefined;
+  query: UseQueryResult<WorkspaceListItem[]>;
   empty: string;
   actions: (w: WorkspaceListItem) => React.ReactNode;
 }) {
   const { t } = useTranslation();
-  if (!workspaces) return <p className="text-sm text-muted">{t("common.loading")}</p>;
-  if (workspaces.length === 0) return <p className="text-sm text-muted">{empty}</p>;
+  const workspaces = query.data;
+  if (query.isError && !workspaces) {
+    return (
+      <ErrorState
+        message={t("common.unexpectedError")}
+        onRetry={() => query.refetch()}
+        retrying={query.isFetching}
+      />
+    );
+  }
+  if (!workspaces) return <Skeleton rows={3} />;
+  if (workspaces.length === 0) return <EmptyState>{empty}</EmptyState>;
   return (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-line rounded-md border border-line bg-surface-raised">
       {workspaces.map((w) => (
-        <li key={w.id} className="flex flex-wrap items-center gap-2 py-2">
-          <span className="min-w-0 flex-1 text-sm font-medium">{w.name}</span>
-          {actions(w)}
+        <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <span className="min-w-0 text-sm font-medium break-words text-ink">{w.name}</span>
+          <div className="flex flex-wrap gap-2">{actions(w)}</div>
         </li>
       ))}
     </ul>
@@ -79,35 +91,37 @@ function AdminWorkspacesPage() {
       target ? run(call(target.id, ...args)) : Promise.resolve();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t("adminWorkspaces.title")}</h1>
-        <Button onClick={() => setPending({ kind: "create" })}>
-          {t("adminWorkspaces.create")}
-        </Button>
-      </div>
-      {active.isError || archived.isError ? (
-        <p role="alert">{t("common.unexpectedError")}</p>
-      ) : null}
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        title={t("adminWorkspaces.title")}
+        action={
+          <Button onClick={() => setPending({ kind: "create" })}>
+            {t("adminWorkspaces.create")}
+          </Button>
+        }
+      />
       <WorkspaceRows
-        workspaces={active.data}
+        query={active}
         empty={t("adminWorkspaces.none")}
         actions={(w) => (
           <>
             <Button
               variant="secondary"
+              size="sm"
               onClick={() => setPending({ kind: "addMember", workspace: w })}
             >
               {t("adminWorkspaces.addMember")}
             </Button>
             <Button
               variant="secondary"
+              size="sm"
               onClick={() => setPending({ kind: "rename", workspace: w })}
             >
               {t("adminWorkspaces.rename")}
             </Button>
             <Button
               variant="secondary"
+              size="sm"
               onClick={() => setPending({ kind: "archive", workspace: w })}
             >
               {t("adminWorkspaces.archive")}
@@ -115,14 +129,15 @@ function AdminWorkspacesPage() {
           </>
         )}
       />
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{t("adminWorkspaces.archivedHeading")}</h2>
+      <section className="flex flex-col gap-3">
+        <SectionHeading>{t("adminWorkspaces.archivedHeading")}</SectionHeading>
         <WorkspaceRows
-          workspaces={archived.data}
+          query={archived}
           empty={t("adminWorkspaces.noArchived")}
           actions={(w) => (
             <Button
               variant="secondary"
+              size="sm"
               onClick={() => setPending({ kind: "restore", workspace: w })}
             >
               {t("adminWorkspaces.restore")}

@@ -3,7 +3,46 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PPM</title>
+    <!--
+      Appearance boot (feature 002 research R3). Runs before any stylesheet or bundle, so the
+      first paint already uses the remembered appearance (data-model.md, key "ppm.appearance").
+      Anything invalid or unavailable falls back to Auto and Blue. The value lists must equal
+      THEMES and ACCENTS in packages/shared (test/appearance.test.ts). A future CSP must allow
+      this script by its hash (docs/self-hosting.md).
+    -->
+    <script>
+      (() => {
+        const root = document.documentElement;
+        let theme = "auto";
+        let accent = "blue";
+        try {
+          const saved = JSON.parse(localStorage.getItem("ppm.appearance") || "null");
+          if (
+            saved &&
+            ["light", "dark", "auto"].includes(saved.theme) &&
+            ["blue", "indigo", "violet", "rose", "orange", "green", "teal", "graphite"].includes(
+              saved.accent,
+            )
+          ) {
+            theme = saved.theme;
+            accent = saved.accent;
+          }
+        } catch {}
+        let resolved = theme;
+        if (theme === "auto") {
+          try {
+            resolved = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          } catch {
+            resolved = "light";
+          }
+        }
+        root.setAttribute("data-theme", resolved);
+        root.setAttribute("data-accent", accent);
+        root.style.colorScheme = resolved;
+      })();
+    </script>
+    <!-- The Worker writes APP_NAME here (apps/server/src/http/page.ts). -->
+    <title></title>
   </head>
   <body>
     <div id="root"></div>

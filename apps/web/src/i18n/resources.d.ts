@@ -67,6 +67,29 @@ export default interface Resources {
       "searchLabel": "Search people by name or email",
       "title": "Workspaces"
     },
+    "app": {
+      "name": "{{appName}}"
+    },
+    "appearance": {
+      "accentLabel": "Accent",
+      "accents": {
+        "blue": "Blue",
+        "graphite": "Graphite",
+        "green": "Green",
+        "indigo": "Indigo",
+        "orange": "Orange",
+        "rose": "Rose",
+        "teal": "Teal",
+        "violet": "Violet"
+      },
+      "auto": "Auto (match this device)",
+      "dark": "Dark",
+      "intro": "How {{appName}} looks for you, on every device you sign in to.",
+      "light": "Light",
+      "saveFailed": "We couldn't save your appearance, so it's back to how it was. Try again.",
+      "themeLabel": "Theme",
+      "title": "Appearance"
+    },
     "audit": {
       "adminGranted": "{{actor}} made {{target}} a deployment admin",
       "adminRevoked": "{{actor}} removed deployment admin rights from {{target}}",
@@ -124,16 +147,19 @@ export default interface Resources {
     },
     "common": {
       "cancel": "Cancel",
+      "chooseImage": "Choose image",
       "close": "Close",
       "continue": "Continue",
       "dismiss": "Dismiss",
       "loading": "Loading…",
+      "noImageChosen": "No image chosen",
       "notFound": "We couldn't find that. It may not exist, or you may not have access to it.",
       "profile": "Profile",
       "save": "Save",
       "saved": "Saved.",
       "signOut": "Sign out",
       "skip": "Skip",
+      "tryAgain": "Try again",
       "unexpectedError": "Something went wrong. Try again.",
       "you": "(you)"
     },
@@ -249,6 +275,7 @@ export default interface Resources {
       "avatarTitle": "Avatar",
       "connect": "Connect {{provider}}",
       "connected": "Connected",
+      "detailsTitle": "Your details",
       "emailLabel": "Email",
       "nameInvalid": "Enter your name, up to {{max}} characters.",
       "nameLabel": "Name",
@@ -333,6 +360,15 @@ export default interface Resources {
       "title": "Set up this deployment",
       "unexpectedError": "Something went wrong. Try again."
     },
+    "shell": {
+      "admin": "Admin",
+      "backTo": "Back to {{workspace}}",
+      "backToWorkspaces": "Back to your workspaces",
+      "closeMenu": "Close menu",
+      "main": "Main",
+      "openMenu": "Open menu",
+      "skipToContent": "Skip to content"
+    },
     "signIn": {
       "continueWith": "Continue with {{provider}}",
       "deactivated": "Your account is deactivated. Contact your administrator.",
@@ -355,8 +391,10 @@ export default interface Resources {
     },
     "switcher": {
       "archivedHeading": "Archived",
+      "filterLabel": "Find a workspace",
       "hideArchived": "Hide archived",
       "label": "Switch workspace",
+      "noMatch": "No workspace matches that name.",
       "none": "No workspaces yet",
       "placeholder": "Choose a workspace",
       "showArchived": "Show archived"

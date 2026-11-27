@@ -1,6 +1,7 @@
 /**
  * The single Worker (plan.md): the Hono API under /api, better-auth under /api/auth, the live
- * channel under /ws, and the SPA served from static assets for everything else.
+ * channel under /ws, and the SPA served from static assets for everything else, with the product
+ * name written into each page (http/page.ts).
  */
 import { env } from "cloudflare:workers";
 import { OpenAPIHono } from "@hono/zod-openapi";
@@ -16,6 +17,7 @@ import { readConfig } from "./env";
 import { isPublicAuthRoute } from "./http/auth-routes";
 import { type AppEnv, ensureAuth } from "./http/context";
 import { AppError, onError, validationHook } from "./http/errors";
+import { servePage } from "./http/page";
 import { authRateLimit, sensitiveRateLimit } from "./http/rate-limit";
 import { adminAuditRoutes } from "./routes/admin/audit";
 import { adminDomainRoutes } from "./routes/admin/domains";
@@ -89,6 +91,13 @@ const routes = app
 app.all("/api/*", () => {
   throw new AppError("NOT_FOUND");
 });
+
+// Unmatched live-channel paths keep Hono's plain 404 rather than getting the SPA page.
+app.all("/ws/*", (c) => c.notFound());
+
+// Everything else is a page or a static file (feature 002 research R6). `run_worker_first` in
+// wrangler.jsonc sends navigations here and keeps `/assets/*` on the asset server.
+app.all("*", (c) => servePage(c.req.raw, c.env.ASSETS, c.var.config.appName));
 
 export type AppType = typeof routes;
 

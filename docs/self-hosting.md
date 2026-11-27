@@ -37,6 +37,28 @@ Set these with `wrangler secret put <NAME>`, from `apps/server`:
 The Worker refuses to start without the required secrets. Google and Microsoft sign-in, and later
 email, are configured inside the app, not as secrets.
 
+## Product name (`APP_NAME`)
+
+The name people see in the browser tab, on the sign-in page and in the app is "PPM" unless you
+set `APP_NAME`. It's a plain variable, not a secret. Set it in `apps/server/wrangler.jsonc`:
+
+```jsonc
+"vars": { "APP_NAME": "Acme Projects" }
+```
+
+Then deploy again. It must be 1 to 40 characters after trimming, or the Worker refuses to start.
+The Worker writes the name into every page it serves, so link previews in Slack or Teams show it
+too, and it costs no database query.
+
+Set it in `wrangler.jsonc`, not in the Cloudflare dashboard: `wrangler deploy` replaces dashboard
+variables with the ones in the file unless you add `"keep_vars": true`.
+
+### Content Security Policy
+
+There's no Content Security Policy today. If you add one, allow the small inline script in
+`apps/web/index.html` (it paints the person's theme before the page loads) by its hash, for
+example `script-src 'self' 'sha256-…'`. Recompute the hash whenever that script changes.
+
 ## First deploy
 
 ```bash

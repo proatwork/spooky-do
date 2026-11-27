@@ -1,22 +1,28 @@
-/** The signed-in person's own profile (FR-008b) and password (FR-008a, User Story 7). */
+/**
+ * The signed-in person's own profile (FR-008b), appearance (feature 002 FR-018) and password
+ * (FR-008a, User Story 7).
+ */
+import type { Accent, Theme } from "@ppm/shared";
 import { getDb } from "./db";
 
 export async function updateProfile(
   d1: D1Database,
   userId: string,
-  changes: { name?: string; position?: string | null },
+  changes: { name?: string; position?: string | null; theme?: Theme; accent?: Accent },
 ): Promise<{
   id: string;
   name: string;
   email: string;
   image: string | null;
   position: string | null;
+  theme: Theme;
+  accent: Accent;
 }> {
   return getDb(d1)
     .k.updateTable("user")
     .set({ ...changes, updatedAt: new Date().toISOString() })
     .where("id", "=", userId)
-    .returning(["id", "name", "email", "image", "position"])
+    .returning(["id", "name", "email", "image", "position", "theme", "accent"])
     .executeTakeFirstOrThrow();
 }
 

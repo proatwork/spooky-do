@@ -10,7 +10,12 @@ await i18next.use(initReactI18next).init({
   lng: "en",
   fallbackLng: "en",
   resources,
-  interpolation: { escapeValue: false },
+  // The product name is one value everywhere (feature 002 FR-008a): the Worker writes the
+  // deployment's APP_NAME into <html data-app-name> (apps/server/src/http/page.ts).
+  interpolation: {
+    escapeValue: false,
+    defaultVariables: { appName: document.documentElement.dataset.appName ?? "" },
+  },
   initAsync: false,
 });
 

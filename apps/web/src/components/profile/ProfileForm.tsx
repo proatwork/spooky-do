@@ -10,7 +10,7 @@ import { ApiError, api, unwrap } from "../../lib/api";
 import { type Me, meQuery } from "../../lib/me";
 import { sessionQuery } from "../../lib/session";
 import { Button } from "../ui/button";
-import { Field } from "../ui/field";
+import { ErrorText, Field, LABEL_CLASS } from "../ui/field";
 
 const profileSchema = z.object({ name: nameSchema, position: positionSchema });
 type ProfileInput = z.input<typeof profileSchema>;
@@ -63,23 +63,21 @@ export function ProfileForm({ user }: { user: Me["user"] }) {
         }
         {...register("position")}
       />
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium">{t("profile.emailLabel")}</span>
-        <span className="text-sm">{user.email}</span>
+      <div className="flex flex-col gap-1.5">
+        <span className={LABEL_CLASS}>{t("profile.emailLabel")}</span>
+        <span className="text-sm break-all text-ink">{user.email}</span>
       </div>
-      {errors.root ? (
-        <p role="alert" className="text-sm text-danger">
-          {errors.root.message}
-        </p>
-      ) : null}
-      {saved ? (
-        <p role="status" className="text-sm">
-          {t("common.saved")}
-        </p>
-      ) : null}
-      <Button type="submit" className="self-start" disabled={isSubmitting}>
-        {t("common.save")}
-      </Button>
+      {errors.root?.message ? <ErrorText>{errors.root.message}</ErrorText> : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="secondary" pending={isSubmitting}>
+          {t("common.save")}
+        </Button>
+        {saved ? (
+          <p role="status" className="text-sm text-muted">
+            {t("common.saved")}
+          </p>
+        ) : null}
+      </div>
     </form>
   );
 }

@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { InvitationView } from "../../components/invitation/InvitationView";
+import { AuthLayout } from "../../components/shell/AuthLayout";
+import { ErrorState, Skeleton } from "../../components/ui/states";
 import { ApiError } from "../../lib/api";
 import { publicInvitationQuery } from "../../lib/invitation";
 import { sessionQuery } from "../../lib/session";
@@ -20,14 +22,16 @@ function InvitationPage() {
   let body: React.ReactNode;
   if (invitation.error) {
     body = (
-      <p role="alert">
-        {invitation.error instanceof ApiError
-          ? invitation.error.message
-          : t("common.unexpectedError")}
-      </p>
+      <ErrorState
+        message={
+          invitation.error instanceof ApiError
+            ? invitation.error.message
+            : t("common.unexpectedError")
+        }
+      />
     );
   } else if (!invitation.data || session.isPending) {
-    body = <p className="text-muted">{t("common.loading")}</p>;
+    body = <Skeleton rows={3} />;
   } else {
     body = (
       <InvitationView
@@ -37,9 +41,5 @@ function InvitationPage() {
       />
     );
   }
-  return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
-      {body}
-    </main>
-  );
+  return <AuthLayout wide>{body}</AuthLayout>;
 }

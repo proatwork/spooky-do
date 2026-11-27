@@ -19,8 +19,9 @@ import {
   useProviderLabel,
 } from "../../lib/providers";
 import { Button } from "../ui/button";
-import { Dialog } from "../ui/dialog";
-import { Field } from "../ui/field";
+import { Dialog, DialogActions } from "../ui/dialog";
+import { ErrorText, Field } from "../ui/field";
+import { SettingsSection } from "../ui/settings-section";
 
 /** Mirrors the server's tenant ID check (a GUID). */
 const TENANT_ID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -29,11 +30,9 @@ type Message = { text: string; error: boolean };
 
 function Notice({ message }: { message: Message | null }) {
   if (!message) return null;
+  if (message.error) return <ErrorText>{message.text}</ErrorText>;
   return (
-    <p
-      role={message.error ? "alert" : "status"}
-      className={message.error ? "text-sm text-danger" : "text-sm"}
-    >
+    <p role="status" className="text-sm text-ink">
       {message.text}
     </p>
   );
@@ -92,7 +91,7 @@ function CredentialsForm({
 
   return (
     <form className="flex flex-col gap-3" noValidate onSubmit={submit}>
-      <p className="text-sm text-muted break-all">
+      <p className="text-sm break-all text-muted">
         {t("providers.redirectUri", {
           provider: label,
           uri: redirectUri(window.location.origin, settings.provider),
@@ -125,12 +124,8 @@ function CredentialsForm({
           <p className="text-sm text-muted">{t("providers.tenantNote")}</p>
         </>
       ) : null}
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
-      <Button type="submit" className="self-start" disabled={busy}>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+      <Button type="submit" variant="secondary" className="self-start" pending={busy}>
         {t("providers.save")}
       </Button>
     </form>
@@ -151,11 +146,12 @@ function DisableDialog({
 }) {
   const { t } = useTranslation();
   const provider = useProviderLabel()(settings.provider);
-  const [busy, setBusy] = useState(false);
+  /** Which of the two choices is waiting for the server. */
+  const [busy, setBusy] = useState<"only" | "endSessions" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function disable(endSessions: boolean) {
-    setBusy(true);
+    setBusy(endSessions ? "endSessions" : "only");
     setError(null);
     try {
       await disableProvider(settings.provider, endSessions);
@@ -164,7 +160,7 @@ function DisableDialog({
     } catch (e) {
       setError(errorText(e, t("common.unexpectedError")));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -174,33 +170,39 @@ function DisableDialog({
       onOpenChange={(open) => !open && onClose()}
       title={t("providers.disableTitle", { provider })}
     >
-      <p className="text-sm">
+      <p className="text-sm text-ink">
         {count
           ? t("providers.disableConfirm", { count, provider })
           : t("providers.disableNoOne", { provider })}
       </p>
       {error ? (
-        <p role="alert" className="mt-3 text-sm text-danger">
-          {error}
-        </p>
+        <div className="mt-3">
+          <ErrorText>{error}</ErrorText>
+        </div>
       ) : null}
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" disabled={busy} onClick={onClose}>
+      <DialogActions>
+        <Button variant="secondary" disabled={busy !== null} onClick={onClose}>
           {t("common.cancel")}
         </Button>
         <Button
           variant={count ? "secondary" : "danger"}
-          disabled={busy}
+          disabled={busy === "endSessions"}
+          pending={busy === "only"}
           onClick={() => disable(false)}
         >
           {t("providers.disableOnly")}
         </Button>
         {count ? (
-          <Button variant="danger" disabled={busy} onClick={() => disable(true)}>
+          <Button
+            variant="danger"
+            disabled={busy === "only"}
+            pending={busy === "endSessions"}
+            onClick={() => disable(true)}
+          >
             {t("providers.disableEndSessions")}
           </Button>
         ) : null}
-      </div>
+      </DialogActions>
     </Dialog>
   );
 }
@@ -245,18 +247,14 @@ export function ProviderCard({
   }
 
   return (
-    <section
-      aria-labelledby={`provider-${settings.provider}`}
-      className="flex flex-col gap-4 rounded-lg border border-line p-4"
-    >
-      <div className="flex items-center justify-between">
-        <h2 id={`provider-${settings.provider}`} className="text-lg font-semibold">
-          {provider}
-        </h2>
-        <span className="text-sm">
+    <SettingsSection
+      title={provider}
+      description={
+        <span className="rounded border border-line-strong px-1.5 text-xs text-ink">
           {settings.enabled ? t("providers.statusOn") : t("providers.statusOff")}
         </span>
-      </div>
+      }
+    >
       <CredentialsForm
         key={`${settings.clientId}:${settings.hasSecret}`}
         settings={settings}
@@ -266,9 +264,13 @@ export function ProviderCard({
           void refresh();
         }}
       />
-      {settings.pending ? <p className="text-sm">{t("providers.pending")}</p> : null}
+      {settings.pending ? (
+        <p className="rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink">
+          {t("providers.pending")}
+        </p>
+      ) : null}
       {testing ? (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm text-ink">
           {t("providers.testing")}
         </p>
       ) : lastTest ? (
@@ -286,7 +288,7 @@ export function ProviderCard({
         {settings.enabled ? (
           <Button
             variant="secondary"
-            disabled={busy}
+            pending={busy}
             onClick={() =>
               run(async () => {
                 setDisableCount(await providerOnlyUserCount(settings.provider));
@@ -298,7 +300,9 @@ export function ProviderCard({
           </Button>
         ) : (
           <Button
-            disabled={busy || !canEnable}
+            variant="secondary"
+            disabled={!canEnable}
+            pending={busy}
             onClick={() =>
               run(async () => {
                 await enableProvider(settings.provider);
@@ -322,6 +326,6 @@ export function ProviderCard({
           void refresh();
         }}
       />
-    </section>
+    </SettingsSection>
   );
 }

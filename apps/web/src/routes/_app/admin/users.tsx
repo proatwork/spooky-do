@@ -6,6 +6,8 @@ import { ResetPasswordDialog } from "../../../components/admin/ResetPasswordDial
 import { Button } from "../../../components/ui/button";
 import { ConfirmDialog } from "../../../components/ui/confirm-dialog";
 import { Field } from "../../../components/ui/field";
+import { PageHeader } from "../../../components/ui/page-header";
+import { EmptyState, ErrorState, Skeleton } from "../../../components/ui/states";
 import {
   type AdminUser,
   adminUserKeys,
@@ -89,6 +91,9 @@ function useConfirmSpec(): (kind: ConfirmKind, user: AdminUser) => ConfirmSpec {
   return (kind, user) => specs[kind](user);
 }
 
+/** A status shown as text in a quiet outline, never by colour alone. */
+const BADGE_CLASS = "rounded border border-line-strong px-1.5 text-xs text-muted";
+
 function UserRow({
   user,
   isSelf,
@@ -101,21 +106,17 @@ function UserRow({
   const { t } = useTranslation();
   const deactivated = user.status === "deactivated";
   return (
-    <li className="flex flex-col gap-2 py-3">
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="text-sm font-medium">
+    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="text-sm font-medium break-words text-ink">
           {isSelf ? `${user.name} ${t("common.you")}` : user.name}
         </span>
-        <span className="text-sm text-muted">{user.email}</span>
+        <span className="min-w-0 text-sm break-all text-muted">{user.email}</span>
         {deactivated ? (
-          <span className="rounded bg-notice px-1.5 text-xs">
-            {t("adminUsers.statusDeactivated")}
-          </span>
+          <span className={BADGE_CLASS}>{t("adminUsers.statusDeactivated")}</span>
         ) : null}
         {user.isDeploymentAdmin ? (
-          <span className="rounded bg-gray-100 px-1.5 text-xs">
-            {t("adminUsers.deploymentAdmin")}
-          </span>
+          <span className={BADGE_CLASS}>{t("adminUsers.deploymentAdmin")}</span>
         ) : null}
         <span className="text-sm text-muted">
           {t("adminUsers.sessions", { count: user.sessionCount })}
@@ -123,33 +124,39 @@ function UserRow({
       </div>
       <fieldset
         aria-label={t("adminUsers.actionsLabel", { name: user.name })}
-        className="flex flex-wrap gap-2"
+        className="flex min-w-0 flex-wrap gap-2"
       >
-        <Button variant="secondary" onClick={() => onAction("resetPassword")}>
+        <Button variant="secondary" size="sm" onClick={() => onAction("resetPassword")}>
           {t("adminUsers.resetPassword")}
         </Button>
         {deactivated ? (
-          <Button variant="secondary" onClick={() => onAction("reactivate")}>
+          <Button variant="secondary" size="sm" onClick={() => onAction("reactivate")}>
             {t("adminUsers.reactivate")}
           </Button>
         ) : isSelf ? null : (
-          <Button variant="secondary" onClick={() => onAction("deactivate")}>
+          <Button variant="secondary" size="sm" onClick={() => onAction("deactivate")}>
             {t("adminUsers.deactivate")}
           </Button>
         )}
         <Button
           variant="secondary"
+          size="sm"
           disabled={user.sessionCount === 0}
           onClick={() => onAction("endSessions")}
         >
           {t("adminUsers.endSessions")}
         </Button>
         {user.isDeploymentAdmin ? (
-          <Button variant="secondary" onClick={() => onAction("removeAdmin")}>
+          <Button variant="secondary" size="sm" onClick={() => onAction("removeAdmin")}>
             {t("adminUsers.removeAdmin")}
           </Button>
         ) : (
-          <Button variant="secondary" disabled={deactivated} onClick={() => onAction("makeAdmin")}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={deactivated}
+            onClick={() => onAction("makeAdmin")}
+          >
             {t("adminUsers.makeAdmin")}
           </Button>
         )}
@@ -192,27 +199,33 @@ function AdminUsersPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t("adminUsers.title")}</h1>
-      <Field
-        label={t("adminUsers.searchLabel")}
-        type="search"
-        autoComplete="off"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("adminUsers.title")} />
+      <div className="max-w-md">
+        <Field
+          label={t("adminUsers.searchLabel")}
+          type="search"
+          autoComplete="off"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
       {result ? (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm text-ink">
           {result}
         </p>
       ) : null}
-      {users.isError ? <p role="alert">{t("common.unexpectedError")}</p> : null}
-      {!list && !users.isError ? <p className="text-sm text-muted">{t("common.loading")}</p> : null}
-      {list && list.length === 0 ? (
-        <p className="text-sm text-muted">{t("adminUsers.noResults")}</p>
+      {users.isError ? (
+        <ErrorState
+          message={t("common.unexpectedError")}
+          onRetry={() => users.refetch()}
+          retrying={users.isFetching}
+        />
       ) : null}
+      {!list && !users.isError ? <Skeleton rows={3} /> : null}
+      {list && list.length === 0 ? <EmptyState>{t("adminUsers.noResults")}</EmptyState> : null}
       {list && list.length > 0 ? (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line rounded-md border border-line bg-surface-raised">
           {list.map((user) => (
             <UserRow
               key={user.id}
@@ -230,7 +243,7 @@ function AdminUsersPage() {
         <Button
           variant="secondary"
           className="self-start"
-          disabled={users.isFetchingNextPage}
+          pending={users.isFetchingNextPage}
           onClick={() => users.fetchNextPage()}
         >
           {t("adminUsers.loadMore")}

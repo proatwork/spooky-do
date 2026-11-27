@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { RequestResetForm } from "../../components/reset-password/RequestResetForm";
+import { AuthLayout, AuthTitle } from "../../components/shell/AuthLayout";
 
 export interface ResetSearch {
   /** better-auth's redirect from a valid emailed link. */
@@ -37,10 +38,13 @@ function ResetPasswordPage() {
   const { t } = useTranslation();
   const search = Route.useSearch();
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-xl font-semibold">{t("reset.title")}</h1>
+    <AuthLayout>
+      <AuthTitle>{t("reset.title")}</AuthTitle>
       {search.error ? (
-        <p role="alert" className="rounded-md bg-notice px-3 py-2 text-sm">
+        <p
+          role="alert"
+          className="rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink"
+        >
           {t("reset.invalidLink")}
         </p>
       ) : null}
@@ -48,6 +52,6 @@ function ResetPasswordPage() {
       <Link to="/sign-in" className="text-sm text-accent underline">
         {t("reset.backToSignIn")}
       </Link>
-    </main>
+    </AuthLayout>
   );
 }

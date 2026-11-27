@@ -11,6 +11,7 @@ import { meQuery } from "../lib/me";
 import { useProviderLabel } from "../lib/providers";
 import { useRoleLabel } from "../lib/workspaces";
 import { Button } from "./ui/button";
+import { EmptyState, ErrorState, Skeleton } from "./ui/states";
 
 function isRole(value: string): value is WorkspaceRole {
   return (WORKSPACE_ROLES as readonly string[]).includes(value);
@@ -36,16 +37,32 @@ export function AuditLog({ workspaceId }: { workspaceId?: string }) {
   const audit = useInfiniteQuery(auditQuery(workspaceId));
   const entries = audit.data?.pages.flatMap((page) => page.entries);
 
-  if (audit.isError) return <p role="alert">{t("common.unexpectedError")}</p>;
-  if (!entries) return <p className="text-sm text-muted">{t("common.loading")}</p>;
-  if (entries.length === 0) return <p className="text-sm text-muted">{t("audit.empty")}</p>;
+  if (audit.isError) {
+    return (
+      <ErrorState
+        message={t("common.unexpectedError")}
+        onRetry={() => audit.refetch()}
+        retrying={audit.isFetching}
+      />
+    );
+  }
+  if (!entries) return <Skeleton rows={3} />;
+  if (entries.length === 0) return <EmptyState>{t("audit.empty")}</EmptyState>;
   return (
     <div className="flex flex-col gap-3">
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line rounded-lg border border-line bg-surface-raised">
         {entries.map((entry) => (
-          <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-            <span className="text-sm">{auditSentence(entry, ctx)}</span>
-            <time dateTime={new Date(entry.at).toISOString()} className="text-xs text-muted">
+          <li
+            key={entry.id}
+            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3"
+          >
+            <span className="min-w-0 text-sm break-words text-ink">
+              {auditSentence(entry, ctx)}
+            </span>
+            <time
+              dateTime={new Date(entry.at).toISOString()}
+              className="shrink-0 text-xs text-muted"
+            >
               {formatDateTime(entry.at)}
             </time>
           </li>
@@ -55,7 +72,7 @@ export function AuditLog({ workspaceId }: { workspaceId?: string }) {
         <Button
           variant="secondary"
           className="self-start"
-          disabled={audit.isFetchingNextPage}
+          pending={audit.isFetchingNextPage}
           onClick={() => audit.fetchNextPage()}
         >
           {t("audit.loadMore")}

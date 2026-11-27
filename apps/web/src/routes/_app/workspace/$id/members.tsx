@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { InviteDialog } from "../../../../components/InviteDialog";
 import { Button } from "../../../../components/ui/button";
+import { SectionHeading } from "../../../../components/ui/page-header";
 import { LeaveWorkspace } from "../../../../components/workspace/LeaveWorkspace";
 import { MemberList } from "../../../../components/workspace/MemberList";
 import { PendingInvitations } from "../../../../components/workspace/PendingInvitations";
@@ -25,20 +26,24 @@ function MembersPage() {
   const isAdmin = workspace.role === "admin";
 
   return (
-    <div className="flex flex-col gap-6">
-      {isAdmin ? (
-        <Button
-          className="self-start"
-          disabled={workspace.archived}
-          onClick={() => setInviting(true)}
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-3">
+        <SectionHeading
+          action={
+            isAdmin ? (
+              <Button disabled={workspace.archived} onClick={() => setInviting(true)}>
+                {t("members.invite")}
+              </Button>
+            ) : null
+          }
         >
-          {t("members.invite")}
-        </Button>
-      ) : null}
-      <MemberList workspace={workspace} canManage={isAdmin && !workspace.archived} />
+          {t("workspace.members")}
+        </SectionHeading>
+        <MemberList workspace={workspace} canManage={isAdmin && !workspace.archived} />
+      </section>
       {isAdmin ? (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{t("members.pendingTitle")}</h2>
+        <section className="flex flex-col gap-3">
+          <SectionHeading>{t("members.pendingTitle")}</SectionHeading>
           <PendingInvitations workspaceId={id} readOnly={workspace.archived} />
         </section>
       ) : null}

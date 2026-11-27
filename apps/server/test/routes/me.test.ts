@@ -27,6 +27,8 @@ describe("GET /api/me", () => {
         position: null,
         isDeploymentAdmin: false,
         mustChangePassword: false,
+        // Feature 002 contracts/http-api.md: GET /me carries the appearance.
+        appearance: { theme: "auto", accent: "blue" },
       },
       workspaces: [{ id: w.id, name: "Design", role: "member", archived: false }],
     });

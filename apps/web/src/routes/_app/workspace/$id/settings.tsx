@@ -7,6 +7,9 @@ import type { z } from "zod";
 import { NameForm } from "../../../../components/admin/WorkspaceNameDialog";
 import { RoleSelect } from "../../../../components/RoleSelect";
 import { Button } from "../../../../components/ui/button";
+import { ErrorText } from "../../../../components/ui/field";
+import { SettingsSection } from "../../../../components/ui/settings-section";
+import { ErrorState, Skeleton } from "../../../../components/ui/states";
 import { ApiError, api, unwrap } from "../../../../lib/api";
 import { meQuery, useWorkspace } from "../../../../lib/me";
 import {
@@ -75,8 +78,8 @@ function AutoJoinForm({ workspace }: { workspace: WorkspaceSettings["workspace"]
   }
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit}>
-      <label className="flex items-start gap-2 text-sm">
+    <form className="flex flex-col gap-4" onSubmit={submit}>
+      <label className="flex items-start gap-2 text-sm text-ink">
         <input
           type="checkbox"
           className="mt-1"
@@ -93,17 +96,16 @@ function AutoJoinForm({ workspace }: { workspace: WorkspaceSettings["workspace"]
         onChange={setRole}
       />
       <p className="text-sm text-muted">{t("autoJoin.hint")}</p>
-      {message ? (
+      {message?.error ? <ErrorText>{message.text}</ErrorText> : null}
+      {message && !message.error ? (
         <p
-          role={message.error ? "alert" : "status"}
-          className={
-            message.error ? "text-sm text-danger" : "rounded-md bg-notice px-3 py-2 text-sm"
-          }
+          role="status"
+          className="rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink"
         >
           {message.text}
         </p>
       ) : null}
-      <Button type="submit" className="self-start" disabled={busy}>
+      <Button type="submit" variant="secondary" className="self-start" pending={busy}>
         {t("autoJoin.save")}
       </Button>
     </form>
@@ -121,36 +123,47 @@ function WorkspaceSettingsPage() {
   const [renamed, setRenamed] = useState(false);
 
   if (!workspace) return null;
-  if (workspace.role !== "admin") return <p role="alert">{t("common.notFound")}</p>;
+  if (workspace.role !== "admin") return <ErrorState message={t("common.notFound")} />;
   if (!editable) return null;
-  if (settings.isError) return <p role="alert">{t("common.unexpectedError")}</p>;
-  if (!settings.data) return <p className="text-muted">{t("common.loading")}</p>;
+  if (settings.isError) {
+    return (
+      <ErrorState
+        message={t("common.unexpectedError")}
+        onRetry={() => settings.refetch()}
+        retrying={settings.isFetching}
+      />
+    );
+  }
+  if (!settings.data) return <Skeleton rows={3} />;
   const details = settings.data.workspace;
 
   return (
-    <div className="flex max-w-md flex-col gap-8">
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">{t("workspaceSettings.title")}</h2>
-        <NameForm
-          key={details.name}
-          initialName={details.name}
-          submitLabel={t("workspaceSettings.rename")}
-          onSubmit={async (name) => {
-            setRenamed(false);
-            await save({ name });
-            setRenamed(true);
-          }}
-        />
-        {renamed ? (
-          <p role="status" className="text-sm">
-            {t("workspaceSettings.renamed")}
-          </p>
-        ) : null}
-      </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">{t("autoJoin.title")}</h2>
-        <AutoJoinForm key={details.id} workspace={details} />
-      </section>
+    <div className="flex flex-col">
+      <SettingsSection title={t("workspaceSettings.title")}>
+        <div className="flex max-w-md flex-col gap-4">
+          <NameForm
+            key={details.name}
+            initialName={details.name}
+            submitLabel={t("workspaceSettings.rename")}
+            submitVariant="secondary"
+            onSubmit={async (name) => {
+              setRenamed(false);
+              await save({ name });
+              setRenamed(true);
+            }}
+          />
+          {renamed ? (
+            <p role="status" className="text-sm text-ink">
+              {t("workspaceSettings.renamed")}
+            </p>
+          ) : null}
+        </div>
+      </SettingsSection>
+      <SettingsSection title={t("autoJoin.title")}>
+        <div className="max-w-md">
+          <AutoJoinForm key={details.id} workspace={details} />
+        </div>
+      </SettingsSection>
     </div>
   );
 }

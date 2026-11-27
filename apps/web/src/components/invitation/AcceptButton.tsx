@@ -9,6 +9,7 @@ import {
   publicInvitationQuery,
 } from "../../lib/invitation";
 import { Button } from "../ui/button";
+import { ErrorText } from "../ui/field";
 import { useJoinWorkspace } from "./useJoinWorkspace";
 
 export function AcceptButton({ invitationId }: { invitationId: string }) {
@@ -39,12 +40,8 @@ export function AcceptButton({ invitationId }: { invitationId: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
-      <Button className="self-start" disabled={busy} onClick={accept}>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+      <Button className="self-start" pending={busy} onClick={accept}>
         {t("invitation.accept")}
       </Button>
     </div>

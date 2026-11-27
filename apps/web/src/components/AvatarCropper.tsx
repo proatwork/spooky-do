@@ -24,7 +24,7 @@ export function AvatarCropper({
   return (
     <div className="flex flex-col gap-2">
       <div
-        className="relative overflow-hidden rounded-md bg-gray-900"
+        className="relative overflow-hidden rounded-md border border-line bg-pressed"
         style={{ height: CROPPER_HEIGHT_PX }}
       >
         <Cropper

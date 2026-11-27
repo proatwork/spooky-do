@@ -66,7 +66,8 @@ test("an invitee registers with name and password and sees only that workspace",
   await expect(invitee.page).toHaveURL(`/workspace/${id}`);
   await expect(invitee.page.getByRole("heading", { level: 1, name: workspace })).toBeVisible();
   await invitee.page.getByRole("button", { name: "Switch workspace" }).click();
-  await expect(invitee.page.getByRole("menuitem")).toHaveText([workspace]);
+  // Feature 002: the switcher's rows are combobox options, not menu items.
+  await expect(invitee.page.getByRole("option")).toHaveText([workspace]);
   await invitee.page.keyboard.press("Escape");
 
   // No onboarding for invitees, and signing in again lands in the workspace.

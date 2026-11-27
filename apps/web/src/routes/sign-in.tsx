@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { AuthLayout, AuthTitle } from "../components/shell/AuthLayout";
 import { OrDivider, ProviderButtons } from "../components/sign-in/ProviderButtons";
 import { DEFAULT_AFTER_SIGN_IN, SignInForm } from "../components/sign-in/SignInForm";
 import { SignInNotice, type SignInSearch } from "../components/sign-in/SignInNotice";
@@ -40,8 +41,8 @@ function SignInPage() {
   // Without the list the page still works: email and password need nothing from it.
   const { data: providers = [] } = useQuery(setupProvidersQuery);
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-xl font-semibold">{t("signIn.title")}</h1>
+    <AuthLayout>
+      <AuthTitle>{t("signIn.title")}</AuthTitle>
       <SignInNotice search={search} />
       {providers.length > 0 ? (
         <>
@@ -56,6 +57,6 @@ function SignInPage() {
       <Link to="/reset-password" className="self-start text-sm text-accent underline">
         {t("signIn.forgotPassword")}
       </Link>
-    </main>
+    </AuthLayout>
   );
 }

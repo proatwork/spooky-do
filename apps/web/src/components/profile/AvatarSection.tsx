@@ -9,6 +9,7 @@ import { sessionQuery } from "../../lib/session";
 import { AvatarField, useAvatarSelection } from "../AvatarField";
 import { UserAvatar } from "../UserAvatar";
 import { Button } from "../ui/button";
+import { ErrorText } from "../ui/field";
 
 const PREVIEW_SIZE_PX = 64;
 
@@ -42,16 +43,12 @@ export function AvatarSection({ user }: { user: Me["user"] }) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <UserAvatar name={user.name} image={user.image} size={PREVIEW_SIZE_PX} />
       <AvatarField label={t("profile.avatarLabel")} {...avatar.fieldProps} />
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
-      <div className="flex gap-2">
-        <Button disabled={busy || !avatar.avatar} onClick={save}>
+      {error ? <ErrorText>{error}</ErrorText> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" pending={busy} disabled={!avatar.avatar} onClick={save}>
           {t("profile.uploadAvatar")}
         </Button>
         {user.image ? (

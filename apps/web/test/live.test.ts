@@ -29,6 +29,7 @@ const ME: Me = {
     position: null,
     isDeploymentAdmin: false,
     mustChangePassword: false,
+    appearance: { theme: "auto", accent: "blue" },
   },
   workspaces: [ENG, HR],
 };

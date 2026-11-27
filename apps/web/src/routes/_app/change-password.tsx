@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { PasswordForm } from "../../components/profile/PasswordForm";
+import { PageHeader } from "../../components/ui/page-header";
 import { meQuery } from "../../lib/me";
 import { sessionQuery } from "../../lib/session";
 
@@ -37,10 +38,9 @@ function ChangePasswordPage() {
   }
 
   return (
-    <section className="mx-auto flex max-w-sm flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t("password.forcedTitle")}</h1>
-      <p className="text-sm">{t("password.forcedIntro")}</p>
+    <div className="flex max-w-md flex-col gap-6">
+      <PageHeader title={t("password.forcedTitle")} description={t("password.forcedIntro")} />
       <PasswordForm requireCurrent={false} onChanged={onChanged} />
-    </section>
+    </div>
   );
 }

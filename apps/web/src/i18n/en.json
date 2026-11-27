@@ -1,4 +1,7 @@
 {
+  "app": {
+    "name": "{{appName}}"
+  },
   "common": {
     "skip": "Skip",
     "continue": "Continue",
@@ -12,7 +15,10 @@
     "notFound": "We couldn't find that. It may not exist, or you may not have access to it.",
     "saved": "Saved.",
     "dismiss": "Dismiss",
-    "you": "(you)"
+    "you": "(you)",
+    "tryAgain": "Try again",
+    "chooseImage": "Choose image",
+    "noImageChosen": "No image chosen"
   },
   "setup": {
     "intro": "Set up your workspace tool. Enter the setup code you set when deploying to create the first admin account.",
@@ -215,7 +221,9 @@
     "showArchived": "Show archived",
     "hideArchived": "Hide archived",
     "archivedHeading": "Archived",
-    "none": "No workspaces yet"
+    "none": "No workspaces yet",
+    "filterLabel": "Find a workspace",
+    "noMatch": "No workspace matches that name."
   },
   "workspace": {
     "home": "Home",
@@ -271,7 +279,8 @@
     "accountsIntro": "You can sign in with any of these.",
     "accountPassword": "Email and password",
     "connected": "Connected",
-    "connect": "Connect {{provider}}"
+    "connect": "Connect {{provider}}",
+    "detailsTitle": "Your details"
   },
   "admin": {
     "title": "Administration",
@@ -377,5 +386,34 @@
     "enforcementOn": "{{actor}} turned on Require company email domains",
     "enforcementOff": "{{actor}} turned off Require company email domains",
     "unknown": "{{actor}}: {{action}}"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "intro": "How {{appName}} looks for you, on every device you sign in to.",
+    "themeLabel": "Theme",
+    "accentLabel": "Accent",
+    "light": "Light",
+    "dark": "Dark",
+    "auto": "Auto (match this device)",
+    "saveFailed": "We couldn't save your appearance, so it's back to how it was. Try again.",
+    "accents": {
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "rose": "Rose",
+      "orange": "Orange",
+      "green": "Green",
+      "teal": "Teal",
+      "graphite": "Graphite"
+    }
+  },
+  "shell": {
+    "main": "Main",
+    "skipToContent": "Skip to content",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "admin": "Admin",
+    "backTo": "Back to {{workspace}}",
+    "backToWorkspaces": "Back to your workspaces"
   }
 }

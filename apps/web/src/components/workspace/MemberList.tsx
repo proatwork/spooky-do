@@ -21,6 +21,8 @@ import { RoleSelect } from "../RoleSelect";
 import { UserAvatar } from "../UserAvatar";
 import { Button } from "../ui/button";
 import { ConfirmDialog } from "../ui/confirm-dialog";
+import { ErrorText } from "../ui/field";
+import { ErrorState, Skeleton } from "../ui/states";
 
 /** Rejects with the sentence to show, for ConfirmDialog and inline errors. */
 function withMessage(error: unknown, fallback: string): Error {
@@ -38,7 +40,8 @@ export function MemberList({
   const { t } = useTranslation();
   const roleLabel = useRoleLabel();
   const queryClient = useQueryClient();
-  const { data: members, isError } = useQuery(membersQuery(workspace.id));
+  const membersRead = useQuery(membersQuery(workspace.id));
+  const members = membersRead.data;
   const { data: me } = useQuery(meQuery);
   const [removing, setRemoving] = useState<Member | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -72,36 +75,40 @@ export function MemberList({
     await refresh();
   }
 
-  if (isError) return <p role="alert">{t("common.unexpectedError")}</p>;
-  if (!members) return <p className="text-muted">{t("common.loading")}</p>;
+  if (membersRead.isError) {
+    return (
+      <ErrorState
+        message={t("common.unexpectedError")}
+        onRetry={() => membersRead.refetch()}
+        retrying={membersRead.isFetching}
+      />
+    );
+  }
+  if (!members) return <Skeleton rows={3} />;
   return (
-    <div className="flex flex-col gap-2">
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
+    <div className="flex flex-col gap-3">
+      {error ? <ErrorText>{error}</ErrorText> : null}
       {status ? (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm text-ink">
           {status}
         </p>
       ) : null}
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line rounded-lg border border-line bg-surface-raised">
         {members.map((m) => {
           const isMe = m.userId === me?.user.id;
           return (
-            <li key={m.userId} className="flex flex-wrap items-center gap-3 py-2">
+            <li key={m.userId} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <UserAvatar name={m.name} image={m.image} />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-sm font-medium">
+              <div className="flex min-w-0 flex-1 basis-40 flex-col">
+                <span className="text-sm font-medium break-words text-ink">
                   {isMe ? `${m.name} ${t("common.you")}` : m.name}
                 </span>
-                <span className="text-sm text-muted">
+                <span className="text-sm break-words text-muted">
                   {m.position ? `${m.position} · ${m.email}` : m.email}
                 </span>
               </div>
               {canManage ? (
-                <>
+                <div className="flex flex-wrap items-center gap-2">
                   <RoleSelect
                     label={t("members.roleOf", { name: m.name })}
                     hideLabel
@@ -113,9 +120,9 @@ export function MemberList({
                       {t("members.remove")}
                     </Button>
                   )}
-                </>
+                </div>
               ) : (
-                <span className="text-sm">{roleLabel(m.role)}</span>
+                <span className="text-sm text-muted">{roleLabel(m.role)}</span>
               )}
             </li>
           );

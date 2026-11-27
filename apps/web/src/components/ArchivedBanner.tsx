@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 export function ArchivedBanner() {
   const { t } = useTranslation();
   return (
-    <p role="status" className="rounded-md bg-notice px-3 py-2 text-sm">
+    <p role="status" className="rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink">
       {t("workspace.archived")}
     </p>
   );

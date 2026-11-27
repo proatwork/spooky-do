@@ -29,6 +29,14 @@ Open the URL Wrangler prints and claim the deployment with your `SETUP_CODE`.
 
 The Worker refuses to start without the required ones. Never commit `.dev.vars`.
 
+## Product name (`APP_NAME`)
+
+The UI and the browser tab say "PPM" unless `APP_NAME` is set. Locally, either edit
+`"vars": { "APP_NAME": "…" }` in `apps/server/wrangler.jsonc` and restart `pnpm dev`, or add
+`APP_NAME=Acme Projects` to `apps/server/.dev.vars`. It must be 1 to 40 characters. It changes the
+tab title, the signed-out page header and every `{{appName}}` in the translation catalogue, and
+nothing else: code, packages and the `ppm.appearance` browser key keep the PPM name.
+
 ## Scripts (run from the repo root)
 
 | Command | What it does |

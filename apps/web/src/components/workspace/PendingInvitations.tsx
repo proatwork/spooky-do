@@ -17,7 +17,9 @@ import {
 import { InviteLinkNotice } from "../InviteLinkNotice";
 import { Button } from "../ui/button";
 import { ConfirmDialog } from "../ui/confirm-dialog";
-import { Dialog } from "../ui/dialog";
+import { Dialog, DialogActions } from "../ui/dialog";
+import { ErrorText } from "../ui/field";
+import { EmptyState, ErrorState, Skeleton } from "../ui/states";
 
 type Resent = InferResponseType<(typeof api.api.invitations)[":id"]["resend"]["$post"], 200>;
 
@@ -36,15 +38,15 @@ function ResentDialog({ resent, onClose }: { resent: Resent | null; onClose: () 
           link={resent.link}
         />
       ) : resent ? (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm text-ink">
           {t("members.resent", { email: resent.invitation.email })}
         </p>
       ) : null}
-      <div className="mt-4 flex justify-end">
-        <Button variant="ghost" onClick={onClose}>
+      <DialogActions>
+        <Button variant="secondary" onClick={onClose}>
           {t("common.close")}
         </Button>
-      </div>
+      </DialogActions>
     </Dialog>
   );
 }
@@ -59,8 +61,10 @@ export function PendingInvitations({
   const { t } = useTranslation();
   const roleLabel = useRoleLabel();
   const queryClient = useQueryClient();
-  const { data: invitations, isError } = useQuery(invitationsQuery(workspaceId));
+  const invitationsRead = useQuery(invitationsQuery(workspaceId));
+  const invitations = invitationsRead.data;
   const [revoking, setRevoking] = useState<Invitation | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
   const [resent, setResent] = useState<Resent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const refresh = () =>
@@ -68,6 +72,7 @@ export function PendingInvitations({
 
   async function resend(invitation: Invitation) {
     setError(null);
+    setResendingId(invitation.id);
     try {
       setResent(
         await unwrap<Resent>(
@@ -76,6 +81,8 @@ export function PendingInvitations({
       );
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t("common.unexpectedError"));
+    } finally {
+      setResendingId(null);
     }
     await refresh();
   }
@@ -89,34 +96,45 @@ export function PendingInvitations({
     await refresh();
   }
 
-  if (isError) return <p role="alert">{t("common.unexpectedError")}</p>;
-  if (!invitations) return <p className="text-muted">{t("common.loading")}</p>;
+  if (invitationsRead.isError) {
+    return (
+      <ErrorState
+        message={t("common.unexpectedError")}
+        onRetry={() => invitationsRead.refetch()}
+        retrying={invitationsRead.isFetching}
+      />
+    );
+  }
+  if (!invitations) return <Skeleton rows={3} />;
   return (
-    <div className="flex flex-col gap-2">
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
+    <div className="flex flex-col gap-3">
+      {error ? <ErrorText>{error}</ErrorText> : null}
       {invitations.length === 0 ? (
-        <p className="text-sm text-muted">{t("members.noPending")}</p>
+        <EmptyState>{t("members.noPending")}</EmptyState>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface-raised">
           {invitations.map((inv) => (
-            <li key={inv.id} className="flex flex-wrap items-center gap-3 py-2">
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-sm font-medium">{inv.email}</span>
+            <li key={inv.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <div className="flex min-w-0 flex-1 basis-40 flex-col">
+                <span className="text-sm font-medium break-words text-ink">{inv.email}</span>
                 <span className="text-sm text-muted">
                   {roleLabel(inv.role)} ·{" "}
                   {t("members.expires", { date: formatDate(inv.expiresAt) })}
                 </span>
               </div>
-              <Button variant="secondary" disabled={readOnly} onClick={() => resend(inv)}>
-                {t("members.resend")}
-              </Button>
-              <Button variant="secondary" disabled={readOnly} onClick={() => setRevoking(inv)}>
-                {t("members.revoke")}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={readOnly}
+                  pending={resendingId === inv.id}
+                  onClick={() => resend(inv)}
+                >
+                  {t("members.resend")}
+                </Button>
+                <Button variant="secondary" disabled={readOnly} onClick={() => setRevoking(inv)}>
+                  {t("members.revoke")}
+                </Button>
+              </div>
             </li>
           ))}
         </ul>

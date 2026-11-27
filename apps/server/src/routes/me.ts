@@ -1,6 +1,14 @@
 /** The signed-in person (spec FR-008b, contracts/http-api.md "Me and avatars"). Extended by US2 and US4. */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { nameSchema, passwordSchema, positionSchema, workspaceRoleSchema } from "@ppm/shared";
+import {
+  type Appearance,
+  accentSchema,
+  nameSchema,
+  passwordSchema,
+  positionSchema,
+  themeSchema,
+  workspaceRoleSchema,
+} from "@ppm/shared";
 import { passwordHasher } from "../auth/password";
 import { type AppEnv, ensureAuth } from "../http/context";
 import { AppError } from "../http/errors";
@@ -17,6 +25,11 @@ import {
 import { enabledProviders } from "../repositories/providers";
 import { listWorkspacesForUser } from "../repositories/workspaces";
 
+/** Feature 002: Light, Dark or Auto, and one of the 8 accents (spec FR-016). */
+const AppearanceSchema = z
+  .object({ theme: themeSchema, accent: accentSchema })
+  .openapi("Appearance");
+
 export const MeSchema = z
   .object({
     user: z.object({
@@ -27,6 +40,7 @@ export const MeSchema = z
       position: z.string().nullable(),
       isDeploymentAdmin: z.boolean(),
       mustChangePassword: z.boolean(),
+      appearance: AppearanceSchema,
     }),
     workspaces: z.array(
       z.object({
@@ -52,6 +66,7 @@ const ProfileUser = z.object({
   email: z.string(),
   image: z.string().nullable(),
   position: z.string().nullable(),
+  appearance: AppearanceSchema,
 });
 
 const patchMeRoute = createRoute({
@@ -65,6 +80,8 @@ const patchMeRoute = createRoute({
           schema: z.object({
             name: nameSchema.optional(),
             position: positionSchema.nullable().optional(),
+            theme: themeSchema.optional(),
+            accent: accentSchema.optional(),
           }),
         },
       },
@@ -149,6 +166,7 @@ export const meRoutes = new OpenAPIHono<AppEnv>()
           position: p.position,
           isDeploymentAdmin: p.isDeploymentAdmin,
           mustChangePassword: p.mustChangePassword,
+          appearance: p.appearance,
         },
         workspaces,
       },
@@ -157,11 +175,18 @@ export const meRoutes = new OpenAPIHono<AppEnv>()
   })
   .openapi(patchMeRoute, async (c) => {
     const body = c.req.valid("json");
-    const changes: { name?: string; position?: string | null } = {};
+    const changes: { name?: string; position?: string | null } & Partial<Appearance> = {};
     if (body.name !== undefined) changes.name = body.name;
     if (body.position !== undefined) changes.position = body.position === "" ? null : body.position;
-    const user = await updateProfile(c.env.DB, c.var.principal.userId, changes);
-    return c.json({ user }, 200);
+    if (body.theme !== undefined) changes.theme = body.theme;
+    if (body.accent !== undefined) changes.accent = body.accent;
+    // Only ever the caller's own row (feature 002 FR-023).
+    const { theme, accent, ...user } = await updateProfile(
+      c.env.DB,
+      c.var.principal.userId,
+      changes,
+    );
+    return c.json({ user: { ...user, appearance: { theme, accent } } }, 200);
   })
   .openapi(passwordRoute, async (c) => {
     const { currentPassword, newPassword } = c.req.valid("json");

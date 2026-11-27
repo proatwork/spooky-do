@@ -21,7 +21,7 @@ import { uploadAvatar } from "../../lib/avatar";
 import { sessionQuery, setupStatusQuery } from "../../lib/session";
 import { AvatarField, useAvatarSelection } from "../AvatarField";
 import { Button } from "../ui/button";
-import { Field } from "../ui/field";
+import { ErrorText, Field } from "../ui/field";
 
 /** Where a second claimer lands (spec Communication: "Deployment claimed by someone else"). */
 export const JUST_CLAIMED_HREF = "/sign-in?notice=just-claimed";
@@ -151,12 +151,8 @@ export function ClaimForm() {
         {...register("password")}
       />
       <AvatarField label={t("setup.avatarLabel")} {...avatar.fieldProps} />
-      {errors.root ? (
-        <p role="alert" className="text-sm text-danger">
-          {errors.root.message}
-        </p>
-      ) : null}
-      <Button type="submit" disabled={isSubmitting}>
+      {errors.root ? <ErrorText>{errors.root.message}</ErrorText> : null}
+      <Button type="submit" pending={isSubmitting}>
         {t("setup.submit")}
       </Button>
     </form>

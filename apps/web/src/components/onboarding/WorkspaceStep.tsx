@@ -54,15 +54,15 @@ export function WorkspaceStep({ onNext }: { onNext: (workspaceId?: string) => vo
 
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={handleSubmit(onSubmit)}>
-      <h1 className="text-xl font-semibold">{t("onboarding.workspaceStep")}</h1>
+      <h1 className="text-xl font-semibold text-ink">{t("onboarding.workspaceStep")}</h1>
       <Field
         label={t("onboarding.workspaceNameLabel")}
         autoComplete="off"
         error={nameError}
         {...register("name")}
       />
-      <div className="flex gap-2">
-        <Button type="submit" disabled={isSubmitting}>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" pending={isSubmitting}>
           {t("onboarding.create")}
         </Button>
         <Button variant="ghost" disabled={isSubmitting} onClick={() => onNext()}>

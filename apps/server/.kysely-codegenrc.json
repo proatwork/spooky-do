@@ -7,6 +7,8 @@
       "user.emailVerified": "Generated<0 | 1>",
       "user.banned": "Generated<0 | 1>",
       "user.mustChangePassword": "Generated<0 | 1>",
+      "user.theme": "Generated<\"light\" | \"dark\" | \"auto\">",
+      "user.accent": "Generated<\"blue\" | \"indigo\" | \"violet\" | \"rose\" | \"orange\" | \"green\" | \"teal\" | \"graphite\">",
       "organization.autoJoinEnabled": "Generated<0 | 1>",
       "organization.autoJoinRole": "Generated<\"member\" | \"viewer\">",
       "member.role": "\"admin\" | \"member\" | \"viewer\"",

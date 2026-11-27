@@ -23,15 +23,11 @@ export function InviteStep({
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t("onboarding.inviteStep")}</h1>
+      <h1 className="text-xl font-semibold text-ink">{t("onboarding.inviteStep")}</h1>
       {target ? <InviteForm workspaceId={target} onInvited={() => setInvited(true)} /> : null}
-      <div className="flex gap-2">
-        {invited ? (
-          <Button className="self-start" onClick={onNext}>
-            {t("common.continue")}
-          </Button>
-        ) : null}
-        <Button variant="ghost" className="self-start" onClick={onNext}>
+      <div className="flex flex-wrap gap-2">
+        {invited ? <Button onClick={onNext}>{t("common.continue")}</Button> : null}
+        <Button variant="ghost" onClick={onNext}>
           {t("common.skip")}
         </Button>
       </div>

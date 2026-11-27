@@ -1,33 +1,47 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AccessNotice } from "../components/AccessNotice";
-import { UserMenu } from "../components/UserMenu";
-import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
+import { AppShell } from "../components/shell/AppShell";
+import { syncFromAccount } from "../lib/appearance";
 import { useLiveChannel } from "../lib/live";
+import { meQuery } from "../lib/me";
 import { sessionQuery } from "../lib/session";
 
-/** The signed-in layout. The workspace switcher, user menu and live notices mount here. */
+const ONBOARDING_PATH = "/onboarding";
+
+/**
+ * The signed-in layout: the app shell (feature 002 FR-001), the live notices, and the account's
+ * appearance, which replaces the one this browser remembered once `GET /me` arrives (FR-019).
+ * Onboarding keeps the centred signed-out layout (FR-008).
+ */
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
 function AppLayout() {
+  const { pathname } = useLocation();
   const { data: session } = useQuery(sessionQuery);
+  const { data: me } = useQuery(meQuery);
   const { notices, dismiss } = useLiveChannel(session?.session.id);
-  return (
-    <div className="min-h-screen">
-      <header className="flex items-center justify-between border-b border-line px-4 py-2">
-        <div data-slot="workspace-switcher">
-          <WorkspaceSwitcher />
-        </div>
-        <div data-slot="user-menu">
-          <UserMenu />
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl p-6">
-        <AccessNotice notices={notices} onDismiss={dismiss} />
+  const appearance = me?.user.appearance;
+
+  useEffect(() => syncFromAccount(appearance), [appearance]);
+
+  const shownNotices = <AccessNotice notices={notices} onDismiss={dismiss} />;
+  if (pathname === ONBOARDING_PATH) {
+    return (
+      <>
+        {notices.length > 0 ? (
+          <div className="mx-auto max-w-lg px-4 pt-4">{shownNotices}</div>
+        ) : null}
         <Outlet />
-      </main>
-    </div>
+      </>
+    );
+  }
+  return (
+    <AppShell notices={shownNotices}>
+      <Outlet />
+    </AppShell>
   );
 }

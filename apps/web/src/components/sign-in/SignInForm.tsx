@@ -13,7 +13,7 @@ import { ApiError, authApi } from "../../lib/api";
 import { safeNext } from "../../lib/guards";
 import { sessionQuery } from "../../lib/session";
 import { Button } from "../ui/button";
-import { Field } from "../ui/field";
+import { ErrorText, Field } from "../ui/field";
 
 /** Where a sign-in without a `next` goes: "/" picks the landing workspace. */
 export const DEFAULT_AFTER_SIGN_IN = "/";
@@ -70,12 +70,8 @@ export function SignInForm({ next }: { next: string | undefined }) {
         error={errors.password ? t("signIn.passwordRequired") : undefined}
         {...register("password")}
       />
-      {errors.root ? (
-        <p role="alert" className="text-sm text-danger">
-          {errors.root.message}
-        </p>
-      ) : null}
-      <Button type="submit" disabled={isSubmitting}>
+      {errors.root ? <ErrorText>{errors.root.message}</ErrorText> : null}
+      <Button type="submit" pending={isSubmitting}>
         {t("signIn.submit")}
       </Button>
     </form>

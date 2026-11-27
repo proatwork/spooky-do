@@ -4,6 +4,7 @@
  * place that turns it into a Principal.
  */
 
+import { accentSchema, DEFAULT_ACCENT, DEFAULT_THEME, themeSchema } from "@ppm/shared";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { DEPLOYMENT_ADMIN_ROLE } from "../permissions/roles";
@@ -20,6 +21,8 @@ export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | 
     banned?: boolean | null;
     position?: string | null;
     mustChangePassword?: boolean | null;
+    theme?: string | null;
+    accent?: string | null;
   };
   if (user.banned) throw new AppError("ACCOUNT_DEACTIVATED");
   return {
@@ -30,6 +33,11 @@ export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | 
     position: user.position ?? null,
     isDeploymentAdmin: user.role === DEPLOYMENT_ADMIN_ROLE,
     mustChangePassword: Boolean(user.mustChangePassword),
+    // The CHECK lists make other values impossible; the fallbacks only satisfy the types.
+    appearance: {
+      theme: themeSchema.catch(DEFAULT_THEME).parse(user.theme),
+      accent: accentSchema.catch(DEFAULT_ACCENT).parse(user.accent),
+    },
     sessionId: result.session.id,
   };
 }

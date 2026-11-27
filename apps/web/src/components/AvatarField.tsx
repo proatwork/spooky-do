@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { type AvatarProblem, prepareAvatar } from "../lib/avatar";
 import { AvatarCropper } from "./AvatarCropper";
 import { Button } from "./ui/button";
+import { FileButton } from "./ui/file-button";
 
 /** The types the server accepts (contracts/http-api.md `PUT /me/avatar`). */
 export const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
@@ -74,7 +75,6 @@ export function AvatarField({
   error?: string | undefined;
 }) {
   const { t } = useTranslation();
-  const inputId = useId();
   const errorId = useId();
   const [typeError, setTypeError] = useState(false);
   const imageUrl = useObjectUrl(value?.file ?? null);
@@ -90,18 +90,14 @@ export function AvatarField({
   }
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className="text-sm font-medium">
-        {label}
-      </label>
-      <input
-        id={inputId}
-        type="file"
+    <div className="flex flex-col gap-3">
+      <FileButton
+        label={label}
+        fileName={value?.file.name}
         accept={AVATAR_TYPES.join(",")}
         aria-invalid={Boolean(shownError)}
         aria-describedby={shownError ? errorId : undefined}
         onChange={pick}
-        className="text-sm"
       />
       {value && imageUrl ? (
         <>
@@ -110,7 +106,7 @@ export function AvatarField({
             imageUrl={imageUrl}
             onCropComplete={(area) => onChange({ file: value.file, area })}
           />
-          <Button variant="ghost" className="self-start" onClick={() => onChange(null)}>
+          <Button variant="ghost" size="sm" className="self-start" onClick={() => onChange(null)}>
             {t("avatar.remove")}
           </Button>
         </>

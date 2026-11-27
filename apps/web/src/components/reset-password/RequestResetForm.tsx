@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ApiError, authApi } from "../../lib/api";
 import { Button } from "../ui/button";
-import { Field } from "../ui/field";
+import { ErrorText, Field } from "../ui/field";
 
 /** Where the emailed link lands; better-auth appends `?token=` or `?error=`. */
 export const RESET_REDIRECT_PATH = "/reset-password";
@@ -49,21 +49,27 @@ export function RequestResetForm() {
 
   if (outcome?.kind === "noEmail") {
     return (
-      <p role="status" className="rounded-md bg-notice px-3 py-2 text-sm">
+      <p
+        role="status"
+        className="rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink"
+      >
         {t("reset.noEmail")}
       </p>
     );
   }
   if (outcome?.kind === "sent") {
     return (
-      <p role="status" className="rounded-md bg-notice px-3 py-2 text-sm">
+      <p
+        role="status"
+        className="rounded-md border border-line bg-notice px-3 py-2 text-sm break-words text-ink"
+      >
         {t("reset.sent", { email: outcome.email })}
       </p>
     );
   }
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={handleSubmit(onSubmit)}>
-      <p className="text-sm">{t("reset.intro")}</p>
+      <p className="text-sm text-muted">{t("reset.intro")}</p>
       <Field
         label={t("reset.emailLabel")}
         type="email"
@@ -71,12 +77,8 @@ export function RequestResetForm() {
         error={errors.email ? t("reset.emailInvalid") : undefined}
         {...register("email")}
       />
-      {errors.root ? (
-        <p role="alert" className="text-sm text-danger">
-          {errors.root.message}
-        </p>
-      ) : null}
-      <Button type="submit" disabled={isSubmitting}>
+      {errors.root ? <ErrorText>{errors.root.message}</ErrorText> : null}
+      <Button type="submit" pending={isSubmitting}>
         {t("reset.submit")}
       </Button>
     </form>

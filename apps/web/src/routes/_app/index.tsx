@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { buttonClass } from "../../components/ui/button";
+import { PageHeader } from "../../components/ui/page-header";
+import { EmptyState } from "../../components/ui/states";
 import { landingWorkspaceId } from "../../lib/landing";
 import { meQuery } from "../../lib/me";
 
@@ -19,19 +22,21 @@ export const Route = createFileRoute("/_app/")({
 function NoWorkspace() {
   const { t } = useTranslation();
   const { data: me } = useQuery(meQuery);
+  const isAdmin = me?.user.isDeploymentAdmin ?? false;
   return (
-    <section className="mx-auto flex max-w-md flex-col gap-3 py-12 text-center">
-      <h1 className="text-xl font-semibold">{t("landing.noWorkspaceTitle")}</h1>
-      {me?.user.isDeploymentAdmin ? (
-        <>
-          <p className="text-muted">{t("landing.noWorkspaceAdmin")}</p>
-          <Link to="/admin/workspaces" className="text-accent underline">
-            {t("landing.openAdmin")}
-          </Link>
-        </>
-      ) : (
-        <p className="text-muted">{t("landing.noWorkspace")}</p>
-      )}
-    </section>
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("landing.noWorkspaceTitle")} />
+      <EmptyState
+        action={
+          isAdmin ? (
+            <Link to="/admin/workspaces" className={buttonClass("primary")}>
+              {t("landing.openAdmin")}
+            </Link>
+          ) : null
+        }
+      >
+        {isAdmin ? t("landing.noWorkspaceAdmin") : t("landing.noWorkspace")}
+      </EmptyState>
+    </div>
   );
 }

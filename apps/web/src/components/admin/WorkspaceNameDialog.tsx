@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ApiError } from "../../lib/api";
-import { Button } from "../ui/button";
+import { Button, type ButtonVariant } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { Field } from "../ui/field";
 
@@ -19,9 +19,12 @@ export function NameForm({
   submitLabel,
   onSubmit,
   onCancel,
+  submitVariant = "primary",
 }: {
   initialName: string;
   submitLabel: string;
+  /** Secondary where the page has other sections, such as a workspace's settings (FR-009). */
+  submitVariant?: Extract<ButtonVariant, "primary" | "secondary">;
   /** Throws an ApiError to show next to the name. */
   onSubmit: (name: string) => Promise<void>;
   /** Shows a Cancel button when given. */
@@ -63,13 +66,13 @@ export function NameForm({
         error={nameError}
         {...register("name")}
       />
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {onCancel ? (
-          <Button variant="ghost" disabled={isSubmitting} onClick={onCancel}>
+          <Button variant="secondary" disabled={isSubmitting} onClick={onCancel}>
             {t("common.cancel")}
           </Button>
         ) : null}
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" variant={submitVariant} pending={isSubmitting}>
           {submitLabel}
         </Button>
       </div>

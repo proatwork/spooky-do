@@ -2,6 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { setupStatusQuery } from "../../lib/session";
+import { AuthLayout, AuthTitle } from "../shell/AuthLayout";
+import { ErrorState, Skeleton } from "../ui/states";
 import { ClaimForm } from "./ClaimForm";
 import { NoCodeNotice } from "./NoCodeNotice";
 
@@ -15,17 +17,14 @@ export function SetupScreen() {
   if (data?.state === "claimed") return null;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="text-xl font-semibold">{t("setup.title")}</h1>
-      {isError ? <p role="alert">{t("setup.unexpectedError")}</p> : null}
-      {!data && !isError ? <p className="text-muted">{t("common.loading")}</p> : null}
+    <AuthLayout wide>
+      <AuthTitle intro={data?.state === "unclaimed" ? t("setup.intro") : undefined}>
+        {t("setup.title")}
+      </AuthTitle>
+      {isError ? <ErrorState message={t("setup.unexpectedError")} /> : null}
+      {!data && !isError ? <Skeleton rows={3} /> : null}
       {data?.state === "no_code" ? <NoCodeNotice /> : null}
-      {data?.state === "unclaimed" ? (
-        <>
-          <p>{t("setup.intro")}</p>
-          <ClaimForm />
-        </>
-      ) : null}
-    </main>
+      {data?.state === "unclaimed" ? <ClaimForm /> : null}
+    </AuthLayout>
   );
 }

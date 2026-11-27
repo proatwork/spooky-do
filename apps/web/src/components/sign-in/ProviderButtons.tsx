@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import { type ProviderId, useProviderLabel } from "../../lib/providers";
 import { Button } from "../ui/button";
+import { ErrorText } from "../ui/field";
 
 export function ProviderButtons({
   providers,
@@ -21,33 +22,36 @@ export function ProviderButtons({
   const { t } = useTranslation();
   const label = useProviderLabel();
   const text = buttonLabel ?? ((provider: string) => t("signIn.continueWith", { provider }));
-  const [busy, setBusy] = useState(false);
+  // The provider whose redirect is starting; the others wait until it fails.
+  const [busyProvider, setBusyProvider] = useState<ProviderId | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (providers.length === 0) return null;
 
   async function select(provider: ProviderId) {
-    setBusy(true);
+    setBusyProvider(provider);
     setError(null);
     try {
       await onSelect(provider);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t("common.unexpectedError"));
-      setBusy(false);
+      setBusyProvider(null);
     }
   }
 
   return (
     <div className="flex flex-col gap-2">
       {providers.map((provider) => (
-        <Button key={provider} variant="secondary" disabled={busy} onClick={() => select(provider)}>
+        <Button
+          key={provider}
+          variant="secondary"
+          pending={busyProvider === provider}
+          disabled={busyProvider !== null && busyProvider !== provider}
+          onClick={() => select(provider)}
+        >
           {text(label(provider))}
         </Button>
       ))}
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
     </div>
   );
 }

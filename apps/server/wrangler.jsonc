@@ -7,11 +7,16 @@
   "compatibility_date": "2026-11-18",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // The product name in the UI and the browser tab (feature 002 FR-008a, docs/self-hosting.md).
+  // 1–40 characters. Set it here, not in the dashboard: `wrangler deploy` overwrites dashboard vars.
+  "vars": { "APP_NAME": "PPM" },
   "assets": {
     "directory": "../web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/ws/*"]
+    // Every navigation reaches the Worker so it can write APP_NAME into the page (http/page.ts);
+    // the hashed build files skip it (feature 002 research R6).
+    "run_worker_first": ["/*", "!/assets/*"]
   },
   "d1_databases": [
     {

@@ -51,7 +51,10 @@ export function SignInNotice({ search }: { search: SignInSearch }) {
   const notice = useSignInNotice(search);
   if (!notice) return null;
   return (
-    <p role="status" className="rounded-md bg-notice px-3 py-2 text-sm">
+    <p
+      role="status"
+      className="rounded-md border border-line bg-notice px-3 py-2 text-sm break-words text-ink"
+    >
       {notice}
     </p>
   );

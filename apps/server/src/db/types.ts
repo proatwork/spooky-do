@@ -131,6 +131,7 @@ export interface SignInProvider {
 }
 
 export interface User {
+  accent: Generated<"blue" | "indigo" | "violet" | "rose" | "orange" | "green" | "teal" | "graphite">;
   banExpires: string | null;
   banned: Generated<0 | 1>;
   banReason: string | null;
@@ -144,6 +145,7 @@ export interface User {
   name: string;
   position: string | null;
   role: Generated<"user" | "deployment_admin">;
+  theme: Generated<"light" | "dark" | "auto">;
   updatedAt: string;
 }
 

@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AuditLog } from "../../../../components/AuditLog";
+import { SectionHeading } from "../../../../components/ui/page-header";
+import { ErrorState } from "../../../../components/ui/states";
 import { useWorkspace } from "../../../../lib/me";
 
 /**
@@ -16,10 +18,10 @@ function WorkspaceAuditPage() {
   const { id } = Route.useParams();
   const { workspace } = useWorkspace(id);
   if (!workspace) return null;
-  if (workspace.role !== "admin") return <p role="alert">{t("common.notFound")}</p>;
+  if (workspace.role !== "admin") return <ErrorState message={t("common.notFound")} />;
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">{t("audit.title")}</h2>
+      <SectionHeading>{t("audit.title")}</SectionHeading>
       <AuditLog workspaceId={id} />
     </section>
   );

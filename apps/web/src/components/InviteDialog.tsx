@@ -15,8 +15,8 @@ import { workspaceKeys } from "../lib/workspaces";
 import { InviteLinkNotice } from "./InviteLinkNotice";
 import { RoleSelect } from "./RoleSelect";
 import { Button } from "./ui/button";
-import { Dialog } from "./ui/dialog";
-import { Field } from "./ui/field";
+import { Dialog, DialogActions } from "./ui/dialog";
+import { ErrorText, Field } from "./ui/field";
 
 /** Most invitees work in the workspace; Admin and Viewer are deliberate choices. */
 export const DEFAULT_INVITE_ROLE: WorkspaceRole = "member";
@@ -41,7 +41,7 @@ function InviteResultView({ result, onAnother }: { result: InviteResult; onAnoth
       {link ? (
         <InviteLinkNotice email={invitation.email} expiresAt={invitation.expiresAt} link={link} />
       ) : (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm text-ink">
           {t("invite.sent", { email: invitation.email })}
         </p>
       )}
@@ -127,12 +127,8 @@ export function InviteForm({
           <RoleSelect label={t("invite.roleLabel")} value={field.value} onChange={field.onChange} />
         )}
       />
-      {errors.root ? (
-        <p role="alert" className="text-sm text-danger">
-          {errors.root.message}
-        </p>
-      ) : null}
-      <Button type="submit" className="self-start" disabled={isSubmitting}>
+      {errors.root ? <ErrorText>{errors.root.message}</ErrorText> : null}
+      <Button type="submit" className="self-start" pending={isSubmitting}>
         {t("invite.submit")}
       </Button>
     </form>
@@ -159,11 +155,11 @@ export function InviteDialog({
     >
       {/* Remounted on each open, so a finished invitation doesn't linger. */}
       {open ? <InviteForm workspaceId={workspaceId} /> : null}
-      <div className="mt-4 flex justify-end">
-        <Button variant="ghost" onClick={() => onOpenChange(false)}>
+      <DialogActions>
+        <Button variant="secondary" onClick={() => onOpenChange(false)}>
           {t("common.close")}
         </Button>
-      </div>
+      </DialogActions>
     </Dialog>
   );
 }

@@ -73,7 +73,8 @@ export function workspaceIdFromUrl(page: Page): string {
 /** Opens a workspace through the switcher and returns its id. */
 export async function openWorkspace(page: Page, name: string): Promise<string> {
   await page.getByRole("button", { name: "Switch workspace" }).click();
-  await page.getByRole("menuitem", { name, exact: true }).click();
+  // Feature 002: the switcher's list is a combobox, so its rows are options, not menu items.
+  await page.getByRole("option", { name, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   return workspaceIdFromUrl(page);
 }

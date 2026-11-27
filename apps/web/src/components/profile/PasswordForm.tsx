@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ApiError, api, unwrap } from "../../lib/api";
 import { Button } from "../ui/button";
-import { Field } from "../ui/field";
+import { ErrorText, Field } from "../ui/field";
 
 const PASSWORD_TOO_SHORT = "PASSWORD_TOO_SHORT";
 const MISMATCH = "MISMATCH";
@@ -57,9 +57,12 @@ function useFieldError(errors: FieldErrors<PasswordValues>) {
 export function PasswordForm({
   requireCurrent,
   onChanged,
+  submitVariant = "primary",
 }: {
   requireCurrent: boolean;
   onChanged: () => Promise<void> | void;
+  /** Secondary where the page has other sections, such as the profile (FR-009). */
+  submitVariant?: "primary" | "secondary";
 }) {
   const { t } = useTranslation();
   const {
@@ -117,12 +120,8 @@ export function PasswordForm({
         error={fieldError("repeatPassword")}
         {...register("repeatPassword")}
       />
-      {errors.root ? (
-        <p role="alert" className="text-sm text-danger">
-          {errors.root.message}
-        </p>
-      ) : null}
-      <Button type="submit" className="self-start" disabled={isSubmitting}>
+      {errors.root?.message ? <ErrorText>{errors.root.message}</ErrorText> : null}
+      <Button type="submit" variant={submitVariant} className="self-start" pending={isSubmitting}>
         {t("password.submit")}
       </Button>
     </form>

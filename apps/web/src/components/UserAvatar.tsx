@@ -23,7 +23,7 @@ export function UserAvatar({
     <span
       aria-hidden="true"
       style={{ ...style, fontSize: size * 0.4 }}
-      className="inline-flex items-center justify-center rounded-full bg-accent/15 font-semibold text-accent"
+      className="inline-flex items-center justify-center rounded-full bg-line font-semibold text-ink"
     >
       {initials(name)}
     </span>

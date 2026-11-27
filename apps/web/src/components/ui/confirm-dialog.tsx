@@ -1,8 +1,9 @@
 /** A confirmation that states the consequences before a destructive action (spec Communication). */
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "./button";
-import { Dialog } from "./dialog";
+import { Dialog, DialogActions } from "./dialog";
+import { ErrorText } from "./field";
 
 export function ConfirmDialog({
   open,
@@ -25,6 +26,10 @@ export function ConfirmDialog({
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Each opening starts clean; an earlier failure's sentence doesn't linger.
+  useEffect(() => {
+    if (open) setError(null);
+  }, [open]);
 
   async function confirm() {
     setBusy(true);
@@ -41,20 +46,20 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title}>
-      <p className="text-sm">{message}</p>
+      <p className="text-sm text-ink">{message}</p>
       {error ? (
-        <p role="alert" className="mt-3 text-sm text-danger">
-          {error}
-        </p>
+        <div className="mt-3">
+          <ErrorText>{error}</ErrorText>
+        </div>
       ) : null}
-      <div className="mt-4 flex justify-end gap-2">
-        <Button variant="ghost" disabled={busy} onClick={() => onOpenChange(false)}>
+      <DialogActions>
+        <Button variant="secondary" disabled={busy} onClick={() => onOpenChange(false)}>
           {t("common.cancel")}
         </Button>
-        <Button variant={danger ? "danger" : "primary"} disabled={busy} onClick={confirm}>
+        <Button variant={danger ? "danger" : "primary"} pending={busy} onClick={confirm}>
           {confirmLabel}
         </Button>
-      </div>
+      </DialogActions>
     </Dialog>
   );
 }

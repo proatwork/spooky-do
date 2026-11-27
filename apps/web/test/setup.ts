@@ -1,5 +1,13 @@
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
+import { installMatchMedia, setDeviceDark } from "./support/media";
+import { installLocalStorage } from "./support/storage";
+
+installMatchMedia();
+installLocalStorage();
+
+/** What the Worker writes into every page in production (apps/server/src/http/page.ts). */
+document.documentElement.dataset.appName = "PPM";
 
 /**
  * Unit tests never open real sockets: the signed-in layout starts the live channel, and jsdom's
@@ -20,4 +28,5 @@ globalThis.WebSocket = InertWebSocket as unknown as typeof WebSocket;
 
 afterEach(() => {
   cleanup();
+  setDeviceDark(false);
 });

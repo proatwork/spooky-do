@@ -8,7 +8,7 @@ import { z } from "zod";
 import { ApiError, authApi } from "../../lib/api";
 import { PASSWORD_RESET_NOTICE } from "../sign-in/SignInNotice";
 import { Button } from "../ui/button";
-import { Field } from "../ui/field";
+import { ErrorText, Field } from "../ui/field";
 
 const PASSWORD_TOO_SHORT = "PASSWORD_TOO_SHORT";
 const MISMATCH = "MISMATCH";
@@ -70,12 +70,8 @@ export function NewPasswordForm({ token }: { token: string }) {
         error={errors.repeatPassword ? t("password.mismatch") : undefined}
         {...register("repeatPassword")}
       />
-      {errors.root ? (
-        <p role="alert" className="text-sm text-danger">
-          {errors.root.message}
-        </p>
-      ) : null}
-      <Button type="submit" disabled={isSubmitting}>
+      {errors.root ? <ErrorText>{errors.root.message}</ErrorText> : null}
+      <Button type="submit" pending={isSubmitting}>
         {t("reset.newSubmit")}
       </Button>
     </form>

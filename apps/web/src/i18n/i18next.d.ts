@@ -6,5 +6,7 @@ declare module 'i18next' {
     enableSelector: false;
     defaultNS: 'en';
     resources: Resources;
+    // Filled in at runtime from <html data-app-name> (src/i18n/index.ts, feature 002 FR-008a).
+    defaultVariables: { appName: string };
   }
 }

@@ -56,8 +56,8 @@ These are mounted at `/api/auth/*` (R2). Only the endpoints used by this feature
 
 | Method and path | Auth | Request | Response | Errors | Budget |
 |---|---|---|---|---|---|
-| `GET /me` | session | — | `{ user: { id, name, email, image, position, isDeploymentAdmin, mustChangePassword }, workspaces: [{ id, name, role, archived }] }` | — | 3 |
-| `PATCH /me` | session | `{ name?, position? }` | `{ user }` | `VALIDATION_FAILED` | 2 |
+| `GET /me` | session | — | `{ user: { id, name, email, image, position, isDeploymentAdmin, mustChangePassword, appearance: { theme, accent } }, workspaces: [{ id, name, role, archived }] }` (`appearance` added by feature 002) | — | 3 |
+| `PATCH /me` | session | `{ name?, position?, theme?, accent? }` (`theme` and `accent` added by feature 002; values in `packages/shared`) | `{ user }`, including `appearance` | `VALIDATION_FAILED` | 2 |
 | `PUT /me/avatar` | session | body: an image of 2 MB or less (PNG, JPEG or WebP, checked by magic bytes) | `{ image }` | `AVATAR_TOO_LARGE` 413, `AVATAR_TYPE` 415 | 2 |
 | `DELETE /me/avatar` | session | — | 204 | — | 2 |
 | `POST /me/password` | session | `{ currentPassword?, newPassword }`. `currentPassword` is skipped when `mustChangePassword` is set. | 204, other sessions end | `PASSWORD_TOO_SHORT`, `INVALID_CREDENTIALS` | 4 |

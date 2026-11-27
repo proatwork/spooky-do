@@ -57,6 +57,9 @@
               },
               "mustChangePassword": {
                 "type": "boolean"
+              },
+              "appearance": {
+                "$ref": "#/components/schemas/Appearance"
               }
             },
             "required": [
@@ -66,7 +69,8 @@
               "image",
               "position",
               "isDeploymentAdmin",
-              "mustChangePassword"
+              "mustChangePassword",
+              "appearance"
             ]
           },
           "workspaces": {
@@ -104,6 +108,36 @@
         "required": [
           "user",
           "workspaces"
+        ]
+      },
+      "Appearance": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "auto"
+            ]
+          },
+          "accent": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "indigo",
+              "violet",
+              "rose",
+              "orange",
+              "green",
+              "teal",
+              "graphite"
+            ]
+          }
+        },
+        "required": [
+          "theme",
+          "accent"
         ]
       },
       "Workspace": {
@@ -544,6 +578,16 @@
           },
           "lastWorkspaceId": {
             "type": "string",
+            "readOnly": true
+          },
+          "theme": {
+            "type": "string",
+            "default": "auto",
+            "readOnly": true
+          },
+          "accent": {
+            "type": "string",
+            "default": "blue",
             "readOnly": true
           }
         },
@@ -987,6 +1031,27 @@
                       "null"
                     ],
                     "maxLength": 100
+                  },
+                  "theme": {
+                    "type": "string",
+                    "enum": [
+                      "light",
+                      "dark",
+                      "auto"
+                    ]
+                  },
+                  "accent": {
+                    "type": "string",
+                    "enum": [
+                      "blue",
+                      "indigo",
+                      "violet",
+                      "rose",
+                      "orange",
+                      "green",
+                      "teal",
+                      "graphite"
+                    ]
                   }
                 }
               }
@@ -1024,6 +1089,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "appearance": {
+                          "$ref": "#/components/schemas/Appearance"
                         }
                       },
                       "required": [
@@ -1031,7 +1099,8 @@
                         "name",
                         "email",
                         "image",
-                        "position"
+                        "position",
+                        "appearance"
                       ]
                     }
                   },

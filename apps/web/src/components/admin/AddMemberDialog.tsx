@@ -12,8 +12,9 @@ import { useDebouncedValue } from "../../lib/use-debounced-value";
 import { useRoleLabel, workspaceKeys } from "../../lib/workspaces";
 import { RoleSelect } from "../RoleSelect";
 import { Button } from "../ui/button";
-import { Dialog } from "../ui/dialog";
-import { Field } from "../ui/field";
+import { Dialog, DialogActions } from "../ui/dialog";
+import { ErrorText, Field } from "../ui/field";
+import { Skeleton } from "../ui/states";
 
 /** Appointing workspace admins is the main reason to add someone directly. */
 const DEFAULT_ROLE: WorkspaceRole = "admin";
@@ -35,22 +36,22 @@ function UserResults({
 }) {
   const { t } = useTranslation();
   const { data, isError } = useUserSearch(query);
-  if (isError) return <p role="alert">{t("common.unexpectedError")}</p>;
-  if (!data) return <p className="text-sm text-muted">{t("common.loading")}</p>;
+  if (isError) return <ErrorText>{t("common.unexpectedError")}</ErrorText>;
+  if (!data) return <Skeleton rows={3} />;
   if (data.users.length === 0)
     return <p className="text-sm text-muted">{t("adminWorkspaces.noResults")}</p>;
   return (
-    <ul className="max-h-56 overflow-y-auto rounded-md border border-line">
+    <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-md border border-line bg-surface-raised">
       {data.users.map((user) => (
         <li key={user.id}>
           <button
             type="button"
             aria-pressed={selected?.id === user.id}
             onClick={() => onSelect(user)}
-            className="flex w-full flex-col px-3 py-2 text-left text-sm hover:bg-gray-50 aria-pressed:bg-accent/10"
+            className="flex w-full min-w-0 flex-col px-3 py-2 text-left text-sm transition-colors duration-150 hover:bg-hover aria-pressed:bg-accent-soft aria-pressed:font-medium"
           >
-            <span className="font-medium">{user.name}</span>
-            <span className="text-muted">{user.email}</span>
+            <span className="font-medium break-words text-ink">{user.name}</span>
+            <span className="break-words text-muted">{user.email}</span>
           </button>
         </li>
       ))}
@@ -58,7 +59,7 @@ function UserResults({
   );
 }
 
-function AddMemberForm({ workspace }: { workspace: Workspace }) {
+function AddMemberForm({ workspace, onClose }: { workspace: Workspace; onClose: () => void }) {
   const { t } = useTranslation();
   const roleLabel = useRoleLabel();
   const queryClient = useQueryClient();
@@ -108,19 +109,20 @@ function AddMemberForm({ workspace }: { workspace: Workspace }) {
       />
       <UserResults query={query} selected={selected} onSelect={setSelected} />
       <RoleSelect label={t("adminWorkspaces.roleLabel")} value={role} onChange={setRole} />
-      {error ? (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
       {added ? (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm text-ink">
           {added}
         </p>
       ) : null}
-      <Button className="self-start" disabled={busy || !selected} onClick={add}>
-        {t("adminWorkspaces.add")}
-      </Button>
+      <DialogActions>
+        <Button variant="secondary" onClick={onClose}>
+          {t("common.close")}
+        </Button>
+        <Button disabled={!selected} pending={busy} onClick={add}>
+          {t("adminWorkspaces.add")}
+        </Button>
+      </DialogActions>
     </div>
   );
 }
@@ -139,12 +141,9 @@ export function AddMemberDialog({
       onOpenChange={(open) => !open && onClose()}
       title={workspace ? t("adminWorkspaces.addMemberTitle", { name: workspace.name }) : ""}
     >
-      {workspace ? <AddMemberForm key={workspace.id} workspace={workspace} /> : null}
-      <div className="mt-4 flex justify-end">
-        <Button variant="ghost" onClick={onClose}>
-          {t("common.close")}
-        </Button>
-      </div>
+      {workspace ? (
+        <AddMemberForm key={workspace.id} workspace={workspace} onClose={onClose} />
+      ) : null}
     </Dialog>
   );
 }

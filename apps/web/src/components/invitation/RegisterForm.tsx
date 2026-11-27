@@ -20,7 +20,7 @@ import {
 } from "../../lib/invitation";
 import { AvatarField, useAvatarSelection } from "../AvatarField";
 import { Button } from "../ui/button";
-import { Field } from "../ui/field";
+import { ErrorText, Field, LABEL_CLASS } from "../ui/field";
 import { useJoinWorkspace } from "./useJoinWorkspace";
 
 const PASSWORD_TOO_SHORT = "PASSWORD_TOO_SHORT";
@@ -91,9 +91,9 @@ export function RegisterForm({ invitationId, email }: { invitationId: string; em
 
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={handleSubmit(onSubmit)}>
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium">{t("invitation.emailLabel")}</span>
-        <span className="text-sm" data-testid="invited-email">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className={LABEL_CLASS}>{t("invitation.emailLabel")}</span>
+        <span className="text-sm break-all text-ink" data-testid="invited-email">
           {email}
         </span>
       </div>
@@ -111,12 +111,8 @@ export function RegisterForm({ invitationId, email }: { invitationId: string; em
         {...register("password")}
       />
       <AvatarField label={t("invitation.avatarLabel")} {...avatar.fieldProps} />
-      {errors.root ? (
-        <p role="alert" className="text-sm text-danger">
-          {errors.root.message}
-        </p>
-      ) : null}
-      <Button type="submit" disabled={isSubmitting}>
+      {errors.root ? <ErrorText>{errors.root.message}</ErrorText> : null}
+      <Button type="submit" pending={isSubmitting}>
         {t("invitation.submit")}
       </Button>
     </form>

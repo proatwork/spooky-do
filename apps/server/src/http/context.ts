@@ -1,4 +1,5 @@
 /** Hono environment shared by every route. */
+import type { Appearance } from "@ppm/shared";
 import type { Auth } from "../auth/instance";
 import type { AppConfig } from "../env";
 import type { Actor, WorkspaceScope } from "../repositories/scope";
@@ -7,6 +8,8 @@ export interface Principal extends Actor {
   image: string | null;
   position: string | null;
   mustChangePassword: boolean;
+  /** Arrives with the session lookup, at no extra query (research R4). */
+  appearance: Appearance;
   sessionId: string;
 }
 

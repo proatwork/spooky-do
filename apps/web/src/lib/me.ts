@@ -24,7 +24,7 @@ export function findWorkspace(me: Me | undefined, id: string): MeWorkspace | und
  * bring it in (say, right after joining), so the page doesn't flash "not found".
  */
 export function useWorkspace(id: string) {
-  const { data: me, isFetching, isError } = useQuery(meQuery);
+  const { data: me, isFetching, isError, refetch } = useQuery(meQuery);
   const workspace = findWorkspace(me, id);
-  return { me, workspace, pending: !workspace && isFetching, isError };
+  return { me, workspace, pending: !workspace && isFetching, isError, refetch, isFetching };
 }

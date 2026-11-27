@@ -41,10 +41,10 @@ export function AccessNotice({
         <div
           key={id}
           role="status"
-          className="flex items-start justify-between gap-3 rounded-md bg-notice px-3 py-2 text-sm"
+          className="flex items-start justify-between gap-3 rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink"
         >
-          <p>{text(notice)}</p>
-          <Button variant="ghost" className="-my-1 shrink-0" onClick={() => onDismiss(id)}>
+          <p className="min-w-0 break-words">{text(notice)}</p>
+          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onDismiss(id)}>
             {t("common.dismiss")}
           </Button>
         </div>

@@ -1,0 +1,116 @@
+/**
+ * Feature 002 SC-002: every screen has zero automated WCAG 2.2 AA violations, in Light and in
+ * Dark (axe-core, research R10). Accounts stay on Auto, so the emulated colour scheme picks the
+ * theme on signed-in and signed-out pages alike.
+ */
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { FIRST_WORKSPACE, openWorkspace, sameOrigin, settledGoto, signInAsAdmin } from "./support";
+
+const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const SCHEMES = ["light", "dark"] as const;
+
+/**
+ * Base UI's focus guards: invisible spans that keep focus inside an open popup. In WebKit they
+ * carry `role="button"` without a name (Base UI's VoiceOver workaround); they're third-party
+ * internals, never reached by Tab from outside the popup.
+ */
+const THIRD_PARTY = "[data-base-ui-focus-guard]";
+
+async function expectNoViolations(page: Page, screen: string) {
+  await page.waitForLoadState("networkidle");
+  // Popups fade in; mid-fade text has the wrong contrast, so wait until nothing is animating.
+  await page.waitForFunction(() => document.getAnimations().length === 0);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(WCAG_22_AA)
+    .exclude(THIRD_PARTY)
+    .analyze();
+  const summary = violations.map(
+    (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+  );
+  expect(summary, `${screen}: axe violations`).toEqual([]);
+}
+
+/*
+ * Chromium and WebKit only: under axe, Firefox's content process crashes ("Page crashed")
+ * whenever axe computes a name through `aria-labelledby`, as Base UI fields, menus and the
+ * switcher do. That's 001's markup as much as 002's. The DOM axe checks is the same in every
+ * browser, so two engines cover SC-002.
+ */
+test.skip(({ browserName }) => browserName === "firefox", "axe crashes Firefox's page process");
+
+for (const scheme of SCHEMES) {
+  test.describe(`${scheme} theme`, () => {
+    test.use({ colorScheme: scheme });
+
+    test("signed-out screens", async ({ page }) => {
+      // The deployment is claimed by now, so the setup screen is shown with its status faked.
+      await page.route("**/api/setup/status", (route) =>
+        route.fulfill({ json: { state: "unclaimed" } }),
+      );
+      await settledGoto(page, "/setup");
+      await expect(page.getByLabel("Setup code")).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+      await expectNoViolations(page, "setup");
+      await page.unroute("**/api/setup/status");
+
+      for (const [path, screen] of [
+        ["/sign-in", "sign-in"],
+        ["/reset-password", "reset password"],
+        ["/reset-password/not-a-real-token", "new password"],
+      ] as const) {
+        await settledGoto(page, path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expectNoViolations(page, screen);
+      }
+    });
+
+    test("invitation", async ({ page, browser }) => {
+      await signInAsAdmin(page);
+      const id = await openWorkspace(page, FIRST_WORKSPACE);
+      const invited = await page.request.post(`/api/workspaces/${id}/invitations`, {
+        data: { email: `a11y-${scheme}-${Date.now()}@example.com`, role: "member" },
+        headers: sameOrigin(page),
+      });
+      const { link } = (await invited.json()) as { link: string };
+      const visitor = await browser.newContext({ colorScheme: scheme });
+      const visitorPage = await visitor.newPage();
+      await visitorPage.goto(link);
+      await expect(visitorPage.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectNoViolations(visitorPage, "invitation");
+      await visitor.close();
+    });
+
+    test("signed-in screens", async ({ page }) => {
+      await signInAsAdmin(page);
+      const id = await openWorkspace(page, FIRST_WORKSPACE);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+      for (const [path, screen] of [
+        ["/onboarding", "onboarding"],
+        [`/workspace/${id}`, "workspace home"],
+        [`/workspace/${id}/members`, "members"],
+        [`/workspace/${id}/settings`, "workspace settings"],
+        [`/workspace/${id}/audit`, "workspace audit"],
+        ["/profile", "profile"],
+        ["/admin/workspaces", "admin workspaces"],
+        ["/admin/users", "admin users"],
+        ["/admin/sign-in", "admin sign-in methods"],
+        ["/admin/domains", "admin company domains"],
+        ["/admin/audit", "admin audit log"],
+      ] as const) {
+        await settledGoto(page, path);
+        await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+        await expectNoViolations(page, screen);
+      }
+      // The account menu and the workspace switcher, open.
+      await settledGoto(page, `/workspace/${id}`);
+      await page.getByRole("button", { name: "Account menu" }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await expectNoViolations(page, "account menu");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Switch workspace" }).click();
+      await expect(page.getByRole("listbox")).toBeVisible();
+      await expectNoViolations(page, "workspace switcher");
+    });
+  });
+}

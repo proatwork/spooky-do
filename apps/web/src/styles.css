@@ -1,20 +1,231 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-surface: oklch(0.99 0 0);
-  --color-ink: oklch(0.22 0.01 260);
-  --color-muted: oklch(0.55 0.01 260);
-  --color-line: oklch(0.91 0.005 260);
-  --color-accent: oklch(0.52 0.16 262);
-  --color-accent-ink: oklch(0.99 0 0);
-  --color-danger: oklch(0.56 0.2 25);
-  --color-notice: oklch(0.95 0.05 85);
+/*
+ * Design tokens (feature 002 contracts/ui-contract.md, research R2, R5, R8, R9).
+ *
+ * `<html data-theme="light|dark" data-accent="<preset>">` is set before first paint by the boot
+ * script in index.html and then by src/lib/appearance.ts. Components use the token classes
+ * (`bg-surface`, `text-ink`, `bg-accent` …) and never branch on the theme. Every value is
+ * contrast-checked by test/contrast.test.ts (spec FR-024, SC-001): change one, run the test.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* R8 type scale, ratio about 1.2: xs 0.8125, sm 0.875 (body), base 1, xl 1.25, 2xl 1.5 rem. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-notice: var(--notice);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-focus: var(--focus);
+  --color-hover: var(--hover);
+  --color-pressed: var(--pressed);
+  --color-accent-hover: var(--accent-hover);
+  --color-danger-hover: var(--danger-hover);
+  --color-backdrop: var(--backdrop);
+}
+
+/*
+ * Interaction states, derived from the tokens above. Mixing a fill toward `ink` moves it away
+ * from its label in both themes, so hover and pressed only ever raise a label's contrast; the
+ * neutral tints stay within a few percent of the surface (test/contrast.test.ts checks the bases).
+ */
+:root {
+  --hover: color-mix(in oklch, var(--surface-raised) 93%, var(--ink));
+  --pressed: color-mix(in oklch, var(--surface-raised) 88%, var(--ink));
+  --accent-hover: color-mix(in oklch, var(--accent) 86%, var(--ink));
+  --danger-hover: color-mix(in oklch, var(--danger) 86%, var(--ink));
+  --backdrop: oklch(0.15 0.01 260 / 0.45);
+}
+
+/* Neutral tokens per theme. `line` is for dividers; `line-strong` for control borders (3:1). */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --surface: oklch(0.99 0.003 260);
+  --surface-raised: oklch(1 0 0);
+  --ink: oklch(0.24 0.012 260);
+  --muted: oklch(0.45 0.012 260);
+  --line: oklch(0.91 0.006 260);
+  --line-strong: oklch(0.6 0.012 260);
+  --danger: oklch(0.47 0.17 27);
+  --danger-ink: oklch(1 0 0);
+  --notice: oklch(0.96 0.045 90);
+  --accent-ink: oklch(1 0 0);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: oklch(0.2 0.008 260);
+  --surface-raised: oklch(0.235 0.008 260);
+  --ink: oklch(0.95 0.005 260);
+  --muted: oklch(0.78 0.01 260);
+  --line: oklch(0.32 0.008 260);
+  --line-strong: oklch(0.55 0.01 260);
+  --danger: oklch(0.73 0.15 25);
+  --danger-ink: oklch(0.17 0.008 260);
+  --notice: oklch(0.31 0.045 85);
+  --accent-ink: oklch(0.17 0.008 260);
+}
+
+/*
+ * Accent tokens per theme and preset (research R5). The focus ring is the accent itself. The
+ * descendant forms let a swatch show its own preset: `<span data-accent="teal">` inside the page.
+ */
+:root,
+[data-accent] {
+  --focus: var(--accent);
+}
+
+:root,
+[data-accent="blue"] {
+  --accent: oklch(0.46 0.15 255);
+  --accent-soft: oklch(0.95 0.02 255);
+}
+[data-accent="indigo"] {
+  --accent: oklch(0.47 0.2 275);
+  --accent-soft: oklch(0.95 0.02 275);
+}
+[data-accent="violet"] {
+  --accent: oklch(0.48 0.2 295);
+  --accent-soft: oklch(0.95 0.02 295);
+}
+[data-accent="rose"] {
+  --accent: oklch(0.48 0.192 5);
+  --accent-soft: oklch(0.95 0.02 5);
+}
+[data-accent="orange"] {
+  --accent: oklch(0.47 0.134 45);
+  --accent-soft: oklch(0.95 0.02 45);
+}
+[data-accent="green"] {
+  --accent: oklch(0.44 0.12 150);
+  --accent-soft: oklch(0.95 0.02 150);
+}
+[data-accent="teal"] {
+  --accent: oklch(0.445 0.076 190);
+  --accent-soft: oklch(0.95 0.02 190);
+}
+[data-accent="graphite"] {
+  --accent: oklch(0.455 0.02 260);
+  --accent-soft: oklch(0.95 0.008 260);
+}
+
+[data-theme="dark"][data-accent="blue"],
+[data-theme="dark"] [data-accent="blue"] {
+  --accent: oklch(0.71 0.152 255);
+  --accent-soft: oklch(0.3 0.05 255);
+}
+[data-theme="dark"][data-accent="indigo"],
+[data-theme="dark"] [data-accent="indigo"] {
+  --accent: oklch(0.72 0.144 275);
+  --accent-soft: oklch(0.3 0.05 275);
+}
+[data-theme="dark"][data-accent="violet"],
+[data-theme="dark"] [data-accent="violet"] {
+  --accent: oklch(0.725 0.16 295);
+  --accent-soft: oklch(0.3 0.05 295);
+}
+[data-theme="dark"][data-accent="rose"],
+[data-theme="dark"] [data-accent="rose"] {
+  --accent: oklch(0.735 0.17 5);
+  --accent-soft: oklch(0.3 0.05 5);
+}
+[data-theme="dark"][data-accent="orange"],
+[data-theme="dark"] [data-accent="orange"] {
+  --accent: oklch(0.73 0.17 45);
+  --accent-soft: oklch(0.3 0.05 45);
+}
+[data-theme="dark"][data-accent="green"],
+[data-theme="dark"] [data-accent="green"] {
+  --accent: oklch(0.695 0.16 150);
+  --accent-soft: oklch(0.3 0.05 150);
+}
+[data-theme="dark"][data-accent="teal"],
+[data-theme="dark"] [data-accent="teal"] {
+  --accent: oklch(0.695 0.12 190);
+  --accent-soft: oklch(0.3 0.05 190);
+}
+[data-theme="dark"][data-accent="graphite"],
+[data-theme="dark"] [data-accent="graphite"] {
+  --accent: oklch(0.71 0.02 260);
+  --accent-soft: oklch(0.3 0.01 260);
 }
 
 @layer base {
   html {
-    color: var(--color-ink);
-    background: var(--color-surface);
+    color: var(--ink);
+    background: var(--surface);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  /* One focus ring everywhere (FR-025): 2 px of the accent, 3:1 against both surfaces. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  a {
+    color: var(--accent);
+    text-underline-offset: 2px;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+/* Motion only conveys state, and none at all when the device asks for less (FR-026, R9). */
+/* biome-ignore-start lint/complexity/noImportantStyles: must beat every component's own motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: see above. */
+
+/* Forced colours (FR-027, R9): the current page and the selected swatch keep a visible outline. */
+@media (forced-colors: active) {
+  [aria-current="page"],
+  [aria-checked="true"],
+  [data-checked],
+  [data-selected] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  :focus-visible {
+    outline-color: Highlight;
+  }
+
+  /* Focus moves the ring outside, so a focused current item still differs from an unfocused one. */
+  :is([aria-current="page"], [aria-checked="true"], [data-checked], [data-selected]):focus-visible {
+    outline-offset: 2px;
   }
 }

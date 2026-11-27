@@ -3,6 +3,8 @@
  * (`instance.ts`) and the Node-safe CLI config (`auth.cli.config.ts`) that generates the
  * migration SQL (research R16). It must not import `cloudflare:workers` or repositories.
  */
+
+import { DEFAULT_ACCENT, DEFAULT_THEME } from "@ppm/shared";
 import type { BetterAuthOptions } from "better-auth";
 import { admin, organization } from "better-auth/plugins";
 import {
@@ -30,6 +32,10 @@ export const userAdditionalFields = {
   position: { type: "string", required: false, input: false },
   mustChangePassword: { type: "boolean", required: false, defaultValue: false, input: false },
   lastWorkspaceId: { type: "string", required: false, input: false },
+  // Feature 002 (data-model.md `user.theme`, `user.accent`). `input: false`, so better-auth's own
+  // update-user can't change them; only the owner's `PATCH /me` can (spec FR-023).
+  theme: { type: "string", required: false, defaultValue: DEFAULT_THEME, input: false },
+  accent: { type: "string", required: false, defaultValue: DEFAULT_ACCENT, input: false },
 } as const;
 
 export function organizationPlugin() {

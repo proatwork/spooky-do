@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "../lib/format";
 import { Button } from "./ui/button";
+import { CONTROL_CLASS, LABEL_CLASS } from "./ui/field";
 
 export function InviteLinkNotice({
   email,
@@ -33,19 +34,19 @@ export function InviteLinkNotice({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm">
+      <p className="text-sm text-ink">
         {t("invitation.noEmailDialog", { email, date: formatDate(expiresAt) })}
       </p>
-      <label htmlFor={inputId} className="text-sm font-medium">
+      <label htmlFor={inputId} className={LABEL_CLASS}>
         {t("invite.linkLabel")}
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <input
           id={inputId}
           readOnly
           value={link}
           onFocus={(e) => e.target.select()}
-          className="min-w-0 flex-1 rounded-md border border-line px-3 py-2 text-sm"
+          className={`${CONTROL_CLASS} min-w-0 flex-1 basis-48`}
         />
         <Button variant="secondary" onClick={copy}>
           {copied ? t("invite.copied") : t("invite.copy")}
