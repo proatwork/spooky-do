@@ -68,7 +68,7 @@ export function PeoplePicker({
               <span className="text-muted">{t("tasks.unassigned")}</span>
             ) : (
               value.map((p) => (
-                <span key={p.userId} className="inline-flex items-center gap-1">
+                <span key={p.userId} className="inline-flex max-w-full min-w-0 items-center gap-1">
                   <UserAvatar name={p.name} image={p.image} size={AVATAR_PX} />
                   <span className="truncate">{p.name}</span>
                 </span>

@@ -43,3 +43,26 @@ Scenarios 3–5, 8–10, 13–17 also have automated tests. Record manual result
 
 | # | Date | Result | Notes |
 |---|---|---|---|
+| 1 | 2026-11-27 | Pass (automated) | `e2e/keyboard.spec.ts` creates a project from the home with the keyboard and lands on its board; `test/projects-home.test.tsx` |
+| 2 | 2026-11-27 | Pass (automated) | `server/test/routes/projects.test.ts` refuses `o`, `1AB`, `TOOLONG1`, `on-b` and the duplicate (`PROJECT_KEY_TAKEN` names the project); the dialog shows the messages (`projects-home.test.tsx`) |
+| 3 | 2026-11-27 | Pass (automated) | `e2e/board.spec.ts`, Chromium, Firefox and WebKit |
+| 4 | 2026-11-27 | Pass (automated) | `e2e/board.spec.ts` and `e2e/keyboard.spec.ts`: pick up, move and drop each announced |
+| 5 | 2026-11-27 | Pass (automated) | `e2e/task-detail.spec.ts` |
+| 6 | 2026-11-27 | Pass (automated) | `e2e/task-detail.spec.ts`: a signed-out browser is sent to sign in and lands on the task |
+| 7 | 2026-11-27 | Pass (automated) | `e2e/task-detail.spec.ts` (offline) and `test/task-detail.test.tsx` (server error) |
+| 8 | 2026-11-27 | Pass (automated) | `e2e/subtasks.spec.ts`; `server/test/routes/tasks-hierarchy.test.ts` |
+| 9 | 2026-11-27 | Pass (automated) | `tasks-hierarchy.test.ts`, including two concurrent re-parents that would form a cycle |
+| 10 | 2026-11-27 | Pass (automated) | `e2e/subtasks.spec.ts`: progress counts all descendants; finishing a parent asks first |
+| 11 | 2026-11-27 | Pass (automated) | `test/project-views.test.tsx`. **Gap (FR-018):** the list has no drag-to-re-parent; re-parenting is through "Move to parent…" on the task page (T040) |
+| 12 | 2026-11-27 | Pass (automated) | `e2e/subtasks.spec.ts`; `tasks-hierarchy.test.ts` |
+| 13 | 2026-11-27 | Pass (automated) | `e2e/archive.spec.ts`; `test/archive.test.tsx`; `server/test/routes/archive.test.ts` |
+| 14 | 2026-11-27 | Pass (automated) | `e2e/archive.spec.ts`; `test/archive.test.tsx` (no option for Members) |
+| 15 | 2026-11-27 | Pass (automated) | `test/board.test.tsx`, `test/task-detail.test.tsx`; the isolation matrix refuses Viewers on every feature 003 write |
+| 16 | 2026-11-27 | Pass (automated) | `e2e/live-board.spec.ts` (two browsers, all three engines); `server/test/live/project-hub.test.ts` (actor's session excluded) |
+| 17 | 2026-11-27 | Pass (automated) | `e2e/perf-board.spec.ts`, Chromium, local `wrangler dev`: first tasks in 151 ms (board) and 131 ms (list); each further page under 1 s |
+| 18 | 2026-11-27 | **Not run** | Needs a person with VoiceOver or NVDA. axe passes on all new screens in both themes; the keyboard flows are automated |
+
+Visual review (T063), Light and Dark at 1280 px and 375 px, board, list, task page, archive and
+home. Fixed: at 375 px the board widened the whole page to 625 px (visually hidden labels in
+off-screen columns escaped the column scroller), and a long assignee name was clipped without an
+ellipsis.

@@ -258,9 +258,9 @@ seconds, never echoed to the actor.
 - [X] T059 [P] Add the new screens (workspace home with projects, board, list, task detail, archive, project settings, archived projects) to `apps/web/e2e/a11y.spec.ts` in both themes (SC-007)
 - [X] T060 [P] Add the new keyboard flows (create a project, quick add, move a card, edit a task, add a subtask) to `apps/web/e2e/keyboard.spec.ts`
 - [X] T061 Run every 001 and 002 test, and fix only what this feature broke
-- [ ] T062 Run the full gates: `pnpm check`, `pnpm typecheck`, `pnpm i18n:check`, `pnpm openapi:check`, `pnpm db:types --verify`, `pnpm test`, `pnpm --filter @ppm/server test:coverage` and `pnpm test:e2e`. Fix any failures
-- [ ] T063 Visual review: screenshot the board, list, task detail and archive in Light and Dark at 1280 px and 375 px, and fix spacing, hierarchy and state issues (impeccable polish against PRODUCT.md)
-- [ ] T064 Run the quickstart scenarios and record the results in `specs/003-projects-tasks/quickstart.md`. Scenario 18 (screen reader) stays unverified until a person runs it
+- [X] T062 Run the full gates: `pnpm check`, `pnpm typecheck`, `pnpm i18n:check`, `pnpm openapi:check`, `pnpm db:types --verify`, `pnpm test`, `pnpm --filter @ppm/server test:coverage` and `pnpm test:e2e`. Fix any failures
+- [X] T063 Visual review: screenshot the board, list, task detail and archive in Light and Dark at 1280 px and 375 px, and fix spacing, hierarchy and state issues (impeccable polish against PRODUCT.md)
+- [X] T064 Run the quickstart scenarios and record the results in `specs/003-projects-tasks/quickstart.md`. Scenario 18 (screen reader) stays unverified until a person runs it
 - [ ] T065 Review: one reviewer subagent per reviewer type over the changed files, fix the real findings, and re-run T062
 
 ---

@@ -240,7 +240,8 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
           screenReaderInstructions: { draggable: t("board.instructions") },
         }}
       >
-        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0">
+        {/* `relative` keeps visually hidden labels in off-screen columns inside the scroller. */}
+        <div className="relative -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0">
           {columns.map((column) => (
             <BoardColumn
               key={column.id}
