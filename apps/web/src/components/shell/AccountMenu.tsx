@@ -49,13 +49,18 @@ export function AccountMenu() {
     >
       <MenuItem onClick={() => navigate({ to: "/profile" })}>{t("common.profile")}</MenuItem>
       <MenuSeparator />
-      <MenuRadioGroup
-        label={t("appearance.themeLabel")}
-        value={appearance.theme}
-        onValueChange={(theme) => setAppearance({ theme }, { queryClient, source: "menu" })}
-        options={themeOptions(themeLabel)}
-      />
-      <MenuSeparator />
+      {/* While a new password is required, the server refuses everything else, PATCH /me included. */}
+      {me.user.mustChangePassword ? null : (
+        <>
+          <MenuRadioGroup
+            label={t("appearance.themeLabel")}
+            value={appearance.theme}
+            onValueChange={(theme) => setAppearance({ theme }, { queryClient, source: "menu" })}
+            options={themeOptions(themeLabel)}
+          />
+          <MenuSeparator />
+        </>
+      )}
       <MenuItem onClick={signOut}>{t("common.signOut")}</MenuItem>
     </Menu>
   );

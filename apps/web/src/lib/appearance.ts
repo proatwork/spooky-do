@@ -107,7 +107,13 @@ export function useAppearance(): AppearanceState {
  * single change. Skipped while a save is in flight, so an older read can't undo a newer choice.
  */
 export function syncFromAccount(appearance: Appearance | undefined) {
-  if (!appearance || savesInFlight > 0) return;
+  if (!appearance) return;
+  if (savesInFlight > 0) {
+    // Not applied now, but it's what the server held before these saves: if they fail, go back
+    // to it rather than to what this browser remembered (possibly someone else's choice).
+    if (lastConfirmedSave === 0) confirmed = appearance;
+    return;
+  }
   confirmed = appearance;
   const { theme, accent } = state.appearance;
   if (theme !== appearance.theme || accent !== appearance.accent) applyAppearance(appearance);
@@ -144,7 +150,10 @@ export async function setAppearance(
     confirmed = user.appearance;
     cacheMe(queryClient, user.appearance);
     // The newest choice, or an older one landing after a newer one failed, is now the truth.
-    if (save === latestSave || revertedAt > save) applyAppearance(user.appearance);
+    if (save === latestSave) applyAppearance(user.appearance);
+    // An older save landing after a newer one failed: apply the server's state, but keep the
+    // newer failure's message, since that choice still wasn't saved.
+    else if (revertedAt > save) applyAppearance(user.appearance, state.failed);
   } catch {
     if (save === latestSave) {
       revertedAt = save;

@@ -31,3 +31,10 @@ export const appearanceSchema = z.object({ theme: themeSchema, accent: accentSch
 export type Appearance = z.infer<typeof appearanceSchema>;
 
 export const DEFAULT_APPEARANCE: Appearance = { theme: DEFAULT_THEME, accent: DEFAULT_ACCENT };
+
+/**
+ * The product name when a deployment doesn't set `APP_NAME` (feature 002 FR-008a). The server
+ * validates the setting; the web app falls back to this only when a page wasn't served by the
+ * Worker, e.g. under plain `vite`.
+ */
+export const DEFAULT_APP_NAME = "PPM";

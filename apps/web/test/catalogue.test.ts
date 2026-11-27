@@ -24,6 +24,12 @@ describe("translation catalogues", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("fall back to the default name when the Worker didn't serve the page", async () => {
+    const { DEFAULT_APP_NAME } = await import("@ppm/shared");
+    expect(DEFAULT_APP_NAME).toBe("PPM");
+    expect(document.title).not.toBe("");
+  });
+
   it("fill {{appName}} from <html data-app-name>", () => {
     expect(i18next.t("app.name")).toBe(document.documentElement.dataset.appName);
   });

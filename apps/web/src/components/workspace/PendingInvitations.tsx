@@ -96,7 +96,7 @@ export function PendingInvitations({
     await refresh();
   }
 
-  if (invitationsRead.isError) {
+  if (invitationsRead.isError && !invitationsRead.data) {
     return (
       <ErrorState
         message={t("common.unexpectedError")}

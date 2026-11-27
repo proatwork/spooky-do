@@ -18,6 +18,13 @@ interface WorkspaceGroup {
   items: MeWorkspace[];
 }
 
+/**
+ * Saves of the last-used workspace run one after another, and only the newest updates the cached
+ * session, so switching quickly can't leave an older workspace remembered.
+ */
+let rememberQueue: Promise<unknown> = Promise.resolve();
+let latestRemembered = 0;
+
 const ITEM_CLASS =
   "flex min-h-8 cursor-default items-center gap-2 rounded-sm px-2.5 text-sm text-ink outline-none select-none data-[highlighted]:bg-hover data-[highlighted]:outline-solid data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-focus";
 
@@ -40,15 +47,18 @@ export function WorkspaceSwitcher({ currentId }: { currentId: string | undefined
   ];
 
   async function remember(workspace: MeWorkspace) {
+    const turn = ++latestRemembered;
     // Best effort: a failed save only means the next sign-in lands elsewhere.
-    const saved = await unwrap(
-      api.api.me["last-workspace"].$post({ json: { workspaceId: workspace.id } }),
-    ).then(
-      () => true,
-      () => false,
+    const save = rememberQueue.then(() =>
+      unwrap(api.api.me["last-workspace"].$post({ json: { workspaceId: workspace.id } })).then(
+        () => true,
+        () => false,
+      ),
     );
+    rememberQueue = save;
+    const saved = await save;
     // "/" reads `lastWorkspaceId` from the cached session, which the guard doesn't refetch.
-    if (saved) {
+    if (saved && turn === latestRemembered) {
       queryClient.setQueryData(sessionQuery.queryKey, (session) =>
         session
           ? { ...session, user: { ...session.user, lastWorkspaceId: workspace.id } }

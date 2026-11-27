@@ -136,6 +136,42 @@ describe("a failed save (FR-018)", () => {
 });
 
 describe("answers arriving out of order", () => {
+  it("keeps the newer failure's message when an older save succeeds after it", async () => {
+    const dark = deferred();
+    const rose = deferred();
+    mockFetch({
+      "PATCH /api/me": (body) => ("theme" in (body as object) ? dark.promise : rose.promise),
+    });
+    const queryClient = newQueryClient();
+    const first = setAppearance({ theme: "dark" }, { queryClient, source: "menu" });
+    const second = setAppearance({ accent: "rose" }, { queryClient, source: "profile" });
+
+    rose.release(json({ code: "INTERNAL_ERROR", message: "x" }, 500));
+    await second;
+    dark.release(json({ user: { appearance: { theme: "dark", accent: "blue" } } }));
+    await first;
+
+    expect(html.dataset.theme).toBe("dark");
+    expect(html.dataset.accent).toBe("blue");
+    expect(getAppearanceState().failed).toBe("profile");
+  });
+
+  it("goes back to the account's value read during a save, not the browser's", async () => {
+    rememberAs({ theme: "dark", accent: "rose" });
+    resetAppearanceForTests();
+    const pending = deferred();
+    mockFetch({ "PATCH /api/me": () => pending.promise });
+    const done = setAppearance(
+      { accent: "teal" },
+      { queryClient: newQueryClient(), source: "profile" },
+    );
+    syncFromAccount({ theme: "light", accent: "green" });
+    pending.release(json({ code: "INTERNAL_ERROR", message: "x" }, 500));
+    await done;
+    expect(html.dataset.theme).toBe("light");
+    expect(html.dataset.accent).toBe("green");
+  });
+
   it("keeps the newer save's state when an older answer lands last", async () => {
     const theme = deferred();
     const accent = deferred();

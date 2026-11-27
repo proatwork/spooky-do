@@ -124,6 +124,39 @@ describe("workspace switcher", () => {
     );
   });
 
+  it("sends saves one after another and remembers the newest pick", async () => {
+    const releases: (() => void)[] = [];
+    const { calls, queryClient } = renderSwitcher({
+      "POST /api/me/last-workspace": () =>
+        new Promise<Response>((r) => releases.push(() => r(json(null, 204)))),
+    });
+    queryClient.setQueryData(["session"], { user: { id: "u1", lastWorkspaceId: "eng" } });
+    await openList();
+    fireEvent.click(screen.getByRole("option", { name: "HR" }));
+    await openList();
+    fireEvent.click(screen.getByRole("option", { name: "Engineering" }));
+
+    // The second save waits for the first, so the server sees them in order.
+    await vi.waitFor(() => expect(releases).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(callsTo(calls, "POST", "/api/me/last-workspace")).toHaveLength(1);
+    releases[0]?.();
+    await vi.waitFor(() => expect(releases).toHaveLength(2));
+    releases[1]?.();
+
+    await vi.waitFor(() =>
+      expect(callsTo(calls, "POST", "/api/me/last-workspace").map((c) => c.body)).toEqual([
+        { workspaceId: "hr" },
+        { workspaceId: "eng" },
+      ]),
+    );
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryData(["session"])).toEqual({
+        user: { id: "u1", lastWorkspaceId: "eng" },
+      }),
+    );
+  });
+
   it("still opens the workspace when remembering it fails", async () => {
     const { router } = renderSwitcher({
       "POST /api/me/last-workspace": () => json({ code: "INTERNAL_ERROR", message: "x" }, 500),

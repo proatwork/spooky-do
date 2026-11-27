@@ -24,9 +24,10 @@ const USER = {
 function renderMenu(
   patch: (body: unknown) => Response = (body) =>
     json({ user: { ...USER, appearance: { ...USER.appearance, ...(body as object) } } }),
+  user: Partial<typeof USER> = {},
 ) {
   const calls = mockFetch({
-    "GET /api/me": () => json({ user: USER, workspaces: [] }),
+    "GET /api/me": () => json({ user: { ...USER, ...user }, workspaces: [] }),
     "POST /api/auth/sign-out": () => json({ success: true }),
     "PATCH /api/me": patch,
   });
@@ -69,6 +70,13 @@ describe("account menu", () => {
     expect(within(menu).getByRole("group", { name: "Theme" })).toBeTruthy();
     expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeTruthy();
     expect(within(menu).queryByRole("menuitem", { name: "Administration" })).toBeNull();
+  });
+
+  it("hides the theme switch while a new password is required (the server refuses saves)", async () => {
+    renderMenu(undefined, { mustChangePassword: true });
+    const menu = await openMenu();
+    expect(within(menu).queryByRole("group", { name: "Theme" })).toBeNull();
+    expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeTruthy();
   });
 
   it("marks the current theme", async () => {

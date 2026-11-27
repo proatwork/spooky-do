@@ -4,12 +4,14 @@
  * secret; without it the setup screen explains how to set one (research R5). `APP_NAME` is a plain
  * variable, not a secret (feature 002 research R6).
  */
+import { DEFAULT_APP_NAME } from "@ppm/shared";
+
+export { DEFAULT_APP_NAME };
 
 /** 32 random bytes, base64-encoded (`openssl rand -base64 32`), is at least 43 characters. */
 export const MIN_SECRET_LENGTH = 43;
 const REQUIRED_SECRETS = ["AUTH_SECRET", "SECRETS_KEY"] as const;
-/** Feature 002 data-model.md: the product name when the deployment doesn't set `APP_NAME`. */
-export const DEFAULT_APP_NAME = "PPM";
+
 /** Feature 002 data-model.md `APP_NAME`: 1–40 characters after trimming. */
 export const MAX_APP_NAME_LENGTH = 40;
 

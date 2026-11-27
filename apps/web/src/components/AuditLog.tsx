@@ -37,7 +37,7 @@ export function AuditLog({ workspaceId }: { workspaceId?: string }) {
   const audit = useInfiniteQuery(auditQuery(workspaceId));
   const entries = audit.data?.pages.flatMap((page) => page.entries);
 
-  if (audit.isError) {
+  if (audit.isError && !audit.data) {
     return (
       <ErrorState
         message={t("common.unexpectedError")}

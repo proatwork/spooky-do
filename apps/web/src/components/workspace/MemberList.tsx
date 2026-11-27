@@ -75,7 +75,7 @@ export function MemberList({
     await refresh();
   }
 
-  if (membersRead.isError) {
+  if (membersRead.isError && !membersRead.data) {
     return (
       <ErrorState
         message={t("common.unexpectedError")}

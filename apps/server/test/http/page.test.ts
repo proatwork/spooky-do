@@ -85,7 +85,9 @@ describe("page responses", () => {
   it("never lets a cached page keep an old name behind a 304", async () => {
     const assets = fakeAssets();
     const res = await callWith(
-      req("/", { headers: { "if-none-match": '"abc"', "if-modified-since": "x" } }),
+      req("/", {
+        headers: { accept: "text/html", "if-none-match": '"abc"', "if-modified-since": "x" },
+      }),
       { ASSETS: assets.fetcher, APP_NAME: "Renamed" },
     );
     expect(assets.conditional).toEqual([]);
@@ -93,6 +95,14 @@ describe("page responses", () => {
     expect(res.headers.get("etag")).toBeNull();
     expect(res.headers.get("last-modified")).toBeNull();
     expect(await res.text()).toContain("<title>Renamed</title>");
+  });
+
+  it("keeps conditional requests for static files, so they can still get a 304", async () => {
+    const assets = fakeAssets();
+    await callWith(req("/robots.txt", { headers: { "if-none-match": '"abc"' } }), {
+      ASSETS: assets.fetcher,
+    });
+    expect(assets.conditional).toEqual(["if-none-match"]);
   });
 
   it("passes other responses through byte for byte", async () => {

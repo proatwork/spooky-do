@@ -9,12 +9,20 @@
 const HTML_CONTENT_TYPE = /^text\/html\b/i;
 /**
  * The asset server's validators describe the file, not the rewritten page: with them, a browser
- * holding a page from before an APP_NAME change would get a 304 and keep the old name. Requests
+ * holding a page from before an APP_NAME change would get a 304 and keep the old name. Page requests
  * reach ASSETS unconditionally and rewritten pages carry no validators. `/assets/*` never comes
  * here, so hashed build files keep their caching.
  */
 const CONDITIONAL_REQUEST_HEADERS = ["if-none-match", "if-modified-since"];
 const VALIDATOR_HEADERS = ["etag", "last-modified"];
+
+/** A browser asking for a page, as opposed to a static file such as the favicon. */
+function isPageRequest(request: Request): boolean {
+  return (
+    request.headers.get("sec-fetch-dest") === "document" ||
+    (request.headers.get("accept") ?? "").includes("text/html")
+  );
+}
 
 /**
  * `setAttribute` escapes only `"` (spike, research R6), so `&`, `<` and `>` are escaped here.
@@ -29,9 +37,12 @@ export async function servePage(
   assets: Fetcher,
   appName: string,
 ): Promise<Response> {
-  const unconditional = new Request(request);
-  for (const name of CONDITIONAL_REQUEST_HEADERS) unconditional.headers.delete(name);
-  const response = await assets.fetch(unconditional);
+  let forwarded = request;
+  if (isPageRequest(request)) {
+    forwarded = new Request(request);
+    for (const name of CONDITIONAL_REQUEST_HEADERS) forwarded.headers.delete(name);
+  }
+  const response = await assets.fetch(forwarded);
   if (!HTML_CONTENT_TYPE.test(response.headers.get("content-type") ?? "")) return response;
   const page = new Response(response.body, response);
   for (const name of VALIDATOR_HEADERS) page.headers.delete(name);

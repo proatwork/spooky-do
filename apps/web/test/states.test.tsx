@@ -123,6 +123,39 @@ describe("lists while loading and after a failure (FR-012)", () => {
   });
 });
 
+describe("a loaded list and a failed refresh", () => {
+  it("keeps the members it already shows", async () => {
+    let fail = false;
+    mockFetch({
+      ...SIGNED_IN,
+      "GET /api/workspaces/eng/members": () =>
+        fail
+          ? json({ code: "INTERNAL_ERROR", message: "Something went wrong on our side." }, 500)
+          : json([
+              {
+                userId: "u1",
+                name: "Ana Pop",
+                email: "ana@example.com",
+                image: null,
+                role: "admin",
+              },
+            ]),
+    });
+    const { queryClient } = renderApp("/workspace/eng/members");
+    expect(await screen.findByText("ana@example.com")).toBeTruthy();
+
+    fail = true;
+    const key = ["workspaces", "eng", "members"];
+    await queryClient.refetchQueries({ queryKey: key });
+    await vi.waitFor(() => expect(queryClient.getQueryState(key)?.status).toBe("error"));
+    // Let React render the failed state before looking.
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(screen.getByText("ana@example.com")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+});
+
 describe("working state (FR-011)", () => {
   it("a profile save can't be sent twice while the server is answering", async () => {
     let release: (res: Response) => void = () => {};
