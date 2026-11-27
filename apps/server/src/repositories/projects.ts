@@ -370,3 +370,14 @@ export async function setProjectArchived(
   ]);
   return { project: toProject(results[2]?.rows[0] as unknown as ProjectDbRow), taskCount };
 }
+
+/** Whether `projectId` is a project of the scope's workspace (the live hub's check). */
+export async function projectIdInWorkspace(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  projectId: string,
+): Promise<boolean> {
+  return (
+    (await projectQuery(d1, scope).where("id", "=", projectId).executeTakeFirst()) !== undefined
+  );
+}

@@ -10,6 +10,7 @@ import {
 } from "../http/project-schemas";
 import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
+import { publishToProject } from "../live/publish";
 import { workspaceAccess } from "../permissions/workspace-access";
 import {
   createProject,
@@ -150,6 +151,11 @@ export const projectRoutes = new OpenAPIHono<AppEnv>()
       { ...body, ...(body.description === "" ? { description: null } : {}) },
       requestVia(c),
     );
+    publishToProject(c, {
+      type: "PROJECT_UPDATED",
+      projectId: project.id,
+      projectKey: project.key,
+    });
     return c.json({ project: publicProject(project) }, 200);
   })
   .openapi(archiveRoute("archive"), async (c) => {
@@ -160,6 +166,12 @@ export const projectRoutes = new OpenAPIHono<AppEnv>()
       true,
       requestVia(c),
     );
+    publishToProject(c, {
+      type: "PROJECT_ARCHIVED",
+      projectId: project.id,
+      projectKey: project.key,
+      byName: c.var.principal.name,
+    });
     return c.json({ project: publicProject(project), taskCount }, 200);
   })
   .openapi(archiveRoute("restore"), async (c) => {
@@ -170,5 +182,10 @@ export const projectRoutes = new OpenAPIHono<AppEnv>()
       false,
       requestVia(c),
     );
+    publishToProject(c, {
+      type: "PROJECT_RESTORED",
+      projectId: project.id,
+      projectKey: project.key,
+    });
     return c.json({ project: publicProject(project), taskCount }, 200);
   });

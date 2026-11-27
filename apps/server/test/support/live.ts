@@ -13,9 +13,9 @@ export interface TestSocket {
 
 const DEFAULT_WAIT_MS = 2000;
 
-export async function openLive(cookie: string): Promise<TestSocket> {
+export async function openLive(cookie: string, path = "/ws/user"): Promise<TestSocket> {
   const res = await exports.default.fetch(
-    new Request(`${ORIGIN}/ws/user`, { headers: { upgrade: "websocket", cookie, origin: ORIGIN } }),
+    new Request(`${ORIGIN}${path}`, { headers: { upgrade: "websocket", cookie, origin: ORIGIN } }),
   );
   const ws = res.webSocket;
   if (res.status !== 101 || !ws) throw new Error(`upgrade failed: ${res.status}`);

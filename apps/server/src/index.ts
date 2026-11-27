@@ -109,4 +109,5 @@ export default {
   fetch: app.fetch,
 } satisfies ExportedHandler<AppEnv["Bindings"]>;
 
+export { ProjectHub } from "./live/ProjectHub";
 export { UserChannel } from "./live/UserChannel";

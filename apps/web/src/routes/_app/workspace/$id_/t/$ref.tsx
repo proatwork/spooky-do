@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { TaskDetail } from "../../../../../components/tasks/TaskDetail";
 import { ErrorState, Skeleton } from "../../../../../components/ui/states";
 import { ApiError } from "../../../../../lib/api";
+import { useProjectLive } from "../../../../../lib/project-live";
 import { projectQuery } from "../../../../../lib/projects";
 import { taskQuery } from "../../../../../lib/tasks";
 import { useProjectAccess } from "../p/$key/route";
@@ -24,6 +25,7 @@ function TaskPage() {
   const task = useQuery({ ...taskQuery(id, ref), enabled: key !== "" });
   const project = useQuery({ ...projectQuery(id, key), enabled: key !== "" });
   const { canEdit, isViewer } = useProjectAccess(id);
+  useProjectLive(id, project.data?.project.id);
 
   const notFound =
     key === "" ||

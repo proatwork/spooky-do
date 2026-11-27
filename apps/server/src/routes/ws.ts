@@ -8,14 +8,38 @@ import type { AppEnv } from "../http/context";
 import { AppError } from "../http/errors";
 import { resolvePrincipal } from "../http/session";
 import { SESSION_ID_HEADER } from "../live/UserChannel";
+import { resolveScope } from "../permissions/workspace-access";
+import { projectIdInWorkspace } from "../repositories/projects";
 
-export const wsRoutes = new Hono<AppEnv>().get("/ws/user", async (c) => {
-  if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
-    return c.text("Expected a WebSocket upgrade", 426);
-  }
-  if (c.req.header("origin") !== new URL(c.req.url).origin) throw new AppError("FORBIDDEN");
-  const principal = await resolvePrincipal(c);
-  if (!principal) throw new AppError("UNAUTHENTICATED");
-  const headers = new Headers({ upgrade: "websocket", [SESSION_ID_HEADER]: principal.sessionId });
-  return c.env.USER_CHANNEL.getByName(principal.userId).fetch(new Request(c.req.url, { headers }));
-});
+export const wsRoutes = new Hono<AppEnv>()
+  /**
+   * `GET /ws/project/{workspaceId}/{projectId}` (feature 003 contracts/live-channel.md): the
+   * project's live hub, for anyone who can see the workspace. Three queries: the session, the
+   * workspace access check and the project's existence in that workspace.
+   */
+  .get("/ws/project/:workspaceId/:projectId", async (c) => {
+    if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
+      return c.text("Expected a WebSocket upgrade", 426);
+    }
+    if (c.req.header("origin") !== new URL(c.req.url).origin) throw new AppError("FORBIDDEN");
+    const principal = await resolvePrincipal(c);
+    if (!principal) throw new AppError("UNAUTHENTICATED");
+    c.set("principal", principal);
+    const scope = await resolveScope(c, c.req.param("workspaceId"), "viewer");
+    const projectId = c.req.param("projectId");
+    if (!(await projectIdInWorkspace(c.env.DB, scope, projectId))) throw new AppError("NOT_FOUND");
+    const headers = new Headers({ upgrade: "websocket", [SESSION_ID_HEADER]: principal.sessionId });
+    return c.env.PROJECT_HUB.getByName(projectId).fetch(new Request(c.req.url, { headers }));
+  })
+  .get("/ws/user", async (c) => {
+    if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
+      return c.text("Expected a WebSocket upgrade", 426);
+    }
+    if (c.req.header("origin") !== new URL(c.req.url).origin) throw new AppError("FORBIDDEN");
+    const principal = await resolvePrincipal(c);
+    if (!principal) throw new AppError("UNAUTHENTICATED");
+    const headers = new Headers({ upgrade: "websocket", [SESSION_ID_HEADER]: principal.sessionId });
+    return c.env.USER_CHANNEL.getByName(principal.userId).fetch(
+      new Request(c.req.url, { headers }),
+    );
+  });

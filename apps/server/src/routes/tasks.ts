@@ -19,6 +19,7 @@ import {
 } from "../http/project-schemas";
 import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
+import { publishToProject } from "../live/publish";
 import { workspaceAccess } from "../permissions/workspace-access";
 import { archiveTask, reparentTask, restoreTask } from "../repositories/hierarchy";
 import {
@@ -227,6 +228,12 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
       },
       requestVia(c),
     );
+    publishToProject(c, {
+      type: "TASK_CREATED",
+      projectId: task.projectId,
+      projectKey: key.toUpperCase(),
+      ref: task.ref,
+    });
     return c.json({ task }, 201);
   })
   .openapi(moveRoute, async (c) => {
@@ -243,6 +250,12 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
       },
       requestVia(c),
     );
+    publishToProject(c, {
+      type: "TASK_MOVED",
+      projectId: task.projectId,
+      projectKey: task.ref.split("-")[0] as string,
+      ref: task.ref,
+    });
     return c.json({ task }, 200);
   })
   .openapi(columnPageRoute, async (c) => {
@@ -272,6 +285,12 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
       c.req.valid("json"),
       requestVia(c),
     );
+    publishToProject(c, {
+      type: "TASK_UPDATED",
+      projectId: task.projectId,
+      projectKey: task.ref.split("-")[0] as string,
+      ref: task.ref,
+    });
     return c.json({ task }, 200);
   })
   .openapi(assigneesRoute, async (c) => {
@@ -282,6 +301,12 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
       c.req.valid("json").userIds,
       requestVia(c),
     );
+    publishToProject(c, {
+      type: "TASK_UPDATED",
+      projectId: task.projectId,
+      projectKey: task.ref.split("-")[0] as string,
+      ref: task.ref,
+    });
     return c.json({ task }, 200);
   })
   .openapi(listRoute, async (c) => {
@@ -310,25 +335,40 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
       parent === null ? null : (numberInProject(parent, ref.key) ?? null),
       requestVia(c),
     );
+    publishToProject(c, {
+      type: "TASK_REPARENTED",
+      projectId: task.projectId,
+      projectKey: task.ref.split("-")[0] as string,
+      ref: task.ref,
+    });
     return c.json({ task }, 200);
   })
   .openapi(taskArchiveRoute("archive"), async (c) => {
-    const archivedCount = await archiveTask(
-      c.env.DB,
-      c.var.scope,
-      requireRef(c.req.valid("param").ref),
-      requestVia(c),
-    );
-    return c.json({ archivedCount }, 200);
+    const ref = requireRef(c.req.valid("param").ref);
+    const { count, projectId } = await archiveTask(c.env.DB, c.var.scope, ref, requestVia(c));
+    if (count > 0) {
+      publishToProject(c, {
+        type: "TASK_ARCHIVED",
+        projectId,
+        projectKey: ref.key,
+        ref: `${ref.key}-${ref.number}`,
+        byName: c.var.principal.name,
+      });
+    }
+    return c.json({ archivedCount: count }, 200);
   })
   .openapi(taskArchiveRoute("restore"), async (c) => {
-    const restoredCount = await restoreTask(
-      c.env.DB,
-      c.var.scope,
-      requireRef(c.req.valid("param").ref),
-      requestVia(c),
-    );
-    return c.json({ restoredCount }, 200);
+    const ref = requireRef(c.req.valid("param").ref);
+    const { count, projectId } = await restoreTask(c.env.DB, c.var.scope, ref, requestVia(c));
+    if (count > 0) {
+      publishToProject(c, {
+        type: "TASK_RESTORED",
+        projectId,
+        projectKey: ref.key,
+        ref: `${ref.key}-${ref.number}`,
+      });
+    }
+    return c.json({ restoredCount: count }, 200);
   })
   .openapi(archiveListRoute, async (c) => {
     const page = await archivePage(

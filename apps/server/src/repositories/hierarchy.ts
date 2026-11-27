@@ -264,10 +264,10 @@ export async function archiveTask(
   scope: WorkspaceScope,
   ref: { key: string; number: number },
   via: ChangeVia,
-): Promise<number> {
+): Promise<{ count: number; projectId: string }> {
   const db = getDb(d1);
   const ctx = await archiveContext(db, scope, ref);
-  if (ctx.archived_at !== null) return 0;
+  if (ctx.archived_at !== null) return { count: 0, projectId: ctx.project_id };
   const now = Date.now();
   const live = sql`exists (select 1 from task t join project p on p.id = t.project_id
     where t.id = ${ctx.id} and t.archived_at is null and p.archived_at is null)`;
@@ -301,7 +301,7 @@ export async function archiveTask(
       }),
     ].filter((q): q is Compilable => q !== null),
   );
-  return results[ctx.parent_id ? 1 : 0]?.changes ?? 0;
+  return { count: results[ctx.parent_id ? 1 : 0]?.changes ?? 0, projectId: ctx.project_id };
 }
 
 /**
@@ -313,10 +313,10 @@ export async function restoreTask(
   scope: WorkspaceScope,
   ref: { key: string; number: number },
   via: ChangeVia,
-): Promise<number> {
+): Promise<{ count: number; projectId: string }> {
   const db = getDb(d1);
   const ctx = await archiveContext(db, scope, ref);
-  if (ctx.archived_at === null) return 0;
+  if (ctx.archived_at === null) return { count: 0, projectId: ctx.project_id };
   if (ctx.archive_root_id !== ctx.id) {
     const parentRef = formatTaskRef(ctx.project_key, ctx.root_number as number);
     throw new AppError("PARENT_ARCHIVED", { parentRef }, { parent: parentRef });
@@ -367,5 +367,5 @@ export async function restoreTask(
       ctx.parent_number === null ? ref.key : formatTaskRef(ctx.project_key, ctx.parent_number);
     throw new AppError("PARENT_ARCHIVED", { parentRef }, { parent: parentRef });
   }
-  return count;
+  return { count, projectId: ctx.project_id };
 }

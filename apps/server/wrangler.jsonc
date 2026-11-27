@@ -44,9 +44,16 @@
     }
   ],
   "durable_objects": {
-    "bindings": [{ "name": "USER_CHANNEL", "class_name": "UserChannel" }]
+    "bindings": [
+      { "name": "USER_CHANNEL", "class_name": "UserChannel" },
+      // Feature 003: one live hub per project (research R9).
+      { "name": "PROJECT_HUB", "class_name": "ProjectHub" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserChannel"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["UserChannel"] },
+    { "tag": "v2", "new_sqlite_classes": ["ProjectHub"] }
+  ],
   // SETUP_CODE is deliberately optional: without it the setup screen explains how to set one
   // (research R5).
   "secrets": { "required": ["AUTH_SECRET", "SECRETS_KEY"] }

@@ -237,14 +237,14 @@ project as a workspace admin.
 **Independent test:** two browsers on one project; changes in one show in the other within 5
 seconds, never echoed to the actor.
 
-- [ ] T051 [P] [US6] Server tests in `apps/server/test/live/project-hub.test.ts`:
+- [X] T051 [P] [US6] Server tests in `apps/server/test/live/project-hub.test.ts`:
   - the upgrade checks (401, 403, 404 for another workspace's project);
   - every write publishes its message, never to the acting session;
   - connect budget 3.
-- [ ] T052 [P] [US6] Web tests in `apps/web/test/project-live.test.ts`: each message type patches the cache as contracts/live-channel.md says; refetch after reconnect; the "{person} archived this task." notice and read-only detail
-- [ ] T053 [P] [US6] End-to-end in `apps/web/e2e/live-board.spec.ts`: quickstart scenario 16 in two contexts, within 5 seconds
-- [ ] T054 [US6] `ProjectHub` Durable Object in `apps/server/src/live/ProjectHub.ts` (hibernation, `session:` tags, `publish` with `excludeSessionId`), its binding and migration tag in `apps/server/wrangler.jsonc`, the upgrade route in `apps/server/src/routes/ws.ts`, and post-commit publishing in `apps/server/src/live/publish.ts` called from every project and task write
-- [ ] T055 [US6] Message types in `packages/shared/src/live.ts`, and the client socket plus cache patcher in `apps/web/src/lib/project-live.ts`, opened by the project route and closed on leaving it or on `ACCESS_REVOKED`
+- [X] T052 [P] [US6] Web tests in `apps/web/test/project-live.test.ts`: each message type patches the cache as contracts/live-channel.md says; refetch after reconnect; the "{person} archived this task." notice and read-only detail
+- [X] T053 [P] [US6] End-to-end in `apps/web/e2e/live-board.spec.ts`: quickstart scenario 16 in two contexts, within 5 seconds
+- [X] T054 [US6] `ProjectHub` Durable Object in `apps/server/src/live/ProjectHub.ts` (hibernation, `session:` tags, `publish` with `excludeSessionId`), its binding and migration tag in `apps/server/wrangler.jsonc`, the upgrade route in `apps/server/src/routes/ws.ts`, and post-commit publishing in `apps/server/src/live/publish.ts` called from every project and task write
+- [X] T055 [US6] Message types in `packages/shared/src/live.ts`, and the client socket plus cache patcher in `apps/web/src/lib/project-live.ts`, opened by the project route and closed on leaving it or on `ACCESS_REVOKED`
 
 **Checkpoint:** T051–T053 pass.
 

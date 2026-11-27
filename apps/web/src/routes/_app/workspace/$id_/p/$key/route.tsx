@@ -6,6 +6,7 @@ import { PageHeader } from "../../../../../../components/ui/page-header";
 import { ErrorState, Skeleton } from "../../../../../../components/ui/states";
 import { ApiError } from "../../../../../../lib/api";
 import { useWorkspace } from "../../../../../../lib/me";
+import { useProjectLive } from "../../../../../../lib/project-live";
 import { projectQuery } from "../../../../../../lib/projects";
 
 /**
@@ -29,6 +30,7 @@ function ProjectLayout() {
   const { id, key } = Route.useParams();
   const project = useQuery(projectQuery(id, key));
   const { isViewer } = useProjectAccess(id);
+  useProjectLive(id, project.data?.project.id);
 
   if (project.error instanceof ApiError && project.error.status === 404) {
     return <ErrorState message={t("common.notFound")} />;

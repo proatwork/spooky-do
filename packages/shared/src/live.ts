@@ -30,3 +30,25 @@ export const LIVE_PONG = "pong";
 export const LIVE_PING_INTERVAL_MS = 30_000;
 /** Close code the server uses when it ends a session's socket on purpose. */
 export const LIVE_CLOSE_SESSION_ENDED = 4001;
+
+/**
+ * Project hub messages (feature 003 contracts/live-channel.md "Project hub"). They name what
+ * changed; the client refetches it. Never sent to the session that made the change.
+ */
+export type ProjectLiveMessage = {
+  at: number;
+  projectId: string;
+  projectKey: string;
+} & (
+  | { type: "TASK_CREATED"; ref: string }
+  | { type: "TASK_UPDATED"; ref: string }
+  | { type: "TASK_MOVED"; ref: string }
+  | { type: "TASK_REPARENTED"; ref: string }
+  | { type: "TASK_ARCHIVED"; ref: string; byName: string }
+  | { type: "TASK_RESTORED"; ref: string }
+  | { type: "PROJECT_UPDATED" }
+  | { type: "PROJECT_ARCHIVED"; byName: string }
+  | { type: "PROJECT_RESTORED" }
+);
+
+export const PROJECT_LIVE_PATH = "/ws/project";

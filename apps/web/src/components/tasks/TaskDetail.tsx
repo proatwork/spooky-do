@@ -9,6 +9,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
+import { useArchivedBy } from "../../lib/project-live";
 import { type Column, type Project, projectKeys } from "../../lib/projects";
 import {
   cacheTask,
@@ -59,6 +60,7 @@ export function TaskDetail({
     navigate({ to: "/workspace/$id/p/$key", params: { id: workspaceId, key: project.key } }),
   );
   const { task } = data;
+  const archivedByName = useArchivedBy(task.ref);
   const editable = canEdit && !data.projectArchived && task.archivedAt === null;
 
   const reason = (e: unknown) => (e instanceof ApiError ? e.message : t("tasks.saveFailed"));
@@ -134,6 +136,14 @@ export function TaskDetail({
         </ol>
       </nav>
 
+      {archivedByName && task.archivedAt !== null ? (
+        <p
+          role="status"
+          className="rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink"
+        >
+          {t("tasks.archivedBy", { person: archivedByName })}
+        </p>
+      ) : null}
       <header className="flex flex-col gap-1">
         <span className="font-mono text-sm text-muted">{task.ref}</span>
         <InlineText
