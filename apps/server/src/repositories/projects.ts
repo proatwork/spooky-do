@@ -3,6 +3,7 @@
  * WorkspaceScope and filters by its workspace (constitution VI).
  */
 import type { ChangeVia, StatusCategory } from "@ppm/shared";
+import { sql } from "kysely";
 import { AppError } from "../http/errors";
 import { newId } from "../lib/ids";
 import { changeEventInsert } from "./change-events";
@@ -243,4 +244,66 @@ export async function createProject(
     );
   }
   return { project: toProject(row), columns };
+}
+
+export interface ProjectPatch {
+  name?: string | undefined;
+  description?: string | null | undefined;
+  showSubtasksOnBoard?: boolean | undefined;
+}
+
+/** Edits a project's name, description or board setting (spec FR-004). Never its key. */
+export async function patchProject(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  key: string,
+  patch: ProjectPatch,
+  via: ChangeVia,
+): Promise<Project> {
+  const current = await getProjectByKey(d1, scope, key);
+  assertProjectWritable(current);
+  const set: { name?: string; description?: string | null; show_subtasks_on_board?: 0 | 1 } = {};
+  const changes: Record<string, unknown> = {};
+  if (patch.name !== undefined && patch.name !== current.name) {
+    set.name = patch.name;
+    changes.name = patch.name;
+  }
+  if (patch.description !== undefined && patch.description !== current.description) {
+    set.description = patch.description;
+    changes.description = patch.description;
+  }
+  if (
+    patch.showSubtasksOnBoard !== undefined &&
+    patch.showSubtasksOnBoard !== current.showSubtasksOnBoard
+  ) {
+    set.show_subtasks_on_board = patch.showSubtasksOnBoard ? 1 : 0;
+    changes.showSubtasksOnBoard = patch.showSubtasksOnBoard;
+  }
+  if (Object.keys(set).length === 0) return current;
+  const db = getDb(d1);
+  const now = Date.now();
+  const results = await db.batch([
+    db.k
+      .updateTable("project")
+      .set({ ...set, updated_at: now })
+      .where("id", "=", current.id)
+      .where("archived_at", "is", null),
+    changeEventInsert(
+      db,
+      {
+        workspaceId: scope.workspaceId,
+        projectId: current.id,
+        subject: { type: "project", id: current.id },
+        action: "project.updated",
+        actorId: scope.actor.userId,
+        via,
+        changes,
+        at: now,
+      },
+      sql`exists (select 1 from project where id = ${current.id} and updated_at = ${now})`,
+    ),
+    projectQuery(d1, scope).where("id", "=", current.id),
+  ]);
+  if (results[0]?.changes === 0) throw new AppError("PROJECT_ARCHIVED");
+  return toProject(results[2]?.rows[0] as unknown as ProjectDbRow);
 }

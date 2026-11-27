@@ -16,6 +16,7 @@ import {
   getProjectWithColumns,
   listProjects,
   type Project,
+  patchProject,
 } from "../repositories/projects";
 import { requestVia } from "./via";
 
@@ -73,6 +74,31 @@ const getRoute = createRoute({
   },
 });
 
+const patchRoute = createRoute({
+  method: "patch",
+  path: "/api/workspaces/{id}/projects/{key}",
+  middleware: [requireSession, workspaceAccess("member", { write: true })] as const,
+  request: {
+    params: projectParams,
+    body: {
+      content: {
+        "application/json": {
+          schema: z.object({
+            name: projectNameSchema.optional(),
+            description: projectDescriptionSchema.nullable().optional(),
+            showSubtasksOnBoard: z.boolean().optional(),
+          }),
+        },
+      },
+      required: true,
+    },
+  },
+  responses: {
+    200: jsonContent(z.object({ project: ProjectSchema })),
+    ...errorResponses(401, 403, 404, 409, 422),
+  },
+});
+
 export const projectRoutes = new OpenAPIHono<AppEnv>()
   .openapi(listRoute, async (c) => {
     const archived = c.req.valid("query").archived === "true";
@@ -99,4 +125,15 @@ export const projectRoutes = new OpenAPIHono<AppEnv>()
       c.req.valid("param").key,
     );
     return c.json({ project: publicProject(project), columns }, 200);
+  })
+  .openapi(patchRoute, async (c) => {
+    const body = c.req.valid("json");
+    const project = await patchProject(
+      c.env.DB,
+      c.var.scope,
+      c.req.valid("param").key,
+      { ...body, ...(body.description === "" ? { description: null } : {}) },
+      requestVia(c),
+    );
+    return c.json({ project: publicProject(project) }, 200);
   });

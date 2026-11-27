@@ -19,10 +19,13 @@ import {
 import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
 import { workspaceAccess } from "../permissions/workspace-access";
+import { reparentTask } from "../repositories/hierarchy";
 import {
+  childrenPage,
   columnPage,
   createTask,
   getTask,
+  LIST_SORTS,
   moveTask,
   patchTask,
   setAssignees,
@@ -146,6 +149,41 @@ const assigneesRoute = createRoute({
   },
 });
 
+const listRoute = createRoute({
+  method: "get",
+  path: "/api/workspaces/{id}/projects/{key}/tasks",
+  middleware: [requireSession, workspaceAccess("viewer")] as const,
+  request: {
+    params: projectParams,
+    query: z.object({
+      parent: z.union([z.literal("root"), taskRefSchema]).optional(),
+      sort: z.enum(LIST_SORTS).optional(),
+      order: z.enum(["asc", "desc"]).optional(),
+      cursor: z.string().optional(),
+    }),
+  },
+  responses: { 200: jsonContent(TaskPageSchema), ...errorResponses(401, 404, 422) },
+});
+
+const reparentRoute = createRoute({
+  method: "post",
+  path: "/api/workspaces/{id}/tasks/{ref}/reparent",
+  middleware: [requireSession, workspaceAccess("member", { write: true })] as const,
+  request: {
+    params: taskParams,
+    body: {
+      content: {
+        "application/json": { schema: z.object({ parent: taskRefSchema.nullable() }) },
+      },
+      required: true,
+    },
+  },
+  responses: {
+    200: jsonContent(z.object({ task: TaskSchema })),
+    ...errorResponses(401, 403, 404, 409, 422),
+  },
+});
+
 export const taskRoutes = new OpenAPIHono<AppEnv>()
   .openapi(createTaskRoute, async (c) => {
     const { key } = c.req.valid("param");
@@ -216,6 +254,34 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
       c.var.scope,
       requireRef(c.req.valid("param").ref),
       c.req.valid("json").userIds,
+      requestVia(c),
+    );
+    return c.json({ task }, 200);
+  })
+  .openapi(listRoute, async (c) => {
+    const { key } = c.req.valid("param");
+    const q = c.req.valid("query");
+    const parent =
+      q.parent === undefined || q.parent === "root" ? null : numberInProject(q.parent, key);
+    const page = await childrenPage(
+      c.env.DB,
+      c.var.scope,
+      key,
+      parent ?? null,
+      q.sort ?? "number",
+      q.order ?? "asc",
+      q.cursor,
+    );
+    return c.json(page, 200);
+  })
+  .openapi(reparentRoute, async (c) => {
+    const ref = requireRef(c.req.valid("param").ref);
+    const { parent } = c.req.valid("json");
+    const task = await reparentTask(
+      c.env.DB,
+      c.var.scope,
+      ref,
+      parent === null ? null : (numberInProject(parent, ref.key) ?? null),
       requestVia(c),
     );
     return c.json({ task }, 200);

@@ -14,7 +14,7 @@ import {
   rankBetween,
   type StatusCategory,
 } from "@ppm/shared";
-import { type Compilable, sql } from "kysely";
+import { type Compilable, type RawBuilder, sql } from "kysely";
 import { AppError } from "../http/errors";
 import { newId } from "../lib/ids";
 import { changeEventInsert, raw } from "./change-events";
@@ -908,4 +908,71 @@ export async function setAssignees(
     ...readBack(db, scope, ctx.id),
   ]);
   return fromReadBack(results);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The list view: one parent's children, sorted among themselves (spec FR-020, FR-022)
+
+export const LIST_SORTS = ["number", "title", "status", "priority", "dueDate"] as const;
+export type ListSort = (typeof LIST_SORTS)[number];
+
+/** Each sort as an SQL expression with no nulls, so keyset paging stays exact. */
+const SORT_EXPRESSION: Record<ListSort, RawBuilder<unknown>> = {
+  number: sql`t.number`,
+  title: sql`lower(t.title)`,
+  status: sql`(select c.position from workflow_column c where c.id = t.column_id)`,
+  priority: sql`case t.priority when 'urgent' then 4 when 'high' then 3 when 'medium' then 2
+    when 'low' then 1 else 0 end`,
+  dueDate: sql`coalesce(t.due_date, '9999-12-31')`,
+};
+
+/**
+ * A page of `parentNumber`'s children (or the top-level tasks when null), sorted by `sort` and
+ * then by number (spec FR-022: siblings sorted within their parent). One batch.
+ */
+export async function childrenPage(
+  d1: D1Database,
+  scope: WorkspaceScope,
+  projectKey: string,
+  parentNumber: number | null,
+  sort: ListSort,
+  order: "asc" | "desc",
+  cursor: string | undefined,
+): Promise<Page<Task>> {
+  const key = projectKey.toUpperCase();
+  const after = decodeCursor(cursor);
+  const expr = SORT_EXPRESSION[sort];
+  const cmp = order === "asc" ? sql`>` : sql`<`;
+  const dir = order === "asc" ? sql`asc` : sql`desc`;
+  const parent =
+    parentNumber === null
+      ? sql`t.parent_id is null`
+      : sql`t.parent_id = (select x.id from task x where x.project_id = p.id
+          and x.number = ${parentNumber})`;
+  const keyset =
+    after === null
+      ? sql`1`
+      : sql`(${expr} ${cmp} ${after[0] ?? null} or (${expr} = ${after[0] ?? null}
+          and t.number ${cmp} ${after[1] ?? 0}))`;
+  const filter = sql`from task t join project p on p.id = t.project_id
+    where p.workspace_id = ${scope.workspaceId} and p.key = ${key} and t.archived_at is null
+      and ${parent} and ${keyset}`;
+  const orderBy = sql`order by ${expr} ${dir}, t.number ${dir} limit ${PAGE_SIZE + 1}`;
+  const db = getDb(d1);
+  const check = raw(
+    db,
+    sql`select p.id from project p where p.workspace_id = ${scope.workspaceId} and p.key = ${key}`,
+  );
+  const loaded = await loadPage(
+    d1,
+    scope,
+    sql`select ${TASK_SELECT}, ${expr} as sort_value ${filter} ${orderBy}`,
+    sql`select t.id ${filter} ${orderBy}`,
+    [check],
+  );
+  if ((loaded.extra[0] ?? []).length === 0) throw new AppError("NOT_FOUND");
+  return toPage(loaded, (row) => [
+    (row as TaskRow & { sort_value: string | number }).sort_value,
+    row.number,
+  ]);
 }

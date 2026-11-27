@@ -79,6 +79,9 @@ const CLASSIFICATION: Record<string, Kind> = {
   "GET /api/workspaces/{id}/tasks/{ref}": "workspace",
   "PATCH /api/workspaces/{id}/tasks/{ref}": "workspace",
   "PUT /api/workspaces/{id}/tasks/{ref}/assignees": "workspace",
+  "GET /api/workspaces/{id}/projects/{key}/tasks": "workspace",
+  "POST /api/workspaces/{id}/tasks/{ref}/reparent": "workspace",
+  "PATCH /api/workspaces/{id}/projects/{key}": "workspace",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */
@@ -93,6 +96,8 @@ const BODIES: Record<string, unknown> = {
   "POST /api/workspaces/{id}/tasks/{ref}/move": { columnId: "wfc_done" },
   "PATCH /api/workspaces/{id}/tasks/{ref}": { title: "Hijacked" },
   "PUT /api/workspaces/{id}/tasks/{ref}/assignees": { userIds: [] },
+  "POST /api/workspaces/{id}/tasks/{ref}/reparent": { parent: null },
+  "PATCH /api/workspaces/{id}/projects/{key}": { name: "Hijacked" },
 };
 
 /** Fills `{param}` placeholders; anything not given becomes a harmless dummy value. */

@@ -152,7 +152,7 @@ progress update; try a cycle and a sixth level.
 
 ### Tests for User Story 3
 
-- [ ] T033 [P] [US3] Server tests in `apps/server/test/routes/tasks-hierarchy.test.ts`:
+- [X] T033 [P] [US3] Server tests in `apps/server/test/routes/tasks-hierarchy.test.ts`:
   - create a subtask, with depth up to 5 and `HIERARCHY_TOO_DEEP` naming the task at the limit;
   - reparent with `HIERARCHY_CYCLE` and depth checks for whole subtrees;
   - two conflicting reparent batches run at once leave a valid tree (research R5);
@@ -174,12 +174,12 @@ progress update; try a cycle and a sixth level.
 
 ### Implementation for User Story 3
 
-- [ ] T036 [US3] `apps/server/src/repositories/hierarchy.ts`:
+- [X] T036 [US3] `apps/server/src/repositories/hierarchy.ts`:
   - recursive ancestor and subtree queries;
   - guarded writes for creating under a parent (data-model.md `task.parent_id`, `task.depth`) and for reparenting (cycle and depth guards inside the `UPDATE`, mapping `changes = 0` to the right error; research R5);
   - subtree depth updates;
   - ancestor counter updates (data-model.md `task.descendant_count`, `task.descendant_done_count`; research R6), used by every write that changes hierarchy or done-ness, including T019's move.
-- [ ] T037 [US3] Subtask creation (`parent` on create), the `reparent` endpoint and `showSubtasksOnBoard` filtering of column pages (data-model.md `project.show_subtasks_on_board`) in `apps/server/src/routes/tasks.ts` and `apps/server/src/repositories/tasks.ts`; project patch for the setting in `apps/server/src/routes/projects.ts` (budget 4)
+- [X] T037 [US3] Subtask creation (`parent` on create), the `reparent` endpoint and `showSubtasksOnBoard` filtering of column pages (data-model.md `project.show_subtasks_on_board`) in `apps/server/src/routes/tasks.ts` and `apps/server/src/repositories/tasks.ts`; project patch for the setting in `apps/server/src/routes/projects.ts` (budget 4)
 - [ ] T038 [P] [US3] `Breadcrumb` and `Progress` in `apps/web/src/components/ui/breadcrumb.tsx` and `progress.tsx`; the short path with full text on hover and focus in `TaskCard.tsx`
 - [ ] T039 [US3] Subtasks in `TaskDetail.tsx` (list of children with progress, add at any level, "Move to parent…" dialog in `apps/web/src/components/tasks/MoveToParentDialog.tsx`) and the done-with-open-subtasks confirmation in `apps/web/src/components/tasks/CompleteParentDialog.tsx`, used by the board and the detail
 - [ ] T040 [US3] List view as a `treegrid` in `apps/web/src/components/tasks/TaskTree.tsx` and `apps/web/src/routes/_app/workspace/$id/p/$key/list.tsx`: children loaded per expansion, collapsed rows in `localStorage`, drag to re-parent with `@dnd-kit`
@@ -196,9 +196,9 @@ progress update; try a cycle and a sixth level.
 **Independent test:** reach every project from the home and every task from its board or list;
 sort the list; the last view is restored.
 
-- [ ] T042 [P] [US4] Server tests for the list endpoint's `parent` and `sort`/`order` (siblings sorted within their parent; budget 3) in `apps/server/test/routes/tasks-list.test.ts`
+- [X] T042 [P] [US4] Server tests for the list endpoint's `parent` and `sort`/`order` (siblings sorted within their parent; budget 3) in `apps/server/test/routes/tasks-list.test.ts`
 - [ ] T043 [P] [US4] Web tests in `apps/web/test/project-views.test.tsx`: sort by every field, the remembered view per project in `localStorage`, the sidebar marking the current project
-- [ ] T044 [US4] List endpoint `GET …/projects/{key}/tasks?parent&sort&order&cursor` in `apps/server/src/routes/tasks.ts` and `apps/server/src/repositories/tasks.ts`
+- [X] T044 [US4] List endpoint `GET …/projects/{key}/tasks?parent&sort&order&cursor` in `apps/server/src/routes/tasks.ts` and `apps/server/src/repositories/tasks.ts`
 - [ ] T045 [US4] Sorting controls in `TaskTree.tsx`; `apps/web/src/routes/_app/workspace/$id/p/$key/index.tsx` redirects to the remembered view; `aria-current` on the sidebar's project link
 
 **Checkpoint:** T042–T043 pass.
