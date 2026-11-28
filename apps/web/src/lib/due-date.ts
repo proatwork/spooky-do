@@ -13,10 +13,4 @@ export function isOverdue(dueDate: string | null, done: boolean, now = new Date(
   return dueDate !== null && !done && dueDate < todayIso(now);
 }
 
-/** "4 Dec" in the person's language, from `YYYY-MM-DD`, without a time-zone shift. */
-export function formatDueDate(dueDate: string, locale?: string): string {
-  const [y, m, d] = dueDate.split("-").map(Number) as [number, number, number];
-  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(
-    new Date(y, m - 1, d),
-  );
-}
+export { formatDueDate } from "@ppm/shared";

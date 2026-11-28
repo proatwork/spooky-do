@@ -3,10 +3,12 @@
  * count behind the bell, the inbox pages, read states with optimistic updates, settings, and the
  * sentences each notification reads as (spec Communication).
  */
-import type {
-  NotificationReason,
-  NotificationSettings,
-  NotificationSettingType,
+import {
+  type NotificationSettings,
+  type NotificationSettingType,
+  type NotificationText,
+  describeNotification as sharedDescribeNotification,
+  eventSentence as sharedEventSentence,
 } from "@ppm/shared";
 import {
   type InfiniteData,
@@ -15,9 +17,8 @@ import {
   queryOptions,
 } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
-import type { TFunction } from "i18next";
 import { api, unwrap } from "./api";
-import { type SentenceContext, sentencesFor, viaFor } from "./timeline";
+import { type SentenceContext, sharedContext } from "./timeline";
 
 type InboxEndpoint = typeof api.api.me.notifications;
 export type InboxPage = InferResponseType<InboxEndpoint["$get"], 200>;
@@ -209,84 +210,20 @@ export function groupByTask(items: readonly InboxNotification[]): InboxGroup[] {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Sentences (spec Communication)
+// Sentences (spec Communication): built in @ppm/shared (feature 007 research R8).
 
-export interface NotificationText {
-  /** The headline: who did what. */
-  summary: string;
-  /** Each covered change in the timeline's words, for a merged notification's disclosure. */
-  details: string[];
-  /** "via the API" and the like, when every change came that way. */
-  via: string | null;
-}
-
-function nameOf(ctx: SentenceContext, id: string, t: TFunction): string {
-  return ctx.people[id]?.name ?? t("timeline.someone");
-}
+export type { NotificationText };
 
 /** The words for one covered change. */
 export function eventSentence(e: InboxEvent, ctx: SentenceContext): string {
-  const { t } = ctx;
-  const person = nameOf(ctx, e.actorId, t);
-  switch (e.reason as NotificationReason) {
-    case "mention":
-      return t("notifications.mentioned", { person });
-    case "assigned":
-      return t("notifications.assigned", { person });
-    case "unassigned":
-      return t("notifications.unassigned", { person });
-    default: {
-      // A `task.updated` that changed priority and due date at once is two notification events,
-      // one per reason; each reads as the sentence for its own field.
-      const only: Record<string, string> = { priority: "priority", due_date: "dueDate" };
-      const field = only[e.reason];
-      const value = field ? e.changes[field] : undefined;
-      const changes =
-        e.action === "task.updated" && field && value !== undefined
-          ? { [field]: value }
-          : e.changes;
-      return sentencesFor({ ...e, changes }, ctx)[0] ?? t("timeline.change", { person });
-    }
-  }
+  return sharedEventSentence(e, sharedContext(ctx));
 }
 
 export function describeNotification(
   n: Pick<InboxNotification, "kind" | "events" | "actorIds" | "eventCount">,
   ctx: SentenceContext,
 ): NotificationText {
-  const { t } = ctx;
-  const details = n.events.map((e) => eventSentence(e, ctx));
-  const vias = new Set(n.events.map((e) => viaFor(e, t)));
-  const via = vias.size === 1 ? ([...vias][0] ?? null) : null;
-  const first = n.actorIds[0] ?? n.events[0]?.actorId ?? "";
-  const person = nameOf(ctx, first, t);
-
-  if (n.eventCount <= 1) return { summary: details[0] ?? "", details: [], via };
-
-  if (n.kind === "direct") {
-    const reasons = new Set(n.events.map((e) => e.reason));
-    if (reasons.size === 1 && reasons.has("mention") && n.actorIds.length === 1) {
-      return {
-        summary: t("notifications.mentionedTimes", { person, count: n.eventCount }),
-        details,
-        via,
-      };
-    }
-    const sequence = n.events.map((e) => e.reason).join(",");
-    if (sequence === "assigned,unassigned" && n.actorIds.length === 1) {
-      return { summary: t("notifications.assignedThenUnassigned", { person }), details: [], via };
-    }
-  }
-  const others = n.actorIds.length - 1;
-  const summary =
-    others <= 0
-      ? t("notifications.changes", { person, count: n.eventCount })
-      : t("notifications.changesOthers", {
-          person,
-          others: t("notifications.others", { count: others }),
-          count: n.eventCount,
-        });
-  return { summary, details, via };
+  return sharedDescribeNotification(n, sharedContext(ctx));
 }
 
 /** "5 min ago" and the like, in the person's language (spec Edge Cases "Clock in the inbox"). */

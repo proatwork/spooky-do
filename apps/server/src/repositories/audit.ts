@@ -36,6 +36,11 @@ export const AUDIT_ACTIONS = [
   "provider.disabled",
   "settings.domains_changed",
   "settings.enforcement_changed",
+  // Feature 007 research R13.
+  "email.setup_changed",
+  "email.tested",
+  "email.enabled",
+  "email.disabled",
 ] as const satisfies readonly AuditLogEntry["action"][];
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

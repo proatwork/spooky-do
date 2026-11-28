@@ -5,6 +5,7 @@
  */
 import { createMiddleware } from "hono/factory";
 import { finishProviderTest, TEST_STATE_PREFIX } from "../auth/provider-test";
+import { escapeHtml } from "../email/html";
 import type { AppEnv } from "../http/context";
 import { t } from "../i18n";
 import { getProvider } from "../repositories/providers";
@@ -12,10 +13,6 @@ import { getProvider } from "../repositories/providers";
 const CALLBACK_PREFIX = "/api/auth/callback/";
 /** The admin page listens for this message type from the popup. */
 export const TEST_RESULT_MESSAGE = "ppm-provider-test";
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-}
 
 export const testCallbackInterceptor = createMiddleware<AppEnv>(async (c, next) => {
   if (!c.req.path.startsWith(CALLBACK_PREFIX)) return next();

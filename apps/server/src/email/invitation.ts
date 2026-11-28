@@ -1,6 +1,7 @@
 /** The invitation email (spec Communication table), sent through the EmailSender port. */
 import { t } from "../i18n";
 import type { EmailMessage } from "../ports/email";
+import { escapeHtml } from "./html";
 
 export function invitationEmail(opts: {
   to: string;
@@ -20,8 +21,4 @@ export function invitationEmail(opts: {
     text: `${body}\n\n${button}: ${opts.link}`,
     html: `<p>${escapeHtml(body)}</p><p><a href="${escapeHtml(opts.link)}">${escapeHtml(button)}</a></p>`,
   };
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 }

@@ -26,7 +26,7 @@ export interface Account {
 }
 
 export interface AuditLogEntry {
-  action: "deployment.claimed" | "workspace.created" | "workspace.renamed" | "workspace.archived" | "workspace.restored" | "workspace.auto_join_changed" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.resent" | "invitation.revoked" | "invitation.accepted" | "user.deactivated" | "user.reactivated" | "user.sessions_ended" | "user.password_reset_by_admin" | "deployment_admin.granted" | "deployment_admin.revoked" | "provider.credentials_changed" | "provider.tested" | "provider.enabled" | "provider.disabled" | "settings.domains_changed" | "settings.enforcement_changed";
+  action: "deployment.claimed" | "workspace.created" | "workspace.renamed" | "workspace.archived" | "workspace.restored" | "workspace.auto_join_changed" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.resent" | "invitation.revoked" | "invitation.accepted" | "user.deactivated" | "user.reactivated" | "user.sessions_ended" | "user.password_reset_by_admin" | "deployment_admin.granted" | "deployment_admin.revoked" | "provider.credentials_changed" | "provider.tested" | "provider.enabled" | "provider.disabled" | "settings.domains_changed" | "settings.enforcement_changed" | "email.setup_changed" | "email.tested" | "email.enabled" | "email.disabled";
   actor_snapshot: string;
   actor_user_id: string | null;
   at: number;
@@ -34,7 +34,7 @@ export interface AuditLogEntry {
   id: string;
   target_id: string | null;
   target_snapshot: Generated<string>;
-  target_type: "user" | "workspace" | "member" | "invitation" | "provider" | "settings" | "deployment";
+  target_type: "user" | "workspace" | "member" | "invitation" | "provider" | "settings" | "deployment" | "email";
   workspace_id: string | null;
 }
 
@@ -95,6 +95,42 @@ export interface DeploymentState {
   id: Generated<number | null>;
 }
 
+export interface EmailDelivery {
+  attempts: Generated<number>;
+  created_at: number;
+  entry_count: number | null;
+  error: string | null;
+  id: string;
+  kind: "digest" | "test";
+  period_end: number | null;
+  period_key: string | null;
+  period_start: number | null;
+  provider: "resend" | "postmark" | null;
+  provider_message_id: string | null;
+  recipient: string;
+  status: "pending" | "sent" | "failed";
+  updated_at: number;
+  user_id: string | null;
+}
+
+export interface EmailSetup {
+  api_key_enc: string;
+  app_url: string;
+  credentials_updated_at: number;
+  enabled: Generated<0 | 1>;
+  from_address: string;
+  from_name: string;
+  id: Generated<number>;
+  last_run_at: number | null;
+  last_test_at: number | null;
+  last_test_message: string | null;
+  last_test_ok: 0 | 1 | null;
+  message_stream: string | null;
+  provider: "resend" | "postmark";
+  updated_at: number;
+  updated_by: string;
+}
+
 export interface Invitation {
   acceptingAt: number | null;
   createdAt: string;
@@ -135,6 +171,12 @@ export interface Notification {
   task_id: string;
   user_id: string;
   workspace_id: string;
+}
+
+export interface NotificationEmailSetting {
+  type: "mention" | "assignment" | "comment" | "status" | "priority" | "due_date" | "archived";
+  updated_at: number;
+  user_id: string;
 }
 
 export interface NotificationEvent {
@@ -256,6 +298,8 @@ export interface User {
   banned: Generated<0 | 1>;
   banReason: string | null;
   createdAt: string;
+  digestDueAt: number | null;
+  digestFrequency: Generated<"off" | "daily" | "weekly">;
   email: string;
   emailVerified: Generated<0 | 1>;
   id: string;
@@ -266,6 +310,7 @@ export interface User {
   position: string | null;
   role: Generated<"user" | "deployment_admin">;
   theme: Generated<"light" | "dark" | "auto">;
+  timeZone: string | null;
   updatedAt: string;
 }
 
@@ -303,10 +348,13 @@ export interface DB {
   d1_migrations: D1Migrations;
   deployment_settings: DeploymentSettings;
   deployment_state: DeploymentState;
+  email_delivery: EmailDelivery;
+  email_setup: EmailSetup;
   invitation: Invitation;
   login_attempt: LoginAttempt;
   member: Member;
   notification: Notification;
+  notification_email_setting: NotificationEmailSetting;
   notification_event: NotificationEvent;
   notification_setting: NotificationSetting;
   organization: Organization;
