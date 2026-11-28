@@ -4,6 +4,8 @@
  * sentences each notification reads as (spec Communication).
  */
 import {
+  type EmailSettings,
+  type EmailSettingType,
   type NotificationSettings,
   type NotificationSettingType,
   type NotificationText,
@@ -58,7 +60,7 @@ export const inboxQuery = (unreadOnly: boolean) =>
 
 export const notificationSettingsQuery = queryOptions({
   queryKey: notificationKeys.settings,
-  queryFn: () => unwrap<NotificationSettings>(api.api.me["notification-settings"].$get()),
+  queryFn: () => unwrap<SettingsWithEmail>(api.api.me["notification-settings"].$get()),
 });
 
 /** data-model.md "Browser state": the inbox's "Unread only" switch. */
@@ -156,18 +158,40 @@ export async function readAllOptimistically(queryClient: QueryClient): Promise<v
 /** The latest settings write, so an older answer arriving late doesn't overwrite a newer toggle. */
 let settingsWrite = 0;
 
+/** 006's in-app choices with feature 007's email column. */
+export type SettingsWithEmail = NotificationSettings & { email: EmailSettings };
+
 export async function updateSettingOptimistically(
   queryClient: QueryClient,
   type: NotificationSettingType,
   on: boolean,
 ): Promise<void> {
+  return writeSettings(queryClient, (s) => ({ ...s, [type]: on }), { [type]: on });
+}
+
+/** Feature 007: one type's email choice (FR-011). */
+export async function updateEmailSettingOptimistically(
+  queryClient: QueryClient,
+  type: EmailSettingType,
+  on: boolean,
+): Promise<void> {
+  return writeSettings(queryClient, (s) => ({ ...s, email: { ...s.email, [type]: on } }), {
+    email: { [type]: on },
+  });
+}
+
+async function writeSettings(
+  queryClient: QueryClient,
+  change: (s: SettingsWithEmail) => SettingsWithEmail,
+  json: Record<string, boolean | Partial<EmailSettings>>,
+): Promise<void> {
   const write = ++settingsWrite;
   await queryClient.cancelQueries({ queryKey: notificationKeys.settings });
-  const before = queryClient.getQueryData<NotificationSettings>(notificationKeys.settings);
-  if (before) queryClient.setQueryData(notificationKeys.settings, { ...before, [type]: on });
+  const before = queryClient.getQueryData<SettingsWithEmail>(notificationKeys.settings);
+  if (before) queryClient.setQueryData(notificationKeys.settings, change(before));
   try {
-    const next = await unwrap<NotificationSettings>(
-      api.api.me["notification-settings"].$put({ json: { [type]: on } }),
+    const next = await unwrap<SettingsWithEmail>(
+      api.api.me["notification-settings"].$put({ json }),
     );
     if (write === settingsWrite) queryClient.setQueryData(notificationKeys.settings, next);
   } catch (error) {

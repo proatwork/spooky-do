@@ -13,11 +13,13 @@ export function SegmentedControl<V extends string>({
   value,
   onValueChange,
   options,
+  disabled = false,
 }: {
   label: ReactNode;
   value: V;
   onValueChange: (value: V) => void;
   options: readonly RadioOption<V>[];
+  disabled?: boolean;
 }) {
   const labelId = useId();
   return (
@@ -29,7 +31,8 @@ export function SegmentedControl<V extends string>({
         aria-labelledby={labelId}
         value={value}
         onValueChange={(v) => onValueChange(v as V)}
-        className="flex flex-wrap gap-1 self-start rounded-lg border border-line-strong bg-surface-raised p-1"
+        disabled={disabled}
+        className="flex flex-wrap gap-1 self-start data-[disabled]:opacity-55 rounded-lg border border-line-strong bg-surface-raised p-1"
       >
         {options.map((option) => (
           <Radio.Root

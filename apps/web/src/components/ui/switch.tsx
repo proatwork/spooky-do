@@ -10,11 +10,14 @@ export function Switch({
   checked,
   onCheckedChange,
   disabled = false,
+  hideLabel = false,
 }: {
   label: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** Keeps the label for screen readers only, e.g. in a table cell under a column heading. */
+  hideLabel?: boolean;
 }) {
   return (
     <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink has-disabled:cursor-not-allowed has-disabled:opacity-50">
@@ -37,7 +40,7 @@ export function Switch({
           <span className="ml-0.5 size-3.5 rounded-full bg-ink transition-transform duration-150 motion-reduce:transition-none" />
         </span>
       </span>
-      {label}
+      {hideLabel ? <span className="sr-only">{label}</span> : label}
     </label>
   );
 }

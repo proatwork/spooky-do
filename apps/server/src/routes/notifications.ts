@@ -1,6 +1,9 @@
 /** Notifications and settings (feature 006 contracts/http-api.md). Only the caller's own data. */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
+  EMAIL_SETTING_TYPES,
+  type EmailSettings,
+  emailSettingsPatchSchema,
   NOTIFICATION_KINDS,
   NOTIFICATION_REASONS,
   NOTIFICATION_SETTING_TYPES,
@@ -75,12 +78,19 @@ const NotificationPageSchema = z.object({
 });
 
 const SettingsSchema = z
-  .object(
-    Object.fromEntries(NOTIFICATION_SETTING_TYPES.map((t) => [t, z.boolean()])) as Record<
+  .object({
+    ...(Object.fromEntries(NOTIFICATION_SETTING_TYPES.map((t) => [t, z.boolean()])) as Record<
       (typeof NOTIFICATION_SETTING_TYPES)[number],
       z.ZodBoolean
-    >,
-  )
+    >),
+    // Feature 007 (research R11): the email choice per type, mentions and assignments included.
+    email: z.object(
+      Object.fromEntries(EMAIL_SETTING_TYPES.map((t) => [t, z.boolean()])) as Record<
+        (typeof EMAIL_SETTING_TYPES)[number],
+        z.ZodBoolean
+      >,
+    ),
+  })
   .openapi("NotificationSettings");
 
 const idParams = z.object({ id: z.string() });
@@ -135,7 +145,11 @@ const putSettingsRoute = createRoute({
   middleware: [requireSession] as const,
   request: {
     body: {
-      content: { "application/json": { schema: z.record(z.string(), z.boolean()) } },
+      content: {
+        "application/json": {
+          schema: z.record(z.string(), z.union([z.boolean(), emailSettingsPatchSchema])),
+        },
+      },
       required: true,
     },
   },
@@ -145,16 +159,27 @@ const putSettingsRoute = createRoute({
 /** Mentions and assignments always notify (spec FR-022). */
 const ALWAYS_ON = new Set(["mention", "assigned", "unassigned", "assignments", "mentions"]);
 
-function settingsPatch(body: Record<string, boolean>): Partial<NotificationSettings> {
+function settingsPatch(body: Record<string, boolean | Partial<EmailSettings>>): {
+  app: Partial<NotificationSettings>;
+  email: Partial<EmailSettings>;
+} {
   const patch: Partial<NotificationSettings> = {};
+  let email: Partial<EmailSettings> = {};
   for (const [key, on] of Object.entries(body)) {
+    if (key === "email" && typeof on === "object") {
+      email = on;
+      continue;
+    }
+    if (typeof on !== "boolean") {
+      throw new AppError("VALIDATION_FAILED", { reason: "unknownType", type: key });
+    }
     if (ALWAYS_ON.has(key)) throw new AppError("VALIDATION_FAILED", { reason: "alwaysOn" });
     if (!(NOTIFICATION_SETTING_TYPES as readonly string[]).includes(key)) {
       throw new AppError("VALIDATION_FAILED", { reason: "unknownType", type: key });
     }
     patch[key as keyof NotificationSettings] = on;
   }
-  return patch;
+  return { app: patch, email };
 }
 
 /**
@@ -203,5 +228,8 @@ export const notificationRoutes = new OpenAPIHono<AppEnv>()
   })
   .openapi(putSettingsRoute, async (c) => {
     const patch = settingsPatch(c.req.valid("json"));
-    return c.json(await updateSettings(c.env.DB, c.var.principal.userId, patch), 200);
+    return c.json(
+      await updateSettings(c.env.DB, c.var.principal.userId, patch.app, patch.email),
+      200,
+    );
   });

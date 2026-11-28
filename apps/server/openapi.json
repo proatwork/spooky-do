@@ -60,6 +60,12 @@
               },
               "appearance": {
                 "$ref": "#/components/schemas/Appearance"
+              },
+              "timeZone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -70,7 +76,8 @@
               "position",
               "isDeploymentAdmin",
               "mustChangePassword",
-              "appearance"
+              "appearance",
+              "timeZone"
             ]
           },
           "workspaces": {
@@ -138,6 +145,40 @@
         "required": [
           "theme",
           "accent"
+        ]
+      },
+      "DigestSettings": {
+        "type": "object",
+        "properties": {
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "off",
+              "daily",
+              "weekly"
+            ]
+          },
+          "timeZone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextDigestAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "emailAvailable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "frequency",
+          "timeZone",
+          "nextDigestAt",
+          "emailAvailable"
         ]
       },
       "Notification": {
@@ -356,6 +397,41 @@
           },
           "archived": {
             "type": "boolean"
+          },
+          "email": {
+            "type": "object",
+            "properties": {
+              "mention": {
+                "type": "boolean"
+              },
+              "assignment": {
+                "type": "boolean"
+              },
+              "comment": {
+                "type": "boolean"
+              },
+              "status": {
+                "type": "boolean"
+              },
+              "priority": {
+                "type": "boolean"
+              },
+              "due_date": {
+                "type": "boolean"
+              },
+              "archived": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "mention",
+              "assignment",
+              "comment",
+              "status",
+              "priority",
+              "due_date",
+              "archived"
+            ]
           }
         },
         "required": [
@@ -363,7 +439,8 @@
           "status",
           "priority",
           "due_date",
-          "archived"
+          "archived",
+          "email"
         ]
       },
       "Workspace": {
@@ -1731,6 +1808,15 @@
             "type": "string",
             "default": "blue",
             "readOnly": true
+          },
+          "digestFrequency": {
+            "type": "string",
+            "default": "daily",
+            "readOnly": true
+          },
+          "timeZone": {
+            "type": "string",
+            "readOnly": true
           }
         },
         "required": [
@@ -2429,6 +2515,90 @@
         }
       }
     },
+    "/api/me/digest": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "frequency": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "daily",
+                      "weekly"
+                    ]
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me/last-workspace": {
       "post": {
         "requestBody": {
@@ -2845,7 +3015,38 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": {
-                  "type": "boolean"
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mention": {
+                          "type": "boolean"
+                        },
+                        "assignment": {
+                          "type": "boolean"
+                        },
+                        "comment": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "boolean"
+                        },
+                        "priority": {
+                          "type": "boolean"
+                        },
+                        "due_date": {
+                          "type": "boolean"
+                        },
+                        "archived": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               }
             }

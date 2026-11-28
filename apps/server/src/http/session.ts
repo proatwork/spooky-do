@@ -4,7 +4,15 @@
  * place that turns it into a Principal.
  */
 
-import { accentSchema, DEFAULT_ACCENT, DEFAULT_THEME, themeSchema } from "@ppm/shared";
+import {
+  accentSchema,
+  DEFAULT_ACCENT,
+  DEFAULT_DIGEST_FREQUENCY,
+  DEFAULT_THEME,
+  DIGEST_FREQUENCIES,
+  type DigestFrequency,
+  themeSchema,
+} from "@ppm/shared";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { DEPLOYMENT_ADMIN_ROLE } from "../permissions/roles";
@@ -23,6 +31,8 @@ export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | 
     mustChangePassword?: boolean | null;
     theme?: string | null;
     accent?: string | null;
+    digestFrequency?: string | null;
+    timeZone?: string | null;
   };
   if (user.banned) throw new AppError("ACCOUNT_DEACTIVATED");
   return {
@@ -37,6 +47,13 @@ export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | 
     appearance: {
       theme: themeSchema.catch(DEFAULT_THEME).parse(user.theme),
       accent: accentSchema.catch(DEFAULT_ACCENT).parse(user.accent),
+    },
+    // Feature 007: with the session, so digest settings cost no extra query.
+    digest: {
+      frequency: (DIGEST_FREQUENCIES as readonly string[]).includes(user.digestFrequency ?? "")
+        ? (user.digestFrequency as DigestFrequency)
+        : DEFAULT_DIGEST_FREQUENCY,
+      timeZone: user.timeZone ?? null,
     },
     sessionId: result.session.id,
   };

@@ -3,6 +3,8 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
   type Appearance,
   accentSchema,
+  DIGEST_FREQUENCIES,
+  digestSettingsPatchSchema,
   nameSchema,
   passwordSchema,
   positionSchema,
@@ -15,6 +17,8 @@ import { AppError } from "../http/errors";
 import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
 import { closeUserSessions, pushToUser } from "../live/push";
+import { clock } from "../ports/clock";
+import { getDigestSettings, updateDigestSettings } from "../repositories/digest-settings";
 import { getWorkspaceAndMembership } from "../repositories/members";
 import {
   listAccountProviders,
@@ -41,6 +45,8 @@ export const MeSchema = z
       isDeploymentAdmin: z.boolean(),
       mustChangePassword: z.boolean(),
       appearance: AppearanceSchema,
+      /** Feature 007: null until the browser reports one (FR-010). */
+      timeZone: z.string().nullable(),
     }),
     workspaces: z.array(
       z.object({
@@ -150,6 +156,36 @@ const linkRoute = createRoute({
 /** Where the profile page lives; linking returns there. */
 const PROFILE_PATH = "/profile";
 
+/** Feature 007 contracts/http-api.md "DigestSettings". */
+const DigestSettingsSchema = z
+  .object({
+    frequency: z.enum(DIGEST_FREQUENCIES),
+    timeZone: z.string().nullable(),
+    nextDigestAt: z.number().nullable(),
+    emailAvailable: z.boolean(),
+  })
+  .openapi("DigestSettings");
+
+const getDigestRoute = createRoute({
+  method: "get",
+  path: "/api/me/digest",
+  middleware: [requireSession] as const,
+  responses: { 200: jsonContent(DigestSettingsSchema), ...errorResponses(401) },
+});
+
+const putDigestRoute = createRoute({
+  method: "put",
+  path: "/api/me/digest",
+  middleware: [requireSession] as const,
+  request: {
+    body: {
+      content: { "application/json": { schema: digestSettingsPatchSchema } },
+      required: true,
+    },
+  },
+  responses: { 200: jsonContent(DigestSettingsSchema), ...errorResponses(401, 422) },
+});
+
 export const meRoutes = new OpenAPIHono<AppEnv>()
   .openapi(getMeRoute, async (c) => {
     const p = c.var.principal;
@@ -167,6 +203,7 @@ export const meRoutes = new OpenAPIHono<AppEnv>()
           isDeploymentAdmin: p.isDeploymentAdmin,
           mustChangePassword: p.mustChangePassword,
           appearance: p.appearance,
+          timeZone: p.digest.timeZone,
         },
         workspaces,
       },
@@ -245,6 +282,18 @@ export const meRoutes = new OpenAPIHono<AppEnv>()
     const out = c.json({ redirectUrl: body.url }, 200);
     for (const cookie of res.headers.getSetCookie()) out.headers.append("set-cookie", cookie);
     return out;
+  })
+  .openapi(getDigestRoute, async (c) => {
+    const p = c.var.principal;
+    return c.json(await getDigestSettings(c.env.DB, p.userId, p.digest, clock().now()), 200);
+  })
+  .openapi(putDigestRoute, async (c) => {
+    const p = c.var.principal;
+    const patch = c.req.valid("json");
+    return c.json(
+      await updateDigestSettings(c.env.DB, p.userId, p.digest, patch, clock().now()),
+      200,
+    );
   })
   .openapi(lastWorkspaceRoute, async (c) => {
     const { workspaceId } = c.req.valid("json");

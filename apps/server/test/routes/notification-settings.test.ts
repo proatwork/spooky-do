@@ -20,7 +20,24 @@ const get = async (who: TestUser) =>
 const put = (who: TestUser, body: unknown) =>
   call(req(path, { method: "PUT", cookie: who.cookie, body }));
 
-const ALL_ON = { comment: true, status: true, priority: true, due_date: true, archived: true };
+const EMAIL_ALL_ON = {
+  mention: true,
+  assignment: true,
+  comment: true,
+  status: true,
+  priority: true,
+  due_date: true,
+  archived: true,
+};
+const ALL_ON = {
+  comment: true,
+  status: true,
+  priority: true,
+  due_date: true,
+  archived: true,
+  // Feature 007 (research R11): the email column, all on by default (FR-011).
+  email: EMAIL_ALL_ON,
+};
 
 describe("notification settings", () => {
   it("are all on by default and change one type at a time", async () => {
@@ -35,6 +52,25 @@ describe("notification settings", () => {
     });
     // Only the caller's.
     expect(await get(t.member)).toEqual(ALL_ON);
+  });
+
+  it("turns email off per type, mentions and assignments included (feature 007 FR-011)", async () => {
+    const t = await team();
+    const res = await put(t.viewer, { email: { mention: false, comment: false } });
+    expect(res.status).toBe(200);
+    expect(await json(res)).toEqual({
+      ...ALL_ON,
+      email: { ...EMAIL_ALL_ON, mention: false, comment: false },
+    });
+    // The app column is unchanged, and both can change in one save.
+    expect(await json(await put(t.viewer, { status: false, email: { mention: true } }))).toEqual({
+      ...ALL_ON,
+      status: false,
+      email: { ...EMAIL_ALL_ON, comment: false },
+    });
+    expect(await get(t.member)).toEqual(ALL_ON);
+    expect((await put(t.viewer, { email: { loud: false } })).status).toBe(422);
+    expect((await put(t.viewer, { email: { comment: "off" } })).status).toBe(422);
   });
 
   it("refuses turning off mentions or assignments, and unknown types", async () => {

@@ -30,6 +30,7 @@ const ME: Me = {
     isDeploymentAdmin: false,
     mustChangePassword: false,
     appearance: { theme: "auto", accent: "blue" },
+    timeZone: "UTC",
   },
   workspaces: [ENG, HR],
 };

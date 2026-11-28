@@ -789,7 +789,7 @@
   },
   "notificationSettings": {
     "title": "Notifications",
-    "intro": "Choose what you hear about in the app. Mentions and assignments always notify you.",
+    "intro": "Choose what you hear about in the app and in your email digest. Mentions and assignments always notify you in the app.",
     "alwaysOn": "Always on",
     "mentions": "Mentions",
     "assignments": "Assignments",
@@ -798,6 +798,24 @@
     "priority": "Priority changes",
     "due_date": "Due-date changes",
     "archived": "Archived and restored",
-    "loadFailed": "We couldn't load your notification settings. Try again."
+    "loadFailed": "We couldn't load your notification settings. Try again.",
+    "inApp": "In the app",
+    "emailDigest": "Email digest",
+    "emailSwitch": "{{type}} in the email digest",
+    "offInApp": "Off in the app"
+  },
+  "digest": {
+    "title": "Email digest",
+    "intro": "Daily digests arrive at 08:00 and weekly ones on Monday at 08:00, in your time zone.",
+    "frequency": "Email digest",
+    "off": "Off",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "next": "Next digest: {{day}} at 08:00",
+    "offNow": "Digests are off.",
+    "notSetUp": "This deployment doesn't send email yet, so there are no digests. An admin can set up email.",
+    "timeZone": "Time zone",
+    "timeZoneHint": "Your digest arrives at 08:00 in this time zone.",
+    "loadFailed": "We couldn't load your digest settings. Try again."
   }
 }

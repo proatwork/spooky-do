@@ -29,6 +29,8 @@ describe("GET /api/me", () => {
         mustChangePassword: false,
         // Feature 002 contracts/http-api.md: GET /me carries the appearance.
         appearance: { theme: "auto", accent: "blue" },
+        // Feature 007: null until the browser reports one.
+        timeZone: null,
       },
       workspaces: [{ id: w.id, name: "Design", role: "member", archived: false }],
     });

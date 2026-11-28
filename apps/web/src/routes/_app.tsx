@@ -1,9 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AccessNotice } from "../components/AccessNotice";
 import { AppShell } from "../components/shell/AppShell";
 import { syncFromAccount } from "../lib/appearance";
+import { browserTimeZone, saveDigestOptimistically } from "../lib/email";
 import { useLiveChannel } from "../lib/live";
 import { meQuery } from "../lib/me";
 import { sessionQuery } from "../lib/session";
@@ -19,6 +20,23 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
+/**
+ * Feature 007 FR-010: the first time someone opens the app without a saved time zone, the
+ * browser's is saved, once and silently, so digests arrive at their 08:00.
+ */
+function useSaveTimeZone(saved: string | null | undefined) {
+  const queryClient = useQueryClient();
+  const tried = useRef(false);
+  useEffect(() => {
+    if (saved !== null || tried.current) return;
+    const zone = browserTimeZone();
+    if (!zone) return;
+    tried.current = true;
+    // Silent: a failure leaves UTC in place and tries again on the next visit.
+    saveDigestOptimistically(queryClient, { timeZone: zone }).catch(() => {});
+  }, [saved, queryClient]);
+}
+
 function AppLayout() {
   const { pathname } = useLocation();
   const { data: session } = useQuery(sessionQuery);
@@ -27,6 +45,7 @@ function AppLayout() {
   const appearance = me?.user.appearance;
 
   useEffect(() => syncFromAccount(appearance), [appearance]);
+  useSaveTimeZone(me?.user.timeZone);
 
   const shownNotices = <AccessNotice notices={notices} onDismiss={dismiss} />;
   if (pathname === ONBOARDING_PATH) {

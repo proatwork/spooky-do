@@ -2,8 +2,8 @@
  * Email digests in the web app (feature 007 contracts/http-api.md): Admin → Email for deployment
  * admins, and each person's digest settings.
  */
-import type { DeliveryStatus, EmailProvider } from "@ppm/shared";
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import type { DeliveryStatus, DigestFrequency, EmailProvider } from "@ppm/shared";
+import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "./api";
@@ -72,3 +72,73 @@ export const deliveriesQuery = (filter: DeliveryFilter) =>
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
   });
+
+// Each person: digest settings (feature 007 User Story 3, FR-009–FR-013).
+
+export type DigestSettings = InferResponseType<typeof api.api.me.digest.$get, 200>;
+
+export const digestKeys = { settings: ["me", "digest"] as const };
+
+export const digestSettingsQuery = queryOptions({
+  queryKey: digestKeys.settings,
+  queryFn: () => unwrap<DigestSettings>(api.api.me.digest.$get()),
+});
+
+export interface DigestPatch {
+  frequency?: DigestFrequency;
+  timeZone?: string;
+}
+
+export function saveDigestSettings(json: DigestPatch) {
+  return unwrap<DigestSettings>(api.api.me.digest.$put({ json }));
+}
+
+/** The latest digest write, so an older answer arriving late doesn't undo a newer choice. */
+let digestWrite = 0;
+
+/** Shows the choice at once (spec "0.1 seconds"); goes back if the server refuses. */
+export async function saveDigestOptimistically(
+  queryClient: QueryClient,
+  patch: DigestPatch,
+): Promise<void> {
+  const write = ++digestWrite;
+  await queryClient.cancelQueries({ queryKey: digestKeys.settings });
+  const before = queryClient.getQueryData<DigestSettings>(digestKeys.settings);
+  if (before) queryClient.setQueryData(digestKeys.settings, { ...before, ...patch });
+  try {
+    const next = await saveDigestSettings(patch);
+    if (write === digestWrite) queryClient.setQueryData(digestKeys.settings, next);
+    if (patch.timeZone !== undefined) void queryClient.invalidateQueries({ queryKey: ["me"] });
+  } catch (error) {
+    if (before && write === digestWrite) queryClient.setQueryData(digestKeys.settings, before);
+    throw error;
+  }
+}
+
+/** The browser's time zone, or null when it can't say. */
+export function browserTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Every zone `Intl` knows, the given one first (contracts/ui-contract.md "Profile"). */
+export function timeZoneOptions(current: string | null): string[] {
+  let all: string[];
+  try {
+    all = Intl.supportedValuesOf("timeZone");
+  } catch {
+    all = [];
+  }
+  if (!all.includes("UTC")) all = ["UTC", ...all];
+  return current ? [current, ...all.filter((z) => z !== current)] : all;
+}
+
+/** "Monday" for the day a digest arrives, in its time zone and the person's language. */
+export function digestDay(at: number, timeZone: string | null, language: string): string {
+  return new Intl.DateTimeFormat(language, { weekday: "long", timeZone: timeZone ?? "UTC" }).format(
+    at,
+  );
+}

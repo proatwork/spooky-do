@@ -299,6 +299,20 @@ export default interface Resources {
       "deactivate_other": "Deactivate {{name}}? This ends {{count}} active sessions and blocks sign-in.",
       "removeMember": "Remove {{name}} from {{workspace}}? {{name}} loses access immediately."
     },
+    "digest": {
+      "daily": "Daily",
+      "frequency": "Email digest",
+      "intro": "Daily digests arrive at 08:00 and weekly ones on Monday at 08:00, in your time zone.",
+      "loadFailed": "We couldn't load your digest settings. Try again.",
+      "next": "Next digest: {{day}} at 08:00",
+      "notSetUp": "This deployment doesn't send email yet, so there are no digests. An admin can set up email.",
+      "off": "Off",
+      "offNow": "Digests are off.",
+      "timeZone": "Time zone",
+      "timeZoneHint": "Your digest arrives at 08:00 in this time zone.",
+      "title": "Email digest",
+      "weekly": "Weekly"
+    },
     "domains": {
       "andMore_one": "{{list}} and {{count}} more",
       "andMore_other": "{{list}} and {{count}} more",
@@ -427,9 +441,13 @@ export default interface Resources {
       "assignments": "Assignments",
       "comment": "Comments",
       "due_date": "Due-date changes",
-      "intro": "Choose what you hear about in the app. Mentions and assignments always notify you.",
+      "emailDigest": "Email digest",
+      "emailSwitch": "{{type}} in the email digest",
+      "inApp": "In the app",
+      "intro": "Choose what you hear about in the app and in your email digest. Mentions and assignments always notify you in the app.",
       "loadFailed": "We couldn't load your notification settings. Try again.",
       "mentions": "Mentions",
+      "offInApp": "Off in the app",
       "priority": "Priority changes",
       "status": "Status changes",
       "title": "Notifications"

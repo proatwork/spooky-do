@@ -6,6 +6,8 @@
 import {
   ACTIVITY_EXCERPT_LENGTH,
   type ChangeVia,
+  EMAIL_SETTING_TYPES,
+  type EmailSettings,
   formatTaskRef,
   INBOX_PAGE_SIZE,
   NOTIFICATION_EVENTS_SHOWN,
@@ -13,7 +15,6 @@ import {
   type NotificationKind,
   type NotificationReason,
   type NotificationSettings,
-  type NotificationSettingType,
 } from "@ppm/shared";
 import { type SqlBool, sql } from "kysely";
 import { AppError } from "../http/errors";
@@ -389,22 +390,34 @@ export async function readAll(d1: D1Database, userId: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Settings (research R12): a row means that update type is off.
+// Settings (research R12): a row means that update type is off. Feature 007 adds the email
+// choice per type, in `notification_email_setting` the same way (007 research R11).
 
-export async function getSettings(d1: D1Database, userId: string): Promise<NotificationSettings> {
-  const rows = await getDb(d1)
-    .k.selectFrom("notification_setting")
-    .select("type")
-    .where("user_id", "=", userId)
-    .execute();
-  return toSettings(rows.map((r) => r.type));
+export type SettingsWithEmail = NotificationSettings & { email: EmailSettings };
+
+const settingsReads = (db: ReturnType<typeof getDb>, userId: string) => [
+  raw(db, sql`select type from notification_setting where user_id = ${userId}`),
+  raw(db, sql`select type from notification_email_setting where user_id = ${userId}`),
+];
+
+function fromRows(app: unknown[] | undefined, email: unknown[] | undefined): SettingsWithEmail {
+  const types = (rows: unknown[] | undefined) =>
+    ((rows ?? []) as { type: string }[]).map((r) => r.type);
+  return { ...toSettings(types(app)), email: toEmailSettings(types(email)) };
+}
+
+export async function getSettings(d1: D1Database, userId: string): Promise<SettingsWithEmail> {
+  const db = getDb(d1);
+  const [app, email] = await db.batch(settingsReads(db, userId));
+  return fromRows(app?.rows, email?.rows);
 }
 
 export async function updateSettings(
   d1: D1Database,
   userId: string,
   patch: Partial<NotificationSettings>,
-): Promise<NotificationSettings> {
+  emailPatch: Partial<EmailSettings> = {},
+): Promise<SettingsWithEmail> {
   const db = getDb(d1);
   const now = Date.now();
   const writes = Object.entries(patch).map(([type, on]) =>
@@ -416,12 +429,21 @@ export async function updateSettings(
             values (${userId}, ${type}, ${now})`,
     ),
   );
-  const results = await db.batch([
-    ...writes,
-    raw(db, sql`select type from notification_setting where user_id = ${userId}`),
-  ]);
-  const rows = (results.at(-1)?.rows ?? []) as { type: NotificationSettingType }[];
-  return toSettings(rows.map((r) => r.type));
+  const emailWrites = Object.entries(emailPatch).map(([type, on]) =>
+    raw(
+      db,
+      on
+        ? sql`delete from notification_email_setting where user_id = ${userId} and type = ${type}`
+        : sql`insert or ignore into notification_email_setting (user_id, type, updated_at)
+            values (${userId}, ${type}, ${now})`,
+    ),
+  );
+  const results = await db.batch([...writes, ...emailWrites, ...settingsReads(db, userId)]);
+  return fromRows(results.at(-2)?.rows, results.at(-1)?.rows);
+}
+
+function toEmailSettings(off: readonly string[]): EmailSettings {
+  return Object.fromEntries(EMAIL_SETTING_TYPES.map((t) => [t, !off.includes(t)])) as EmailSettings;
 }
 
 function toSettings(off: readonly string[]): NotificationSettings {

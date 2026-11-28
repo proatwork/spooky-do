@@ -4,7 +4,7 @@
  * migration SQL (research R16). It must not import `cloudflare:workers` or repositories.
  */
 
-import { DEFAULT_ACCENT, DEFAULT_THEME } from "@ppm/shared";
+import { DEFAULT_ACCENT, DEFAULT_DIGEST_FREQUENCY, DEFAULT_THEME } from "@ppm/shared";
 import type { BetterAuthOptions } from "better-auth";
 import { admin, organization } from "better-auth/plugins";
 import {
@@ -36,6 +36,15 @@ export const userAdditionalFields = {
   // update-user can't change them; only the owner's `PATCH /me` can (spec FR-023).
   theme: { type: "string", required: false, defaultValue: DEFAULT_THEME, input: false },
   accent: { type: "string", required: false, defaultValue: DEFAULT_ACCENT, input: false },
+  // Feature 007 (data-model.md `user.digestFrequency`, `user.timeZone`): read with the session,
+  // changed only through `PUT /me/digest` and unsubscribe links.
+  digestFrequency: {
+    type: "string",
+    required: false,
+    defaultValue: DEFAULT_DIGEST_FREQUENCY,
+    input: false,
+  },
+  timeZone: { type: "string", required: false, input: false },
 } as const;
 
 export function organizationPlugin() {
