@@ -29,13 +29,24 @@ describe("the outbox Queue", () => {
       };
       triggers: { crons: string[] };
     };
-    expect(config.queues.producers).toEqual([{ binding: "EVENTS", queue: "ppm-events" }]);
+    expect(config.queues.producers).toEqual([
+      { binding: "EVENTS", queue: "ppm-events" },
+      { binding: "EMAIL_QUEUE", queue: "ppm-email" },
+    ]);
     expect(config.queues.consumers[0]).toMatchObject({
       queue: "ppm-events",
       max_batch_timeout: 0,
       max_retries: 5,
       max_concurrency: 1,
       dead_letter_queue: "ppm-events-dlq",
+    });
+    // Feature 007 research R5: small batches, per-message retries, its own dead-letter queue.
+    expect(config.queues.consumers[1]).toMatchObject({
+      queue: "ppm-email",
+      max_batch_size: 10,
+      max_retries: 5,
+      max_concurrency: 2,
+      dead_letter_queue: "ppm-email-dlq",
     });
     expect(config.triggers.crons).toEqual(["* * * * *", "17 3 * * *"]);
   });

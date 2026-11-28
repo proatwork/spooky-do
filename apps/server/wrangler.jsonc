@@ -57,8 +57,13 @@
   // Feature 006: the outbox drain (research R1, R9). Requests send a wake-up after committing;
   // the consumer reads undelivered change events. `max_batch_timeout: 0` keeps notifications
   // inside 5 s. Both queues must exist before deploying (docs/self-hosting.md).
+  // Feature 007: `ppm-email` carries digest scans and sends (research R5). Small batches and two
+  // consumers keep sends under Resend's 10 requests a second; retries are per message.
   "queues": {
-    "producers": [{ "binding": "EVENTS", "queue": "ppm-events" }],
+    "producers": [
+      { "binding": "EVENTS", "queue": "ppm-events" },
+      { "binding": "EMAIL_QUEUE", "queue": "ppm-email" }
+    ],
     "consumers": [
       {
         "queue": "ppm-events",
@@ -68,10 +73,18 @@
         "retry_delay": 5,
         "max_concurrency": 1,
         "dead_letter_queue": "ppm-events-dlq"
+      },
+      {
+        "queue": "ppm-email",
+        "max_batch_size": 10,
+        "max_batch_timeout": 1,
+        "max_retries": 5,
+        "max_concurrency": 2,
+        "dead_letter_queue": "ppm-email-dlq"
       }
     ]
   },
-  // Outbox sweep every minute; notification retention daily at 03:17 UTC (research R9, R10).
+  // Outbox sweep every minute (and a digest scan every 5th minute, feature 007); notification retention daily at 03:17 UTC (research R9, R10).
   "triggers": { "crons": ["* * * * *", "17 3 * * *"] },
   // SETUP_CODE is deliberately optional: without it the setup screen explains how to set one
   // (research R5).

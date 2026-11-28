@@ -40,3 +40,6 @@ The UI, API, docs and plugin reference use these terms word for word (constituti
 | **Notification** | What one person is told about one task: a mention, an assignment, or changes to a task they follow. Changes close together merge into one. Kept for 30 days. | `notification`, `notification_event` |
 | **Inbox** | A person's list of notifications across their workspaces, grouped by task, newest first. The bell shows how many are unread. | `/inbox` |
 | **My tasks** | A workspace's open tasks and subtasks assigned to you, grouped by project. | `/workspace/{id}/my-tasks` |
+| **Digest** | A daily or weekly email listing a person's unread notifications from its period, in the inbox's words. Each person chooses Off, Daily or Weekly. | `user.digestFrequency`, `user.digestDueAt` |
+| **Email setup** | The deployment's one email configuration: provider (Resend or Postmark), API key, From name and address, the deployment's address, and whether email is on. | `email_setup` |
+| **Delivery log** | Each email attempt (digest or test) with its recipient, status and the provider's reference or reason. Kept for 30 days. | `email_delivery` |
