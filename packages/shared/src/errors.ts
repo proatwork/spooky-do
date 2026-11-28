@@ -39,6 +39,9 @@ export const ERROR_STATUS = {
   HIERARCHY_CYCLE: 422,
   PARENT_ARCHIVED: 409,
   NOT_A_MEMBER: 422,
+  // Feature 004 (contracts/http-api.md "New error codes").
+  TASK_ARCHIVED: 409,
+  COMMENT_DELETED: 409,
   INTERNAL_ERROR: 500,
 } as const;
 

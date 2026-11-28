@@ -35,7 +35,9 @@
     "HIERARCHY_TOO_DEEP": "Subtasks can go 5 levels deep. {{task}} is already at level 5.",
     "HIERARCHY_CYCLE": "A task can't go under one of its own subtasks.",
     "PARENT_ARCHIVED": "Restore {{parent}} first; this task was archived with it.",
-    "NOT_A_MEMBER": "Only members of this workspace can be assigned to its tasks."
+    "NOT_A_MEMBER": "Only members of this workspace can be assigned to its tasks or mentioned in its comments.",
+    "TASK_ARCHIVED": "This task is archived, so comments are closed.",
+    "COMMENT_DELETED": "This comment was deleted, so it can't be changed."
   },
   "email": {
     "invitation": {

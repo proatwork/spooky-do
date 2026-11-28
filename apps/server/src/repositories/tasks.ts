@@ -55,6 +55,8 @@ export interface Task {
   ancestors: TaskAncestor[];
   progress: { done: number; total: number };
   assignees: TaskAssignee[];
+  /** Live comments (feature 004 data-model.md `task.comment_count`). */
+  commentCount: number;
   createdBy: string;
   createdAt: number;
   updatedBy: string;
@@ -79,6 +81,7 @@ export interface TaskRow {
   depth: number;
   descendant_count: number;
   descendant_done_count: number;
+  comment_count: number;
   created_by: string;
   created_at: number;
   updated_by: string;
@@ -90,8 +93,8 @@ export interface TaskRow {
 /** Columns every task response needs; `description` only when one task is opened. */
 export const TASK_SELECT = sql`t.id, p.key as project_key, t.number, t.project_id, t.title,
   t.column_id, t.status_category, t.rank, t.priority, t.due_date, t.parent_id, t.depth,
-  t.descendant_count, t.descendant_done_count, t.created_by, t.created_at, t.updated_by,
-  t.updated_at, t.archived_at, t.archived_by`;
+  t.descendant_count, t.descendant_done_count, t.comment_count, t.created_by, t.created_at,
+  t.updated_by, t.updated_at, t.archived_at, t.archived_by`;
 
 export function toTask(
   row: TaskRow,
@@ -115,6 +118,7 @@ export function toTask(
     ancestors,
     progress: { done: row.descendant_done_count, total: row.descendant_count },
     assignees,
+    commentCount: row.comment_count,
     createdBy: row.created_by,
     createdAt: row.created_at,
     updatedBy: row.updated_by,
@@ -524,7 +528,8 @@ export async function moveTask(
       action: "task.moved",
       actorId: scope.actor.userId,
       via,
-      changes: { columnId: ctx.to_column, rank },
+      // `fromColumnId` lets the timeline say where it came from (feature 004 R3).
+      changes: { columnId: ctx.to_column, rank, fromColumnId: ctx.from_column },
       at: now,
     }),
     raw(
@@ -736,6 +741,8 @@ export async function patchTask(
   if (patch.title !== undefined && patch.title !== current.title) {
     set.title = patch.title;
     changes.title = patch.title;
+    // The old title, for "renamed this from … to …" (feature 004 R3).
+    changes.fromTitle = current.title;
   }
   if (patch.description !== undefined && patch.description !== current.description) {
     set.description = patch.description;

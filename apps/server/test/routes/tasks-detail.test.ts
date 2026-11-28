@@ -69,6 +69,7 @@ describe("editing a task", () => {
     expect(events.map((e) => e.action)).toEqual(["task.created", "task.updated", "task.updated"]);
     expect(JSON.parse(events[1]?.changes as string)).toEqual({
       title: "Prepare the laptop",
+      fromTitle: "Prepare laptop",
       descriptionChanged: true,
       priority: "high",
       dueDate: "2026-12-04",

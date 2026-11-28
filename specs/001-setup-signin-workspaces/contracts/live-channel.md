@@ -81,6 +81,12 @@ apply a stale patch; wording comes from the client's catalogue.
 | `TASK_RESTORED` | `{ ref }` | Same refetch; clears the notice |
 | `PROJECT_UPDATED` | — | Refetches the project |
 | `PROJECT_ARCHIVED` / `PROJECT_RESTORED` | `{ byName }` on archive | Refetches the project, which switches it to read-only (or back) with the archived banner |
+| `COMMENT_CREATED` | `{ ref, commentId }` (feature 004) | Refetches the task's timeline and the project's activity if loaded, and the column pages (the comment count) |
+| `COMMENT_UPDATED` | `{ ref, commentId }` (feature 004) | Refetches the task's timeline and the project's activity if loaded |
+| `COMMENT_DELETED` | `{ ref, commentId }` (feature 004) | Same as `COMMENT_CREATED` |
+
+From feature 004, the task messages above also refetch the named task's timeline and the
+project's activity. Refetching never touches the comment composer's text.
 
 ### Project hub server-side API
 

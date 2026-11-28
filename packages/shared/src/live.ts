@@ -51,6 +51,10 @@ export type ProjectLiveMessage = {
   | { type: "PROJECT_UPDATED" }
   | { type: "PROJECT_ARCHIVED"; byName: string }
   | { type: "PROJECT_RESTORED" }
+  // Feature 004 (contracts/live-channel.md).
+  | { type: "COMMENT_CREATED"; ref: string; commentId: string }
+  | { type: "COMMENT_UPDATED"; ref: string; commentId: string }
+  | { type: "COMMENT_DELETED"; ref: string; commentId: string }
 );
 
 export const PROJECT_LIVE_PATH = "/ws/project";

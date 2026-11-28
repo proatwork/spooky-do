@@ -25,6 +25,7 @@ import { adminProviderRoutes } from "./routes/admin/providers";
 import { adminUserRoutes } from "./routes/admin/users";
 import { testCallbackInterceptor } from "./routes/auth-test-callback";
 import { avatarRoutes } from "./routes/avatars";
+import { commentRoutes } from "./routes/comments";
 import { healthRoutes } from "./routes/health";
 import { invitationRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
@@ -90,7 +91,8 @@ const routes = app
   .route("/", adminDomainRoutes)
   .route("/", adminAuditRoutes)
   .route("/", projectRoutes)
-  .route("/", taskRoutes);
+  .route("/", taskRoutes)
+  .route("/", commentRoutes);
 
 app.all("/api/*", () => {
   throw new AppError("NOT_FOUND");

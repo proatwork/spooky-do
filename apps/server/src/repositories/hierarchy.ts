@@ -12,7 +12,7 @@ import {
 } from "@ppm/shared";
 import { type Compilable, type RawBuilder, sql } from "kysely";
 import { AppError } from "../http/errors";
-import { raw } from "./change-events";
+import { changeEventsForTasks, raw } from "./change-events";
 import { type Db, getDb } from "./db";
 import type { WorkspaceScope } from "./scope";
 import { guardedChange, TASK_SELECT, type Task, type TaskRow, toTask } from "./tasks";
@@ -303,6 +303,20 @@ export async function archiveTask(
         changes: { subtreeCount: ctx.subtree_count },
         at: now,
       }),
+      // Each descendant archived with it records that in its own history (feature 004 R3).
+      changeEventsForTasks(
+        db,
+        {
+          workspaceId: scope.workspaceId,
+          action: "task.archived",
+          actorId: scope.actor.userId,
+          via,
+          changes: { archiveRootId: ctx.id },
+          at: now,
+        },
+        sql`from task d where d.archive_root_id = ${ctx.id} and d.id != ${ctx.id}
+          and d.archived_at = ${now}`,
+      ),
     ].filter((q): q is Compilable => q !== null),
   );
   const count = results[ctx.parent_id ? 1 : 0]?.changes ?? 0;
@@ -313,6 +327,9 @@ export async function archiveTask(
   }
   return { count, projectId: ctx.project_id };
 }
+
+/** Where the restore's update sits in its batch, after the descendants' change records. */
+const RESTORE_UPDATE_INDEX = 1;
 
 /**
  * Restores a task and exactly the subtree archived with it (FR-026). A task archived with its
@@ -345,6 +362,20 @@ export async function restoreTask(
   const ownDone = isDoneCategory(ctx.status_category) ? 1 : 0;
   const results = await db.batch(
     [
+      // Before the update, which clears what identifies the subtree (feature 004 R3). Same guard,
+      // so the events are written exactly when the restore happens.
+      changeEventsForTasks(
+        db,
+        {
+          workspaceId: scope.workspaceId,
+          action: "task.restored",
+          actorId: scope.actor.userId,
+          via,
+          changes: { archiveRootId: ctx.id },
+          at: now,
+        },
+        sql`from task d where d.archive_root_id = ${ctx.id} and d.id != ${ctx.id} and (${allowed})`,
+      ),
       raw(
         db,
         sql`update task set archived_at = null, archived_by = null, archive_root_id = null,
@@ -371,7 +402,7 @@ export async function restoreTask(
       }),
     ].filter((q): q is Compilable => q !== null),
   );
-  const count = results[0]?.changes ?? 0;
+  const count = results[RESTORE_UPDATE_INDEX]?.changes ?? 0;
   if (count === 0) {
     const now = await archiveContext(db, scope, ref);
     if (now.archived_at === null) return { count: 0, projectId: ctx.project_id };

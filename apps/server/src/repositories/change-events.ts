@@ -52,3 +52,32 @@ export function changeEventInsert(
       where (${guard})`,
   );
 }
+
+/**
+ * One change record per task that `tasks` selects (`from task d where …`), all with the same
+ * action and payload (feature 004 research R3: a subtree archived or restored with its root).
+ * A subtree can be larger than D1's 100 bound parameters, so the rows are made in one
+ * `INSERT … SELECT`, with IDs from SQLite (32 lowercase hex characters, the shape of `newId()`)
+ * and each task's own next sequence.
+ */
+export function changeEventsForTasks(
+  db: Db,
+  input: Omit<ChangeInput, "subject" | "projectId">,
+  tasks: RawBuilder<unknown>,
+): Compilable {
+  if (!(CHANGE_ACTIONS as readonly string[]).includes(input.action)) {
+    throw new Error(`Unknown change action: ${input.action}`);
+  }
+  return raw(
+    db,
+    sql`insert into change_event
+      (id, workspace_id, project_id, subject_type, subject_id, sequence, action, actor_id, via,
+       changes, created_at)
+      select lower(hex(randomblob(16))), d.workspace_id, d.project_id, 'task', d.id,
+        coalesce((select max(e.sequence) from change_event e
+          where e.subject_type = 'task' and e.subject_id = d.id), 0) + 1,
+        ${input.action}, ${input.actorId}, ${input.via}, ${JSON.stringify(input.changes)},
+        ${input.at}
+      ${tasks} and d.workspace_id = ${input.workspaceId}`,
+  );
+}

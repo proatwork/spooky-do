@@ -1,6 +1,7 @@
 /**
- * Feature 003 FR-030 and constitution IV: every successful write to a project, task or assignee
- * records a change event attributed to its author, and a refused write records none.
+ * Feature 003 FR-030, feature 004 FR-021 and constitution IV: every successful write to a project,
+ * task, assignee or comment records a change event attributed to its author, and a refused write
+ * records none.
  */
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -42,6 +43,25 @@ describe("change events (FR-030)", () => {
       expect(res.status, `${method} ${path}`).toBeLessThan(300);
       expect(await eventCount(), `${method} ${path}`).toBeGreaterThan(before);
     }
+    // Feature 004 FR-021: comment writes too.
+    const ref = task.ref;
+    let commentId = "";
+    for (const [method, cookie] of [
+      ["POST", t.member.cookie],
+      ["PATCH", t.member.cookie],
+      ["DELETE", t.admin.cookie],
+    ] as const) {
+      const before = await eventCount();
+      const path =
+        method === "POST" ? `${ws}/tasks/${ref}/comments` : `${ws}/comments/${commentId}`;
+      const res = await call(
+        req(path, { method, cookie, body: method === "DELETE" ? undefined : { body: method } }),
+      );
+      expect(res.status, `${method} comment`).toBeLessThan(300);
+      if (method === "POST")
+        commentId = ((await res.json()) as { comment: { id: string } }).comment.id;
+      expect(await eventCount(), `${method} comment`).toBe(before + 1);
+    }
     const actors = await getDb(env.DB)
       .k.selectFrom("change_event")
       .select(["actor_id", "via"])
@@ -69,6 +89,22 @@ describe("change events (FR-030)", () => {
       }),
     );
     expect(cycle.status).toBe(422);
+    const viewerComment = await call(
+      req(`${ws}/tasks/${task.ref}/comments`, {
+        method: "POST",
+        cookie: t.viewer.cookie,
+        body: { body: "No" },
+      }),
+    );
+    expect(viewerComment.status).toBe(403);
+    const empty = await call(
+      req(`${ws}/tasks/${task.ref}/comments`, {
+        method: "POST",
+        cookie: t.member.cookie,
+        body: { body: " " },
+      }),
+    );
+    expect(empty.status).toBe(422);
     expect(await eventCount()).toBe(before);
   });
 });

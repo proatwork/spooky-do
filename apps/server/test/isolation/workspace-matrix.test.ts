@@ -87,6 +87,12 @@ const CLASSIFICATION: Record<string, Kind> = {
   "GET /api/workspaces/{id}/projects/{key}/archive": "workspace",
   "POST /api/workspaces/{id}/tasks/{ref}/archive": "workspace",
   "POST /api/workspaces/{id}/tasks/{ref}/restore": "workspace",
+  // Feature 004.
+  "GET /api/workspaces/{id}/tasks/{ref}/timeline": "workspace",
+  "GET /api/workspaces/{id}/projects/{key}/activity": "workspace",
+  "POST /api/workspaces/{id}/tasks/{ref}/comments": "workspace",
+  "PATCH /api/workspaces/{id}/comments/{commentId}": "workspace",
+  "DELETE /api/workspaces/{id}/comments/{commentId}": "workspace",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */
@@ -103,6 +109,8 @@ const BODIES: Record<string, unknown> = {
   "PUT /api/workspaces/{id}/tasks/{ref}/assignees": { userIds: [] },
   "POST /api/workspaces/{id}/tasks/{ref}/reparent": { parent: null },
   "PATCH /api/workspaces/{id}/projects/{key}": { name: "Hijacked" },
+  "POST /api/workspaces/{id}/tasks/{ref}/comments": { body: "Sneaky" },
+  "PATCH /api/workspaces/{id}/comments/{commentId}": { body: "Hijacked" },
 };
 
 /** Fills `{param}` placeholders; anything not given becomes a harmless dummy value. */
@@ -160,6 +168,16 @@ describe("route isolation matrix", () => {
       }),
     );
     const { task } = (await taskInB.json()) as { task: { ref: string } };
+    // Feature 004: a real comment in B.
+    const commentInB = await call(
+      req(`/api/workspaces/${b.id}/tasks/${task.ref}/comments`, {
+        method: "POST",
+        cookie: bOwner.cookie,
+        body: { body: "Secret comment" },
+      }),
+    );
+    expect(commentInB.status).toBe(201);
+    const { comment } = (await commentInB.json()) as { comment: { id: string } };
 
     for (const route of await ourRoutes()) {
       if (CLASSIFICATION[route] !== "workspace") continue;
@@ -173,6 +191,7 @@ describe("route isolation matrix", () => {
             key: project.key,
             ref: task.ref,
             columnId: "wfc_todo",
+            commentId: comment.id,
           }),
           {
             method,
@@ -182,6 +201,28 @@ describe("route isolation matrix", () => {
         ),
       );
       expect([403, 404], route).toContain(res.status);
+      // Feature 004's routes never even admit the workspace exists (FR-020).
+      if (/\/(comments|timeline|activity)\b/.test(template)) expect(res.status, route).toBe(404);
+    }
+    const bComment = await call(
+      req(`/api/workspaces/${b.id}/tasks/${task.ref}/timeline?filter=comments`, {
+        cookie: bOwner.cookie,
+      }),
+    );
+    expect(
+      ((await bComment.json()) as { items: { comment: { body: string } }[] }).items[0]?.comment
+        .body,
+    ).toBe("Secret comment");
+    // A's own admin can't reach B's comment through A's routes either (FR-020).
+    for (const method of ["PATCH", "DELETE"]) {
+      const res = await call(
+        req(`/api/workspaces/${a.id}/comments/${comment.id}`, {
+          method,
+          cookie: attacker.cookie,
+          body: method === "PATCH" ? { body: "Hijacked" } : undefined,
+        }),
+      );
+      expect(res.status, `${method} B's comment via A`).toBe(404);
     }
     // Nothing in B changed.
     const read = await call(
@@ -195,7 +236,7 @@ describe("route isolation matrix", () => {
     });
   });
 
-  it("refuses Viewers on every feature 003 write", async () => {
+  it("refuses Viewers on every feature 003 and 004 write", async () => {
     const w = await createWorkspace();
     const owner = await signedInUser();
     const viewer = await signedInUser();
@@ -215,21 +256,38 @@ describe("route isolation matrix", () => {
         body: { title: "T" },
       }),
     );
+    const posted = await call(
+      req(`/api/workspaces/${w.id}/tasks/VW-1/comments`, {
+        method: "POST",
+        cookie: owner.cookie,
+        body: { body: "By the owner" },
+      }),
+    );
+    const { comment } = (await posted.json()) as { comment: { id: string } };
     let checked = 0;
     for (const route of await ourRoutes()) {
       const [method, template] = route.split(" ") as [string, string];
-      if (method === "GET" || !/\/(projects|tasks)\b/.test(template)) continue;
+      if (method === "GET" || !/\/(projects|tasks|comments)\b/.test(template)) continue;
       checked++;
       const res = await call(
-        req(fill(template, { id: w.id, key: "VW", ref: "VW-1", columnId: "wfc_todo" }), {
-          method,
-          cookie: viewer.cookie,
-          body: BODIES[route] ?? {},
-        }),
+        req(
+          fill(template, {
+            id: w.id,
+            key: "VW",
+            ref: "VW-1",
+            columnId: "wfc_todo",
+            commentId: comment.id,
+          }),
+          {
+            method,
+            cookie: viewer.cookie,
+            body: BODIES[route] ?? {},
+          },
+        ),
       );
       expect(res.status, route).toBe(403);
     }
-    expect(checked).toBeGreaterThanOrEqual(11);
+    expect(checked).toBeGreaterThanOrEqual(14);
   });
 
   it("refuses non-deployment-admins on every deployment-admin route", async () => {

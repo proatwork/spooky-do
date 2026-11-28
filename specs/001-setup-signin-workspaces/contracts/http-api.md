@@ -34,7 +34,9 @@ III).
 | `HIERARCHY_TOO_DEEP` | 422 | Creating or moving a task would go past 5 levels. `details: { atRef }`, the task already at the limit |
 | `HIERARCHY_CYCLE` | 422 | Moving a task under itself or one of its descendants |
 | `PARENT_ARCHIVED` | 409 | Creating under, moving under, or restoring below an archived task. `details: { parentRef }` |
-| `NOT_A_MEMBER` | 422 | Assigning someone who isn't a member of the workspace. `details: { userIds }` |
+| `NOT_A_MEMBER` | 422 | Assigning or mentioning someone who isn't a member of the workspace. `details: { userIds }` |
+| `TASK_ARCHIVED` | 409 | A comment write on an archived task (archived alone or with an ancestor) |
+| `COMMENT_DELETED` | 409 | Editing or deleting a comment that was already deleted |
 
 ## Setup (User Story 1)
 
@@ -176,6 +178,51 @@ Notes:
   (data-model.md). Responses don't include them.
 - **Tasks in an archived project** can be read; every write answers `PROJECT_ARCHIVED`.
 - **Refs are case-insensitive on input** (`eng-42` finds `ENG-42`) and always returned upper-case.
+
+## Comments and activity (feature 004)
+
+Added by feature 004 ([../../004-comments-activity/contracts/http-api.md](../../004-comments-activity/contracts/http-api.md)). Viewers get `FORBIDDEN` for every write; people outside the workspace get `NOT_FOUND`.
+
+### Shapes
+
+**Comment:** `{ id, taskId, authorId, body, createdAt, editedAt, deletedAt, deletedBy, mentions:
+[userId] }`. `body` is `null` and `mentions` is `[]` once deleted.
+
+**Person:** `{ id, name, image, inWorkspace }`.
+
+**TimelineEntry:** `{ id, sequence, at, kind: "comment" | "change", action, actorId, via, changes,
+comment? }`. `comment` is set on `comment.created` entries. `changes` is the recorded payload; it
+never holds comment text.
+
+**ActivityEntry:** `{ ...TimelineEntry, task: { id, ref, title } | null, excerpt? }`. `task` is
+`null` for project-level changes; `excerpt` holds the first 280 characters of a comment.
+
+**TimelinePage:** `{ items, nextCursor, people: { [userId]: Person }, tasks: { [taskId]: { ref,
+title } } }`. The two maps cover every person and task the page's entries refer to.
+
+**Task:** gains `commentCount`, live comments only.
+
+### Endpoints
+
+| Method and path | Role | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /workspaces/{id}/tasks/{ref}/timeline?cursor&filter` | viewer | `filter` = `all` (default) or `comments` | `TimelinePage` of `TimelineEntry`, **newest first**, 50 per page | — | 4 |
+| `GET /workspaces/{id}/projects/{key}/activity?cursor&filter` | viewer | as above | `TimelinePage` of `ActivityEntry`, newest first, 50 per page | — | 4 |
+| `POST /workspaces/{id}/tasks/{ref}/comments` | member | `{ body }` | 201 `{ comment, task: { commentCount } }` | `TASK_ARCHIVED`, `PROJECT_ARCHIVED`, `NOT_A_MEMBER`, `VALIDATION_FAILED` | 4 |
+| `PATCH /workspaces/{id}/comments/{commentId}` | the author (member or admin) | `{ body }` | `{ comment }` | `FORBIDDEN`, `COMMENT_DELETED`, `TASK_ARCHIVED`, `PROJECT_ARCHIVED`, `NOT_A_MEMBER`, `VALIDATION_FAILED` | 4 |
+| `DELETE /workspaces/{id}/comments/{commentId}` | the author, or a workspace admin | — | `{ comment, task: { commentCount } }` | `FORBIDDEN`, `COMMENT_DELETED`, `TASK_ARCHIVED`, `PROJECT_ARCHIVED` | 4 |
+
+Notes:
+
+- **Validation:** `VALIDATION_FAILED` for a comment carries `details: { reason: "empty" | "tooLong",
+  count }`.
+- **Timeline contents:** entries for `comment.edited` and `comment.deleted` aren't listed; the
+  `comment.created` entry carries the comment's current state.
+- **Project activity** also leaves out deleted comments, and descendants' own archive and restore
+  entries.
+- **Comment writes** insert their `change_event` in the same batch (constitution IV).
+- **The author** of a comment can edit it while they can still comment in the workspace (Member or
+  Admin). A deployment admin counts as an admin for deleting.
 
 ## Live channel
 

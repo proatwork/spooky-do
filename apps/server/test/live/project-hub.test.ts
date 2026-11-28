@@ -2,6 +2,7 @@
 import { env, exports } from "cloudflare:workers";
 import { LIVE_CLOSE_RECHECK, LIVE_CLOSE_SESSION_ENDED } from "@ppm/shared";
 import { describe, expect, it } from "vitest";
+import { comment, deleteComment, editComment } from "../support/comments";
 import { call, ORIGIN, req, signedInUser, signIn } from "../support/fixtures";
 import { openLive } from "../support/live";
 import { createProject, createTask, team } from "../support/projects";
@@ -79,6 +80,26 @@ describe("project hub", () => {
     expect(await secondSession.next()).toMatchObject({ type: "TASK_RESTORED", ref: task.ref });
     expect(actor.messages).toEqual([]);
     for (const s of [watcher, actor, secondSession]) s.close();
+  });
+
+  it("tells others about new, edited and deleted comments, never the author's session", async () => {
+    const t = await team();
+    const { project } = await createProject(t);
+    const task = await createTask(t, project.key, { title: "Talk" });
+    const path = hubPath(t.workspaceId, project.id);
+    const watcher = await openLive(t.viewer.cookie, path);
+    const actor = await openLive(t.member.cookie, path);
+    const c = await comment(t, task.ref, "Hello");
+    const base = { projectId: project.id, projectKey: project.key, ref: task.ref, commentId: c.id };
+    expect(await watcher.next()).toMatchObject({ type: "COMMENT_CREATED", ...base });
+    await editComment(t, c.id, "Hello again");
+    expect(await watcher.next()).toMatchObject({ type: "COMMENT_UPDATED", ...base });
+    await deleteComment(t, c.id);
+    expect(await watcher.next()).toMatchObject({ type: "COMMENT_DELETED", ...base });
+    // Comment text never travels on the channel.
+    expect(JSON.stringify(watcher.messages)).not.toContain("Hello");
+    expect(actor.messages).toEqual([]);
+    for (const s of [watcher, actor]) s.close();
   });
 
   it("closes a person's sockets when they leave the workspace or are deactivated", async () => {

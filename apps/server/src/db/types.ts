@@ -53,6 +53,25 @@ export interface ChangeEvent {
   workspace_id: string;
 }
 
+export interface Comment {
+  author_id: string;
+  body: string | null;
+  created_at: number;
+  deleted_at: number | null;
+  deleted_by: string | null;
+  edited_at: number | null;
+  id: string;
+  project_id: string;
+  task_id: string;
+  workspace_id: string;
+}
+
+export interface CommentMention {
+  comment_id: string;
+  user_id: string;
+  workspace_id: string;
+}
+
 export interface D1Migrations {
   applied_at: Generated<string>;
   id: Generated<number | null>;
@@ -166,6 +185,7 @@ export interface Task {
   archived_at: number | null;
   archived_by: string | null;
   column_id: string;
+  comment_count: Generated<number>;
   created_at: number;
   created_by: string;
   depth: Generated<number>;
@@ -241,6 +261,8 @@ export interface DB {
   account: Account;
   audit_log_entry: AuditLogEntry;
   change_event: ChangeEvent;
+  comment: Comment;
+  comment_mention: CommentMention;
   d1_migrations: D1Migrations;
   deployment_settings: DeploymentSettings;
   deployment_state: DeploymentState;

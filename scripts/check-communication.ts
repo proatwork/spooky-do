@@ -29,7 +29,10 @@ function communicationQuotes(spec: string): string[] {
   const quotes: string[] = [];
   for (const row of rows.slice(1)) {
     const wording = row.split("|").at(-2) ?? "";
-    for (const m of wording.matchAll(/"([^"]+)"/g)) quotes.push(m[1] as string);
+    // A quote may contain escaped quotes, e.g. "renamed this to \"{new}\"".
+    for (const m of wording.matchAll(/"((?:[^"\\]|\\.)+)"/g)) {
+      quotes.push((m[1] as string).replace(/\\"/g, '"'));
+    }
   }
   return quotes;
 }

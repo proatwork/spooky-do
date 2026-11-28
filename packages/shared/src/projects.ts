@@ -35,6 +35,10 @@ export const CHANGE_ACTIONS = [
   "task.archived",
   "task.restored",
   "task.assignees_changed",
+  // Feature 004: recorded on the task the comment belongs to (research R2).
+  "comment.created",
+  "comment.edited",
+  "comment.deleted",
 ] as const;
 export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
 

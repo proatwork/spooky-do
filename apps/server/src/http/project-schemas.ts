@@ -59,6 +59,7 @@ export const TaskSchema = z
         inWorkspace: z.boolean(),
       }),
     ),
+    commentCount: z.number(),
     createdBy: z.string(),
     createdAt: z.number(),
     updatedBy: z.string(),

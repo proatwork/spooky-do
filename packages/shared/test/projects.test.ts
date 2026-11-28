@@ -50,7 +50,8 @@ describe("fixed lists", () => {
   });
 
   it("names every change action subject.verb", () => {
-    for (const action of CHANGE_ACTIONS) expect(action).toMatch(/^(project|task)\.[a-z_]+$/);
+    for (const action of CHANGE_ACTIONS)
+      expect(action).toMatch(/^(project|task|comment)\.[a-z_]+$/);
   });
 });
 

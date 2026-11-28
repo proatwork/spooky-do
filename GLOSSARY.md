@@ -30,3 +30,7 @@ The UI, API, docs and plugin reference use these terms word for word (constituti
 | **Priority** | None, Low, Medium, High or Urgent. | `task.priority` |
 | **Assignee** | A workspace member a task is assigned to. A task can have several. | `task_assignee` |
 | **Archive** (task or project) | Taking a task (with its subtasks) or a project out of view without deleting it. It can be restored. | `task.archived_at`, `project.archived_at` |
+| **Comment** | A message a Member or Admin writes on a task, in Markdown. Its author can edit or delete it; a deleted comment leaves "Comment deleted" in its place and its text is gone. | `comment` |
+| **Mention** | A reference to a workspace member inside a comment, written by typing "@" and picking the person. It shows their current name. | `comment_mention`; `@[name](mention:userId)` in the text |
+| **Timeline** | A task's story on its page: its comments and recorded changes, oldest first. | `change_event` rows of the task |
+| **Activity** (of a project) | The project's recent changes and comments across its tasks, newest first. | `change_event` rows of the project |
