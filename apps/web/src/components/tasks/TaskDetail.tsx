@@ -43,6 +43,8 @@ export function TaskDetail({
   properties,
   layout = "drawer",
   placeholder = false,
+  highlight,
+  onHighlightShown,
 }: {
   workspaceId: string;
   project: Project;
@@ -58,6 +60,9 @@ export function TaskDetail({
   layout?: "drawer" | "page";
   /** The cached card stands in while the task loads: nothing is editable yet. */
   placeholder?: boolean;
+  /** Feature 006: the timeline entry a notification opened, see `Timeline`. */
+  highlight?: { eventId: string; sequence?: number };
+  onHighlightShown?: () => void;
 }) {
   const { t } = useTranslation();
   const store = useStoreTask(workspaceId, project.key);
@@ -195,6 +200,8 @@ export function TaskDetail({
             closed={closed}
             isAdmin={isAdmin}
             headingLevel={sectionLevel}
+            {...(highlight ? { highlight } : {})}
+            {...(onHighlightShown ? { onHighlightShown } : {})}
           />
         </>
       )}

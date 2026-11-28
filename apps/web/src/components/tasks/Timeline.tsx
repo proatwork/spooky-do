@@ -4,8 +4,10 @@
  * only" filter remembered in this browser, and the composer above it (feature 005), or the notice
  * that says why there's none.
  */
+
+import { HIGHLIGHT_MS } from "@ppm/shared";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useMemo } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   createCommentOptimistically,
@@ -28,7 +30,7 @@ import type { Mentionable } from "../ui/mention-textarea";
 import { SegmentedControl } from "../ui/segmented-control";
 import { ErrorState, Skeleton } from "../ui/states";
 import { CommentComposer } from "./CommentComposer";
-import { TimelineEntry } from "./TimelineEntry";
+import { entryDomId, TimelineEntry } from "./TimelineEntry";
 
 /** Why the composer isn't shown, if it isn't (spec Communication "Read-only thread", "Viewer"). */
 export type ClosedReason = "viewer" | "task" | "project" | "workspace" | null;
@@ -41,6 +43,8 @@ export function Timeline({
   closed,
   isAdmin,
   headingLevel = 2,
+  highlight,
+  onHighlightShown,
 }: {
   workspaceId: string;
   projectKey: string;
@@ -50,13 +54,21 @@ export function Timeline({
   isAdmin: boolean;
   /** One level below the task's title: 2 on the full page, 3 in the drawer. */
   headingLevel?: 2 | 3;
+  /** Feature 006 research R7: the entry a notification links to, and its sequence. */
+  highlight?: { eventId: string; sequence?: number };
+  /** Called once the highlight has been shown, so the address can drop it. */
+  onHighlightShown?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useTimelineFilter();
-  const timeline = useInfiniteQuery(timelineQuery(workspaceId, taskRef, filter));
+  const [rememberedFilter, setFilter] = useTimelineFilter();
+  // A deep-linked change must be on screen, so a highlighted load shows everything.
+  const filter = highlight ? "all" : rememberedFilter;
+  const timeline = useInfiniteQuery(
+    timelineQuery(workspaceId, taskRef, filter, highlight?.sequence),
+  );
   const { data: me } = useQuery(meQuery);
   const canComment = closed === null;
   const members = useQuery({ ...membersQuery(workspaceId), enabled: canComment });
@@ -81,6 +93,11 @@ export function Timeline({
   // Newest first from the API; shown oldest first, earlier pages on request (research R9).
   const entries = (timeline.data?.pages.flatMap((p) => p.items) ?? []).slice().reverse();
   const hasComments = entries.some((e) => e.kind === "comment");
+  const highlighted = useHighlight(
+    highlight?.eventId,
+    entries.some((e) => e.id === highlight?.eventId),
+    onHighlightShown,
+  );
 
   // An archived project already says so in the banner at the top of the task page, so the
   // thread doesn't repeat the same sentence; the other reasons aren't shown anywhere else.
@@ -124,6 +141,7 @@ export function Timeline({
               <TimelineEntry
                 key={entry.id}
                 entry={entry}
+                highlighted={entry.id === highlighted}
                 ctx={ctx}
                 mentions={mentions}
                 people={people}
@@ -179,4 +197,30 @@ export function Timeline({
       {body}
     </section>
   );
+}
+
+/**
+ * Scrolls a deep-linked entry into view once it has loaded and marks it for `HIGHLIGHT_MS`
+ * (contracts/ui-contract.md "Task drawer and full page"). Returns the entry marked right now.
+ */
+function useHighlight(
+  eventId: string | undefined,
+  loaded: boolean,
+  onShown: (() => void) | undefined,
+): string | undefined {
+  const [marked, setMarked] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!eventId || !loaded) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    document
+      .getElementById(entryDomId(eventId))
+      ?.scrollIntoView?.({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    setMarked(eventId);
+    const timer = window.setTimeout(() => {
+      setMarked(undefined);
+      onShown?.();
+    }, HIGHLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [eventId, loaded, onShown]);
+  return marked;
 }

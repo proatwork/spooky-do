@@ -18,6 +18,8 @@ import ReconnectingWebSocket, { type Options } from "partysocket/ws";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "./api";
 import { type Me, meQuery } from "./me";
+import { myTasksKeys } from "./my-tasks";
+import { notificationKeys } from "./notifications";
 import { sessionQuery } from "./session";
 import { forgetWorkspace, workspaceKeys } from "./workspaces";
 
@@ -164,6 +166,14 @@ export async function handleLiveMessage(
     case "ACCOUNT_DEACTIVATED":
       deps.end(DEACTIVATED_SIGN_IN_PATH);
       return;
+    // Feature 006 (contracts/live-channel.md "Notification messages").
+    case "NOTIFICATIONS_CHANGED":
+      queryClient.setQueryData(notificationKeys.count, message.unreadCount);
+      await queryClient.invalidateQueries({ queryKey: ["notifications", "inbox"] });
+      return;
+    case "MY_TASKS_CHANGED":
+      await queryClient.invalidateQueries({ queryKey: myTasksKeys.workspace(message.workspaceId) });
+      return;
   }
 }
 
@@ -218,6 +228,9 @@ export function startLiveClient(sessionId: string, deps: LiveDeps): LiveClient {
       const before = new Set(
         queryClient.getQueryData<Me>(meQuery.queryKey)?.workspaces.map((w) => w.id),
       );
+      // Notifications and My tasks may have changed while away (feature 006 R8).
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+      void queryClient.invalidateQueries({ queryKey: myTasksKeys.all });
       void refetchMe(queryClient).then((signedIn) => {
         if (!signedIn) return end(SIGN_IN_PATH);
         const after = new Set(

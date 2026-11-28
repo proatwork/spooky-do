@@ -169,6 +169,11 @@ function WorkspacePages({ workspace }: { workspace: MeWorkspace }) {
         </NavLink>
       </li>
       <li>
+        <NavLink to="/workspace/$id/my-tasks" params={params}>
+          {t("myTasks.title")}
+        </NavLink>
+      </li>
+      <li>
         <NavLink to="/workspace/$id/members" params={params}>
           {t("workspace.members")}
         </NavLink>

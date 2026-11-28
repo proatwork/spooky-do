@@ -14,6 +14,7 @@ import { ReadOnlyNotice } from "../projects/ReadOnlyNotice";
 import { buttonClass } from "../ui/button";
 import { SidePanel, SidePanelClose } from "../ui/drawer";
 import { ErrorState, Skeleton } from "../ui/states";
+import { FollowButton } from "./FollowButton";
 import { TaskActions } from "./TaskActions";
 import { TaskDetail } from "./TaskDetail";
 import { TaskProperties } from "./TaskProperties";
@@ -148,6 +149,14 @@ function DrawerContent({
       <header className="flex min-h-12 shrink-0 items-center gap-1 border-b border-line px-4">
         <span className="font-mono text-sm text-muted">{taskRef}</span>
         <div className="ml-auto flex items-center gap-1">
+          {data ? (
+            <FollowButton
+              workspaceId={workspaceId}
+              taskRef={taskRef}
+              following={data.following}
+              disabled={placeholder}
+            />
+          ) : null}
           {editable && data && project.data ? (
             <TaskActions
               workspaceId={workspaceId}

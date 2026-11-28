@@ -10,12 +10,15 @@ import {
   Archive,
   ArrowLeft,
   ArrowUpRight,
+  Bell,
+  BellOff,
   Calendar,
   Check,
   ChevronDown,
   Circle,
   CircleCheck,
   CircleDashed,
+  CircleUserRound,
   CircleX,
   Contrast,
   Ellipsis,
@@ -81,6 +84,11 @@ export const ActivityIcon = icon(Activity);
 export const ArchiveIcon = icon(Archive);
 export const SettingsIcon = icon(Settings);
 export const UserIcon = icon(User);
+// Feature 006: the bell, following, and My tasks.
+export const BellIcon = icon(Bell);
+export const BellOffIcon = icon(BellOff);
+export const MyTasksIcon = icon(CircleUserRound);
+export const DotIcon = icon(Circle);
 
 const PRIORITY_ICONS = [Minus, SignalLow, SignalMedium, SignalHigh, OctagonAlert] as const;
 

@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ReadOnlyNotice } from "../../../../../components/projects/ReadOnlyNotice";
+import { FollowButton } from "../../../../../components/tasks/FollowButton";
 import { TaskActions } from "../../../../../components/tasks/TaskActions";
 import { TaskDetail } from "../../../../../components/tasks/TaskDetail";
 import { TaskProperties } from "../../../../../components/tasks/TaskProperties";
@@ -15,14 +17,40 @@ import { useTaskSurface } from "../../../../../lib/task-surface";
  * phones). Every task link opens it, and a link survives the sign-in redirect through 001's `next`
  * parameter, like any other signed-in page.
  */
+/** Feature 006 research R7: a notification links here with the change to show. */
+interface TaskPageSearch {
+  highlight?: string;
+  through?: number;
+}
+
+export function validateTaskPageSearch(search: Record<string, unknown>): TaskPageSearch {
+  const highlight = typeof search.highlight === "string" ? search.highlight : undefined;
+  const through = Number(search.through);
+  return {
+    ...(highlight ? { highlight } : {}),
+    ...(Number.isInteger(through) && through > 0 ? { through } : {}),
+  };
+}
+
 export const Route = createFileRoute("/_app/workspace/$id_/t/$ref")({
+  validateSearch: validateTaskPageSearch,
   component: TaskPage,
 });
 
 function TaskPage() {
   const { t } = useTranslation();
   const { id, ref } = Route.useParams();
+  const search = Route.useSearch();
   const navigate = useNavigate();
+  // Shown once: the address keeps `through`, so the loaded timeline stays the same.
+  const dropHighlight = useCallback(() => {
+    void navigate({
+      to: "/workspace/$id/t/$ref",
+      params: { id, ref },
+      search: (old: TaskPageSearch) => ({ ...(old.through ? { through: old.through } : {}) }),
+      replace: true,
+    });
+  }, [navigate, id, ref]);
   const surface = useTaskSurface(id, ref);
   const { task, project, canEdit, isAdmin, isViewer } = surface;
   useProjectLive(id, project.data?.project.id);
@@ -62,8 +90,9 @@ function TaskPage() {
             </li>
           </ol>
         </nav>
-        {editable ? (
-          <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
+          <FollowButton workspaceId={id} taskRef={data.task.ref} following={data.following} />
+          {editable ? (
             <TaskActions
               workspaceId={id}
               projectKey={p.key}
@@ -72,8 +101,8 @@ function TaskPage() {
                 navigate({ to: "/workspace/$id/p/$key", params: { id, key: p.key } })
               }
             />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
       <ReadOnlyNotice archived={data.projectArchived} viewer={isViewer} />
       <TaskDetail
@@ -87,6 +116,15 @@ function TaskPage() {
         isAdmin={isAdmin}
         headingLevel={1}
         layout="page"
+        {...(search.highlight
+          ? {
+              highlight: {
+                eventId: search.highlight,
+                ...(search.through ? { sequence: search.through } : {}),
+              },
+              onHighlightShown: dropHighlight,
+            }
+          : {})}
         properties={
           <PropertiesPanel>
             <TaskProperties

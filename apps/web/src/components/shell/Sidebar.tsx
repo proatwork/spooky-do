@@ -9,6 +9,7 @@ import { dismissAppearanceError, useAppearance } from "../../lib/appearance";
 import { landingWorkspaceId } from "../../lib/landing";
 import { meQuery } from "../../lib/me";
 import { sessionQuery } from "../../lib/session";
+import { BellButton } from "../notifications/BellButton";
 import { WorkspaceSwitcher } from "../WorkspaceSwitcher";
 import { AccountMenu } from "./AccountMenu";
 import { AdminNav } from "./AdminNav";
@@ -63,8 +64,12 @@ export function Sidebar() {
     <div className="flex h-full min-h-0 flex-col gap-2">
       {/* Kept in the admin view too, as 001's header had it, but naming no workspace there:
           the person isn't in one while in Admin. */}
-      <div className="px-3 pt-3">
-        <WorkspaceSwitcher currentId={inAdmin ? undefined : current?.id} />
+      <div className="flex items-center gap-1 px-3 pt-3">
+        <div className="min-w-0 flex-1">
+          <WorkspaceSwitcher currentId={inAdmin ? undefined : current?.id} />
+        </div>
+        {/* Feature 006: one inbox across workspaces, so the bell sits outside any of them. */}
+        <BellButton />
       </div>
       <nav
         aria-label={t("shell.main")}

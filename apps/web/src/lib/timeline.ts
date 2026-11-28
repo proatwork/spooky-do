@@ -45,16 +45,28 @@ const filterQuery = (filter: TimelineFilter, cursor: string | undefined) => ({
 });
 
 /** Pages newest first; the timeline shows them reversed, oldest at the top (research R9). */
-export const timelineQuery = (workspaceId: string, ref: string, filter: TimelineFilter) =>
+export const timelineQuery = (
+  workspaceId: string,
+  ref: string,
+  filter: TimelineFilter,
+  /** Feature 006 research R7: the first page reaches down to this entry's sequence. */
+  through?: number,
+) =>
   infiniteQueryOptions({
-    queryKey: timelineKeys.taskFiltered(workspaceId, ref, filter),
+    queryKey:
+      through === undefined
+        ? timelineKeys.taskFiltered(workspaceId, ref, filter)
+        : ([...timelineKeys.taskFiltered(workspaceId, ref, filter), { through }] as const),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last: TimelinePage) => last.nextCursor ?? undefined,
     queryFn: ({ pageParam }) =>
       unwrap<TimelinePage>(
         api.api.workspaces[":id"].tasks[":ref"].timeline.$get({
           param: { id: workspaceId, ref },
-          query: filterQuery(filter, pageParam),
+          query: {
+            ...filterQuery(filter, pageParam),
+            ...(through !== undefined && !pageParam ? { through: String(through) } : {}),
+          },
         }),
       ),
   });

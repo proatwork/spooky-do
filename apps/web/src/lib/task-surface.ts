@@ -58,7 +58,12 @@ export function useTaskSurface(
     placeholderData: (): TaskDetail | undefined => {
       const cached = key ? cachedTask(queryClient, workspaceId, key, ref) : undefined;
       return cached
-        ? { task: cached, projectArchived: project.data?.project.archivedAt != null }
+        ? {
+            task: cached,
+            projectArchived: project.data?.project.archivedAt != null,
+            // Unknown until the task itself loads; the Follow button waits for it.
+            following: false,
+          }
         : undefined;
     },
   });

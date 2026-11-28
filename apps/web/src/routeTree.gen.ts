@@ -15,6 +15,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
 import { Route as AppChangePasswordRouteImport } from './routes/_app/change-password'
+import { Route as AppInboxRouteImport } from './routes/_app/inbox'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as InvitationIdRouteImport } from './routes/invitation/$id'
@@ -30,6 +31,7 @@ import { Route as AppWorkspaceIdRouteRouteImport } from './routes/_app/workspace
 import { Route as AppWorkspaceIdIndexRouteImport } from './routes/_app/workspace/$id/index'
 import { Route as AppWorkspaceIdAuditRouteImport } from './routes/_app/workspace/$id/audit'
 import { Route as AppWorkspaceIdMembersRouteImport } from './routes/_app/workspace/$id/members'
+import { Route as AppWorkspaceIdMyTasksRouteImport } from './routes/_app/workspace/$id/my-tasks'
 import { Route as AppWorkspaceIdSettingsRouteImport } from './routes/_app/workspace/$id/settings'
 import { Route as AppWorkspaceIdProjectsArchivedRouteImport } from './routes/_app/workspace/$id/projects/archived'
 import { Route as AppWorkspaceIdPKeyRouteRouteImport } from './routes/_app/workspace/$id_/p/$key/route'
@@ -68,6 +70,11 @@ const AppAdminRouteRoute = AppAdminRouteRouteImport.update({
 const AppChangePasswordRoute = AppChangePasswordRouteImport.update({
   id: '/change-password',
   path: '/change-password',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInboxRoute = AppInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOnboardingRoute = AppOnboardingRouteImport.update({
@@ -145,6 +152,11 @@ const AppWorkspaceIdMembersRoute = AppWorkspaceIdMembersRouteImport.update({
   path: '/members',
   getParentRoute: () => AppWorkspaceIdRouteRoute,
 } as any)
+const AppWorkspaceIdMyTasksRoute = AppWorkspaceIdMyTasksRouteImport.update({
+  id: '/my-tasks',
+  path: '/my-tasks',
+  getParentRoute: () => AppWorkspaceIdRouteRoute,
+} as any)
 const AppWorkspaceIdSettingsRoute = AppWorkspaceIdSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -206,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/admin': typeof AppAdminRouteRouteWithChildren
   '/change-password': typeof AppChangePasswordRoute
+  '/inbox': typeof AppInboxRoute
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
   '/invitation/$id': typeof InvitationIdRoute
@@ -220,6 +233,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AppAdminIndexRoute
   '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
   '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
+  '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/workspace/$id/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
@@ -236,6 +250,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/change-password': typeof AppChangePasswordRoute
+  '/inbox': typeof AppInboxRoute
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
   '/invitation/$id': typeof InvitationIdRoute
@@ -250,6 +265,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminIndexRoute
   '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
   '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
+  '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/workspace/$id': typeof AppWorkspaceIdIndexRoute
   '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
@@ -268,6 +284,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/admin': typeof AppAdminRouteRouteWithChildren
   '/_app/change-password': typeof AppChangePasswordRoute
+  '/_app/inbox': typeof AppInboxRoute
   '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/profile': typeof AppProfileRoute
   '/invitation/$id': typeof InvitationIdRoute
@@ -283,6 +300,7 @@ export interface FileRoutesById {
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
   '/_app/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
+  '/_app/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/_app/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/_app/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/_app/workspace/$id_/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
@@ -303,6 +321,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/admin'
     | '/change-password'
+    | '/inbox'
     | '/onboarding'
     | '/profile'
     | '/invitation/$id'
@@ -317,6 +336,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/workspace/$id/audit'
     | '/workspace/$id/members'
+    | '/workspace/$id/my-tasks'
     | '/workspace/$id/settings'
     | '/workspace/$id/'
     | '/workspace/$id/p/$key'
@@ -333,6 +353,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/change-password'
+    | '/inbox'
     | '/onboarding'
     | '/profile'
     | '/invitation/$id'
@@ -347,6 +368,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/workspace/$id/audit'
     | '/workspace/$id/members'
+    | '/workspace/$id/my-tasks'
     | '/workspace/$id/settings'
     | '/workspace/$id'
     | '/workspace/$id/projects/archived'
@@ -364,6 +386,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_app/admin'
     | '/_app/change-password'
+    | '/_app/inbox'
     | '/_app/onboarding'
     | '/_app/profile'
     | '/invitation/$id'
@@ -379,6 +402,7 @@ export interface FileRouteTypes {
     | '/_app/admin/'
     | '/_app/workspace/$id/audit'
     | '/_app/workspace/$id/members'
+    | '/_app/workspace/$id/my-tasks'
     | '/_app/workspace/$id/settings'
     | '/_app/workspace/$id/'
     | '/_app/workspace/$id_/p/$key'
@@ -443,6 +467,13 @@ declare module '@tanstack/react-router' {
       path: '/change-password'
       fullPath: '/change-password'
       preLoaderRoute: typeof AppChangePasswordRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inbox': {
+      id: '/_app/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AppInboxRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/onboarding': {
@@ -550,6 +581,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdMembersRouteImport
       parentRoute: typeof AppWorkspaceIdRouteRoute
     }
+    '/_app/workspace/$id/my-tasks': {
+      id: '/_app/workspace/$id/my-tasks'
+      path: '/my-tasks'
+      fullPath: '/workspace/$id/my-tasks'
+      preLoaderRoute: typeof AppWorkspaceIdMyTasksRouteImport
+      parentRoute: typeof AppWorkspaceIdRouteRoute
+    }
     '/_app/workspace/$id/settings': {
       id: '/_app/workspace/$id/settings'
       path: '/settings'
@@ -648,6 +686,7 @@ const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
 interface AppWorkspaceIdRouteRouteChildren {
   AppWorkspaceIdAuditRoute: typeof AppWorkspaceIdAuditRoute
   AppWorkspaceIdMembersRoute: typeof AppWorkspaceIdMembersRoute
+  AppWorkspaceIdMyTasksRoute: typeof AppWorkspaceIdMyTasksRoute
   AppWorkspaceIdSettingsRoute: typeof AppWorkspaceIdSettingsRoute
   AppWorkspaceIdIndexRoute: typeof AppWorkspaceIdIndexRoute
   AppWorkspaceIdProjectsArchivedRoute: typeof AppWorkspaceIdProjectsArchivedRoute
@@ -656,6 +695,7 @@ interface AppWorkspaceIdRouteRouteChildren {
 const AppWorkspaceIdRouteRouteChildren: AppWorkspaceIdRouteRouteChildren = {
   AppWorkspaceIdAuditRoute: AppWorkspaceIdAuditRoute,
   AppWorkspaceIdMembersRoute: AppWorkspaceIdMembersRoute,
+  AppWorkspaceIdMyTasksRoute: AppWorkspaceIdMyTasksRoute,
   AppWorkspaceIdSettingsRoute: AppWorkspaceIdSettingsRoute,
   AppWorkspaceIdIndexRoute: AppWorkspaceIdIndexRoute,
   AppWorkspaceIdProjectsArchivedRoute: AppWorkspaceIdProjectsArchivedRoute,
@@ -691,6 +731,7 @@ const AppWorkspaceIdPKeyRouteRouteWithChildren =
 interface AppRouteChildren {
   AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
   AppChangePasswordRoute: typeof AppChangePasswordRoute
+  AppInboxRoute: typeof AppInboxRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppProfileRoute: typeof AppProfileRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -702,6 +743,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRouteRoute: AppAdminRouteRouteWithChildren,
   AppChangePasswordRoute: AppChangePasswordRoute,
+  AppInboxRoute: AppInboxRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppProfileRoute: AppProfileRoute,
   AppIndexRoute: AppIndexRoute,

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { NotificationSettings } from "../../components/notifications/NotificationSettings";
 import { AppearanceSection } from "../../components/profile/AppearanceSection";
 import { AvatarSection } from "../../components/profile/AvatarSection";
 import { ConnectedAccounts } from "../../components/profile/ConnectedAccounts";
@@ -39,6 +40,7 @@ function ProfilePage() {
       ) : (
         <div className="flex flex-col">
           <AppearanceSection />
+          <NotificationSettings />
           <SettingsSection title={t("profile.detailsTitle")}>
             <div className="max-w-md">
               <ProfileForm user={me.user} />

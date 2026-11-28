@@ -12,7 +12,7 @@ const waitFor = async <T>(
 ) => {
   const deadline = Date.now() + 4000;
   while (Date.now() < deadline) {
-    const found = socket.messages.find(pred);
+    const found = (socket.messages as unknown[]).find(pred);
     if (found) return found;
     await new Promise((r) => setTimeout(r, 20));
   }

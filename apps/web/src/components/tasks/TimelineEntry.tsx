@@ -45,6 +45,9 @@ export interface EntryPermissions {
   isAdmin: boolean;
 }
 
+/** A deep-linked entry (feature 006 research R7): an outline and tint, not colour alone. */
+const HIGHLIGHT = "rounded-md bg-accent-soft outline-2 outline-offset-2 outline-accent";
+
 export function TimelineEntry({
   entry,
   ctx,
@@ -53,8 +56,11 @@ export function TimelineEntry({
   people,
   onEdit,
   onDelete,
+  highlighted = false,
 }: {
   entry: Entry;
+  /** Opened from a notification: scrolled to and marked for a moment. */
+  highlighted?: boolean;
   ctx: SentenceContext;
   mentions: MentionContext;
   permissions: EntryPermissions;
@@ -70,7 +76,10 @@ export function TimelineEntry({
 
   if (entry.kind !== "comment" || !entry.comment) {
     return (
-      <li className="flex items-start gap-3 py-2">
+      <li
+        id={entryDomId(entry.id)}
+        className={`flex items-start gap-3 py-2 ${highlighted ? HIGHLIGHT : ""}`}
+      >
         <UserAvatar name={actorName} image={actor?.image ?? null} size={AVATAR_PX} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {sentencesFor(entry, ctx).map((sentence) => (
@@ -97,11 +106,16 @@ export function TimelineEntry({
       people={people}
       onEdit={onEdit}
       onDelete={onDelete}
+      highlighted={highlighted}
     />
   );
 }
 
+/** The DOM id of a timeline entry, for scrolling a deep-linked one into view. */
+export const entryDomId = (id: string) => `timeline-entry-${id}`;
+
 function CommentEntry({
+  highlighted,
   entry,
   comment,
   authorName,
@@ -114,6 +128,7 @@ function CommentEntry({
   onEdit,
   onDelete,
 }: {
+  highlighted: boolean;
   entry: Entry;
   comment: NonNullable<Entry["comment"]>;
   authorName: string;
@@ -196,7 +211,10 @@ function CommentEntry({
   );
 
   return (
-    <li className="flex items-start gap-3 py-2">
+    <li
+      id={entryDomId(entry.id)}
+      className={`flex items-start gap-3 py-2 ${highlighted ? HIGHLIGHT : ""}`}
+    >
       <UserAvatar name={authorName} image={authorImage} size={AVATAR_PX} />
       <div className="min-w-0 flex-1 rounded-lg border border-line bg-surface-raised px-3 py-2">
         <div className="flex items-start justify-between gap-2">

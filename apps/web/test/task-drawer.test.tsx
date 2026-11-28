@@ -76,7 +76,7 @@ describe("opening a task from the board", () => {
     expect(within(panel).getByRole("button", { name: "Priority: High" })).toBeTruthy();
   });
 
-  it("holds, in order, the number, Archive, Open full page, Task actions and Close task", async () => {
+  it("holds, in order, the number, Follow, Archive, Open full page, Task actions and Close task", async () => {
     board();
     renderApp("/workspace/eng/p/ONB/board?task=ONB-1");
     const panel = await drawer();
@@ -88,7 +88,7 @@ describe("opening a task from the board", () => {
     const controls = [...header.querySelectorAll("button, a")].map(
       (el) => el.getAttribute("aria-label") ?? el.textContent,
     );
-    expect(controls).toEqual(["Archive", "Open full page", "Task actions", "Close task"]);
+    expect(controls).toEqual(["Follow", "Archive", "Open full page", "Task actions", "Close task"]);
     expect(within(header).getByRole("link", { name: "Open full page" }).getAttribute("href")).toBe(
       "/workspace/eng/t/ONB-1",
     );

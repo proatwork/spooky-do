@@ -68,7 +68,7 @@ describe("workspace sidebar", () => {
   it("shows a member Home and Members, marking the current page", async () => {
     shell("/workspace/hr/members");
     const nav = await main();
-    expect(linkNames(nav)).toEqual(["Home", "Members"]);
+    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members"]);
     expect(within(nav).getByRole("link", { name: "Members" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -80,7 +80,7 @@ describe("workspace sidebar", () => {
   it("adds Settings and Audit log for the workspace's admins", async () => {
     shell("/workspace/eng");
     const nav = await main();
-    expect(linkNames(nav)).toEqual(["Home", "Members", "Settings", "Audit log"]);
+    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members", "Settings", "Audit log"]);
     expect(within(nav).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -127,7 +127,7 @@ describe("workspace sidebar", () => {
   it("keeps the last workspace's pages on pages outside a workspace", async () => {
     shell("/profile", { lastWorkspaceId: "hr" });
     const nav = await main();
-    expect(linkNames(nav)).toEqual(["Home", "Members"]);
+    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members"]);
   });
 });
 
