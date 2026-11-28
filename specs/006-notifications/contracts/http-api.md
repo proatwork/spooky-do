@@ -66,7 +66,7 @@ Notes:
   tasks and projects (it's personal, not a change to the work). It records `task.followed` or
   `task.unfollowed` in the same batch (FR-031), only when the state actually changes.
 - **Read states and settings** record no change events (FR-031).
-- **Read-state writes** push `NOTIFICATIONS_CHANGED` to the caller's other sessions
+- **Read-state writes** push `NOTIFICATIONS_CHANGED` to all the caller's open screens
   ([live-channel.md](./live-channel.md)).
 - **Settings** accept only the five update types; `mention` or `assigned` in the body is
   `VALIDATION_FAILED` with `details: { reason: "alwaysOn" }`.

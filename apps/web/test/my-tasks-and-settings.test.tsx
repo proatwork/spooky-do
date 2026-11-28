@@ -89,6 +89,6 @@ describe("notification settings", () => {
         status: false,
       }),
     );
-    await waitFor(() => expect(status.getAttribute("aria-checked")).toBe("false"));
+    await waitFor(() => expect((status as HTMLInputElement).checked).toBe(false));
   });
 });

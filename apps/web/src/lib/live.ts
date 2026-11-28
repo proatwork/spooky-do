@@ -222,6 +222,9 @@ export function startLiveClient(sessionId: string, deps: LiveDeps): LiveClient {
   socket.addEventListener("open", () => {
     opens++;
     openedSinceClose = true;
+    // A notification pushed between loading the page and this socket opening would be missed:
+    // the count is cheap to re-read (feature 006 research R8).
+    if (opens === 1) void queryClient.invalidateQueries({ queryKey: notificationKeys.count });
     if (opens > 1) {
       // A message missed while disconnected can't leave stale access: refetch, then drop the cached
       // data of every workspace that is no longer in /api/me.

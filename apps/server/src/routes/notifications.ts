@@ -156,15 +156,17 @@ function settingsPatch(body: Record<string, boolean>): Partial<NotificationSetti
   return patch;
 }
 
-/** Tells the person's other screens their count changed (contracts/live-channel.md). */
+/**
+ * Tells the person's open screens their count changed (contracts/live-channel.md). Sent to every
+ * socket, the acting one included: two tabs of one browser share a session, so excluding it would
+ * skip the other tab, and the count is absolute, so receiving it twice changes nothing.
+ */
 function pushCount(c: Context<AppEnv>, count: number) {
   c.executionCtx.waitUntil(
-    pushToUser(
-      c.env,
-      c.var.principal.userId,
-      { type: "NOTIFICATIONS_CHANGED", unreadCount: count },
-      { excludeSessionId: c.var.principal.sessionId },
-    ),
+    pushToUser(c.env, c.var.principal.userId, {
+      type: "NOTIFICATIONS_CHANGED",
+      unreadCount: count,
+    }),
   );
 }
 

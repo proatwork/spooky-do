@@ -7,7 +7,7 @@ by the first implementation task. These are **per-person** messages on `/ws/user
 | Type | Payload | Sent by | When | Client reaction |
 |---|---|---|---|---|
 | `NOTIFICATIONS_CHANGED` | `{ unreadCount }` | the outbox consumer | after a batch that created or extended a notification for this person commits | set the bell count; invalidate the inbox query |
-| `NOTIFICATIONS_CHANGED` | `{ unreadCount }` | read, unread and read-all endpoints | after the write commits, to the caller's other sessions (`excludeSessionId`) | as above |
+| `NOTIFICATIONS_CHANGED` | `{ unreadCount }` | read, unread and read-all endpoints | after the write commits, to every socket of the caller, the acting tab included (tabs of one browser share a session; the count is absolute) | as above |
 | `MY_TASKS_CHANGED` | `{ workspaceId }` | the outbox consumer | a task's status, assignees, priority, due date or archive state changed; sent to current and removed assignees, the actor included | invalidate My tasks for that workspace |
 
 - **Reconnecting:** as in 001, the client refetches the unread count (and an open inbox or My tasks)

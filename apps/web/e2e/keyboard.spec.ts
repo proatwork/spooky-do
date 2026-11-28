@@ -7,7 +7,9 @@ import {
   ADMIN,
   afterPickup,
   FIRST_WORKSPACE,
+  newMemberInNewWorkspace,
   openWorkspace,
+  sameOrigin,
   settledGoto,
   signIn,
   unique,
@@ -379,4 +381,48 @@ test("comments work from the keyboard alone (feature 004)", async ({
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Comments only" })).toBeChecked();
   await expect(activity.getByRole("listitem")).toHaveCount(1);
+});
+
+test("the inbox works from the keyboard alone (feature 006)", async ({
+  page,
+  browser,
+  browserName,
+}, testInfo) => {
+  TAB = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await signIn(page, ADMIN.email, ADMIN.password);
+  const m = await newMemberInNewWorkspace(browser, page, testInfo, "KeyInbox");
+  const base = `/api/workspaces/${m.workspaceId}`;
+  const headers = sameOrigin(page);
+  await m.page.request.post(`${base}/projects`, {
+    data: { name: "Onboarding", key: "ONB" },
+    headers: sameOrigin(m.page),
+  });
+  await m.page.request.post(`${base}/projects/ONB/tasks`, {
+    data: { title: "Prepare laptop" },
+    headers: sameOrigin(m.page),
+  });
+  const me = (await (await m.page.request.get("/api/me")).json()) as {
+    user: { id: string; name: string };
+  };
+  await page.request.post(`${base}/tasks/ONB-1/comments`, {
+    data: { body: `Look @[${me.user.name}](mention:${me.user.id})` },
+    headers,
+  });
+  const p = m.page;
+  await settledGoto(p, `/workspace/${m.workspaceId}`);
+  const bell = p.getByRole("link", { name: "Notifications, 1 unread" });
+  await expect(bell).toBeVisible({ timeout: 5_000 });
+  await tabTo(p, bell);
+  await p.keyboard.press("Enter");
+  await expect(p.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+  const markRead = p.getByRole("button", { name: "Mark as read" });
+  await tabTo(p, markRead);
+  await p.keyboard.press("Enter");
+  const markUnread = p.getByRole("button", { name: "Mark as unread" });
+  await expect(markUnread).toBeFocused();
+  await p.keyboard.press("Enter");
+  const entry = p.getByRole("link", { name: /mentioned you in a comment/ });
+  await tabTo(p, entry, true);
+  await p.keyboard.press("Enter");
+  await expect(p).toHaveURL(/\/t\/ONB-1/);
 });

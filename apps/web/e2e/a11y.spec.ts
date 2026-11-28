@@ -122,6 +122,11 @@ for (const scheme of SCHEMES) {
           data: { title: "Prepare the laptop" },
           headers,
         });
+        // Feature 006: something on My tasks.
+        await page.request.put(`/api/workspaces/${id}/tasks/A11Y-1/assignees`, {
+          data: { userIds: [me.user.id] },
+          headers,
+        });
       }
       for (const [path, screen] of [
         ["/onboarding", "onboarding"],
@@ -144,6 +149,9 @@ for (const scheme of SCHEMES) {
         // Feature 004.
         [`/workspace/${id}/p/A11Y/activity`, "project activity"],
         [`/workspace/${id}/projects/archived`, "archived projects"],
+        // Feature 006 (a populated inbox is checked in notifications.spec.ts).
+        ["/inbox", "inbox"],
+        [`/workspace/${id}/my-tasks`, "my tasks"],
       ] as const) {
         await settledGoto(page, path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();

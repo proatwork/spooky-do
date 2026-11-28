@@ -37,7 +37,7 @@ describe("notification pushes", () => {
     socket.close();
   });
 
-  it("read states reach the person's other sessions, not the one that acted", async () => {
+  it("read states reach every open screen of the person, the acting one included", async () => {
     const t = await team();
     const { project } = await createProject(t);
     const task = await createTask(t, project.key, { title: "Two tabs" });
@@ -59,8 +59,7 @@ describe("notification pushes", () => {
       }),
     );
     expect((await waitFor(other, isChanged)).unreadCount).toBe(0);
-    await new Promise((r) => setTimeout(r, 100));
-    expect(acting.messages.filter(isChanged)).toEqual([]);
+    expect((await waitFor(acting, isChanged)).unreadCount).toBe(0);
     acting.close();
     other.close();
   });

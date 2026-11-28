@@ -113,7 +113,7 @@ Polish phase.
 - [X] T034 [US3] Inbox page `apps/web/src/routes/_app/inbox.tsx` with `apps/web/src/components/notifications/InboxList.tsx` and `InboxEntry.tsx` (new) per contracts/ui-contract.md: header, "Unread only" switch (URL param plus `localStorage` `ppm.inbox.unreadOnly`), "Mark all as read", group headers, entries with dot, avatars, sentence, excerpt, relative time, merged disclosure, mark read/unread button, "Load older", empty, unread-empty and retention texts; component tests in `apps/web/test/inbox.test.tsx`
 - [X] T035 [US3] Bell in `apps/web/src/components/notifications/BellButton.tsx` (new), mounted in `apps/web/src/components/shell/Sidebar.tsx` per contracts/ui-contract.md (badge hidden at 0, "99+", accessible name); test in `apps/web/test/bell-button.test.tsx`
 - [X] T036 [US3] Deep link and highlight: task drawer and full page read `?highlight=<changeEventId>`, request the timeline with `through`, scroll the entry into view and highlight it for 2 s (no animation under reduced motion), then drop the param with `replace`, in `apps/web/src/components/tasks/Timeline.tsx` and `apps/web/src/lib/timeline.ts`; opening an entry marks it read; tests in `apps/web/test/timeline-highlight.test.tsx`
-- [ ] T037 [US3] E2E `apps/web/e2e/notifications.spec.ts` (Chromium during development): Ana mentions Bo → Bo's bell shows 1 → inbox entry → task opens with the comment highlighted → count 0; mark unread, unread-only filter, mark all read; deleted-comment entry shows no text
+- [X] T037 [US3] E2E `apps/web/e2e/notifications.spec.ts` (Chromium during development): Ana mentions Bo → Bo's bell shows 1 → inbox entry → task opens with the comment highlighted → count 0; mark unread, unread-only filter, mark all read; deleted-comment entry shows no text
 
 **Checkpoint (MVP)**: US1–US3 work end to end in the browser.
 
@@ -128,7 +128,7 @@ Polish phase.
 - [X] T038 [P] [US4] Server tests in `apps/server/test/live/notifications-live.test.ts`: after a drain, each recipient's `UserChannel` gets `NOTIFICATIONS_CHANGED` with the right `unreadCount`; read, unread and read-all push to the caller's other sessions only; a failed push doesn't fail the drain
 - [X] T039 [US4] Pushes: post-commit step of the notifications subscriber calls `pushToUser` per recipient with the new count (one count query per page for all recipients); read-state routes push with `excludeSessionId`, in `apps/server/src/notifications/subscriber.ts` and `apps/server/src/routes/notifications.ts`
 - [X] T040 [US4] Client handling in `apps/web/src/lib/live.ts`: on `NOTIFICATIONS_CHANGED` set the unread-count query data and invalidate the inbox; refetch both after reconnect; tests in `apps/web/test/live-notifications.test.ts`
-- [ ] T041 [US4] E2E `apps/web/e2e/notifications-live.spec.ts`: two contexts as Bo and one as Ana; mention appears on both bells within 5 s without reload; mark all read in one tab clears the other
+- [X] T041 [US4] E2E `apps/web/e2e/notifications-live.spec.ts`: two contexts as Bo and one as Ana; mention appears on both bells within 5 s without reload; mark all read in one tab clears the other
 
 ---
 
@@ -142,7 +142,7 @@ Polish phase.
 - [X] T043 [US5] `apps/server/src/repositories/my-tasks.ts` (new, research R13) and `GET /workspaces/{id}/my-tasks` in `apps/server/src/routes/tasks.ts`; OpenAPI snapshot updated
 - [X] T044 [US5] `MY_TASKS_CHANGED` pushes from the notifications subscriber to current and removed assignees (actor included) for status, assignee, priority, due-date and archive events, in `apps/server/src/notifications/subscriber.ts`; test in `apps/server/test/live/notifications-live.test.ts`
 - [X] T045 [US5] Page `apps/web/src/routes/_app/workspace/$id/my-tasks.tsx` with `apps/web/src/components/tasks/MyTasksList.tsx` (new) reusing the 005 list row, overdue marking and accessible name, empty state; sidebar link in `apps/web/src/components/shell/Sidebar.tsx`; data in `apps/web/src/lib/my-tasks.ts` (new), invalidated on `MY_TASKS_CHANGED` in `apps/web/src/lib/live.ts`; tests in `apps/web/test/my-tasks.test.tsx`
-- [ ] T046 [US5] E2E `apps/web/e2e/my-tasks.spec.ts`: ordering, exclusions, row opens the task, live update when a task moves to Done
+- [X] T046 [US5] E2E `apps/web/e2e/my-tasks.spec.ts`: ordering, exclusions, row opens the task, live update when a task moves to Done
 
 ---
 
@@ -154,7 +154,7 @@ Polish phase.
 
 - [X] T047 [P] [US6] Route tests in `apps/server/test/routes/notification-settings.test.ts`: defaults all on; `PUT` partial updates; `mention`/`assigned` refused with `details.reason = "alwaysOn"`; only the caller's settings; fan-out honours each type (data-model.md `notification_setting.type`)
 - [X] T048 [US6] Settings in `apps/server/src/repositories/notifications.ts` and `GET`/`PUT /me/notification-settings` in `apps/server/src/routes/notifications.ts`; fan-out context reads the page's disabled types
-- [ ] T049 [US6] `apps/web/src/components/notifications/NotificationSettings.tsx` (new) as a `SettingsSection` on `apps/web/src/routes/_app/profile.tsx` per contracts/ui-contract.md (Base UI `Switch`, "Always on" rows, optimistic with toast); tests in `apps/web/test/notification-settings.test.tsx`; e2e case in `apps/web/e2e/notifications.spec.ts`: status changes off → moving a followed task notifies nothing, a comment still does
+- [X] T049 [US6] `apps/web/src/components/notifications/NotificationSettings.tsx` (new) as a `SettingsSection` on `apps/web/src/routes/_app/profile.tsx` per contracts/ui-contract.md (Base UI `Switch`, "Always on" rows, optimistic with toast); tests in `apps/web/test/notification-settings.test.tsx`; e2e case in `apps/web/e2e/notifications.spec.ts`: status changes off → moving a followed task notifies nothing, a comment still does
 
 ---
 

@@ -1,7 +1,7 @@
 /** The Worker's queue and scheduled handlers (feature 006 research R1, R9, R10). */
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
-import { queue, RETENTION_CRON, SWEEP_CRON, scheduled } from "../../src/index";
+import { queue, RETENTION_CRON, SWEEP_CRON, scheduled } from "../../src/jobs/handlers";
 import { comment, mention } from "../support/comments";
 import { notificationsOf, settle } from "../support/notifications";
 import { createProject, createTask, team } from "../support/projects";
