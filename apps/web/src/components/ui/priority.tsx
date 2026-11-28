@@ -7,7 +7,8 @@ import { useTranslation } from "react-i18next";
 import { PriorityIcon } from "../icons";
 import { Select } from "./select";
 
-const LEVEL: Record<Priority, 0 | 1 | 2 | 3 | 4> = {
+/** How many bars each priority's icon fills. */
+export const PRIORITY_LEVEL: Record<Priority, 0 | 1 | 2 | 3 | 4> = {
   none: 0,
   low: 1,
   medium: 2,
@@ -39,7 +40,7 @@ export function PriorityBadge({
   if (priority === "none" && compact) return null;
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted" title={label(priority)}>
-      <PriorityIcon level={LEVEL[priority]} className="shrink-0 text-ink" />
+      <PriorityIcon level={PRIORITY_LEVEL[priority]} className="shrink-0 text-ink" />
       <span className={compact ? "sr-only" : ""}>{label(priority)}</span>
     </span>
   );

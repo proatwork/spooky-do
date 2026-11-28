@@ -28,3 +28,11 @@ export function useWorkspace(id: string) {
   const workspace = findWorkspace(me, id);
   return { me, workspace, pending: !workspace && isFetching, isError, refetch, isFetching };
 }
+
+/** Who may change a workspace's projects and tasks (feature 003 roles). */
+export function useProjectAccess(workspaceId: string) {
+  const { workspace } = useWorkspace(workspaceId);
+  const canEdit = Boolean(workspace && workspace.role !== "viewer" && !workspace.archived);
+  const isAdmin = Boolean(workspace && workspace.role === "admin" && !workspace.archived);
+  return { workspace, canEdit, isAdmin, isViewer: workspace?.role === "viewer" };
+}

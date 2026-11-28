@@ -25,6 +25,20 @@ describe("decideRedirect", () => {
     ).toBe("/sign-in?next=%2Fworkspace%2Fw1%2Fmembers");
   });
 
+  it("keeps the query string, so a shared task drawer link survives sign-in (feature 005)", () => {
+    const target = decideRedirect({
+      ...base,
+      signedIn: false,
+      setupState: "claimed",
+      path: "/workspace/w1/p/ONB/board",
+      search: "?task=ONB-4",
+    });
+    expect(target).toBe("/sign-in?next=%2Fworkspace%2Fw1%2Fp%2FONB%2Fboard%3Ftask%3DONB-4");
+    expect(safeNext(new URLSearchParams((target ?? "").split("?")[1]).get("next"))).toBe(
+      "/workspace/w1/p/ONB/board?task=ONB-4",
+    );
+  });
+
   it("leaves public pages alone", () => {
     for (const path of ["/sign-in", "/reset-password", "/invitation/abc"]) {
       expect(decideRedirect({ ...base, signedIn: false, setupState: "claimed", path })).toBeNull();

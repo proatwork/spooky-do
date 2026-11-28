@@ -115,6 +115,10 @@ const PAIRINGS: [string, string, number, string][] = [
   ["accent", "surface-raised", NON_TEXT, "the current-page marker in the sidebar"],
   ["line-strong", "surface", NON_TEXT, "control borders"],
   ["line-strong", "surface-raised", NON_TEXT, "control borders in dialogs"],
+  ["ink", "surface-sunken", BODY, "column names and counts on the board"],
+  ["muted", "surface-sunken", SECONDARY, "secondary text in board columns"],
+  ["focus", "surface-sunken", NON_TEXT, "the focus ring in board columns"],
+  ["line-strong", "surface-sunken", NON_TEXT, "control borders in board columns"],
 ];
 
 describe("design token contrast (FR-024, SC-001)", () => {

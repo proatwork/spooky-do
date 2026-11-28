@@ -28,7 +28,7 @@ function ArchivedProjects() {
       ) : projects.data.length === 0 ? (
         <EmptyState>{t("projects.noArchivedProjects")}</EmptyState>
       ) : (
-        <ul className="divide-y divide-line rounded-md border border-line bg-surface-raised">
+        <ul className="divide-y divide-line rounded-lg border border-line bg-surface-raised">
           {projects.data.map((p) => (
             <li key={p.id}>
               <Link

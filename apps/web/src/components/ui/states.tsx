@@ -18,7 +18,7 @@ export function Skeleton({ rows = 3, label }: { rows?: number; label?: string })
           key={i}
           aria-hidden="true"
           data-skeleton=""
-          className="h-12 animate-pulse rounded-md border border-line bg-surface-raised"
+          className="h-12 animate-pulse rounded-lg border border-line bg-surface-raised"
         />
       ))}
     </div>

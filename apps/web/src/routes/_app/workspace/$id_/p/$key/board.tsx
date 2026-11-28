@@ -19,7 +19,7 @@ function BoardPage() {
   return (
     <Board
       workspaceId={id}
-      projectKey={project.data.project.key}
+      project={project.data.project}
       columns={project.data.columns}
       canEdit={canEdit && project.data.project.archivedAt === null}
     />

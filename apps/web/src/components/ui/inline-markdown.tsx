@@ -12,6 +12,7 @@ import { type MouseEvent, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "./button";
 import { CONTROL_CLASS, ErrorText, LABEL_CLASS } from "./field";
+import { useSaveOnUnmount } from "./save-on-unmount";
 
 const markdown = new MarkdownIt({ html: false, linkify: true, breaks: true });
 // `mention:` is only ever a mention token (below); a malformed one stays text, not a link.
@@ -142,6 +143,9 @@ export function InlineMarkdown({
     }
   }, [value, editing]);
 
+  // Closing the task drawer mid-edit keeps the edit, as leaving the editor does (feature 005).
+  useSaveOnUnmount(editing, draft, value, onSave, true);
+
   async function save() {
     setEditing(false);
     setTab("write");
@@ -219,6 +223,8 @@ export function InlineMarkdown({
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void save();
             if (e.key === "Escape") {
+              // Cancels the edit only; a drawer or dialog around it stays open.
+              e.stopPropagation();
               setDraft(value);
               setEditing(false);
               setTab("write");

@@ -144,7 +144,7 @@ export const MentionTextarea = forwardRef<HTMLTextAreaElement, Props>(function M
       <div
         className={
           open
-            ? "absolute inset-x-0 top-full z-20 mt-1 rounded-md border border-line bg-surface-raised p-1 shadow-lg"
+            ? "absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-line bg-surface-raised p-1 shadow-lg"
             : "hidden"
         }
       >

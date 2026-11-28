@@ -12,13 +12,16 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Geist, bundled from @fontsource-variable/geist (feature 005 R2); task numbers and code keep
+   * Tailwind's system monospace stack. */
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   /* R8 type scale, ratio about 1.2: xs 0.8125, sm 0.875 (body), base 1, xl 1.25, 2xl 1.5 rem. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.25rem;
 
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -50,15 +53,21 @@
   --backdrop: oklch(0.15 0.01 260 / 0.45);
 }
 
-/* Neutral tokens per theme. `line` is for dividers; `line-strong` for control borders (3:1). */
+/*
+ * Neutral tokens per theme. `line` is for dividers; `line-strong` for control borders (3:1).
+ * Feature 005 R9: tinted board columns (`surface-sunken`) under white cards and drawers
+ * (`surface-raised`), with softer dividers. The page itself can't get greyer: links in every
+ * accent would drop below 7:1 on it.
+ */
 :root,
 [data-theme="light"] {
   color-scheme: light;
   --surface: oklch(0.99 0.003 260);
   --surface-raised: oklch(1 0 0);
+  --surface-sunken: oklch(0.96 0.004 260);
   --ink: oklch(0.24 0.012 260);
   --muted: oklch(0.45 0.012 260);
-  --line: oklch(0.91 0.006 260);
+  --line: oklch(0.925 0.005 260);
   --line-strong: oklch(0.6 0.012 260);
   --danger: oklch(0.47 0.17 27);
   --danger-ink: oklch(1 0 0);
@@ -70,9 +79,10 @@
   color-scheme: dark;
   --surface: oklch(0.2 0.008 260);
   --surface-raised: oklch(0.235 0.008 260);
+  --surface-sunken: oklch(0.175 0.007 260);
   --ink: oklch(0.95 0.005 260);
   --muted: oklch(0.78 0.01 260);
-  --line: oklch(0.32 0.008 260);
+  --line: oklch(0.3 0.008 260);
   --line-strong: oklch(0.55 0.01 260);
   --danger: oklch(0.73 0.15 25);
   --danger-ink: oklch(0.17 0.008 260);

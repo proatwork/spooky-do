@@ -14,6 +14,8 @@ export interface GuardInput {
   signedIn: boolean;
   mustChangePassword: boolean;
   path: string;
+  /** The query string, e.g. `?task=ONB-4`, kept through sign-in (feature 005 FR-004). */
+  search?: string;
 }
 
 export function isPublicPath(path: string): boolean {
@@ -41,11 +43,11 @@ export function safeNext(next: string | null | undefined): string | null {
 }
 
 export function decideRedirect(input: GuardInput): string | null {
-  const { setupState, signedIn, mustChangePassword, path } = input;
+  const { setupState, signedIn, mustChangePassword, path, search = "" } = input;
   if (setupState !== "claimed") return path === "/setup" ? null : "/setup";
   if (path === "/setup") return "/sign-in";
   if (isPublicPath(path)) return null;
-  if (!signedIn) return `/sign-in?next=${encodeURIComponent(path)}`;
+  if (!signedIn) return `/sign-in?next=${encodeURIComponent(path + search)}`;
   if (mustChangePassword && path !== "/change-password") return "/change-password";
   return null;
 }

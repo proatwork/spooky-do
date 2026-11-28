@@ -60,7 +60,7 @@ function ArchivePage() {
   if (items.length === 0) return <EmptyState>{t("projects.archiveEmpty")}</EmptyState>;
   return (
     <div className="flex flex-col gap-3">
-      <ul className="divide-y divide-line rounded-md border border-line bg-surface-raised">
+      <ul className="divide-y divide-line rounded-lg border border-line bg-surface-raised">
         {items.map(({ task, archivedByName, archivedSubtaskCount }) => (
           <li
             key={task.id}

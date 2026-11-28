@@ -3,10 +3,10 @@
  * siblings, every parent expandable and collapsible. Expanded rows are remembered in this browser.
  */
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Column, rememberExpanded, rememberedExpanded } from "../../lib/projects";
+import { TaskDrawerLink } from "../../lib/task-drawer";
 import { childrenQuery, columnItems, type ListSort, type Task } from "../../lib/tasks";
 import { ChevronIcon } from "../icons";
 import { UserAvatar } from "../UserAvatar";
@@ -78,7 +78,7 @@ export function TaskTree({ workspaceId, projectId, projectKey, columns }: TreePr
           </Select>
         </div>
       </div>
-      <div className="rounded-md border border-line bg-surface-raised">
+      <div className="rounded-lg border border-line bg-surface-raised">
         <Level
           parent="root"
           depth={1}
@@ -200,14 +200,13 @@ function Row({
         ) : (
           <span className="size-6 shrink-0" />
         )}
-        <Link
-          to="/workspace/$id/t/$ref"
-          params={{ id: rest.workspaceId, ref: task.ref }}
+        <TaskDrawerLink
+          taskRef={task.ref}
           className="min-w-0 flex-1 text-sm text-ink no-underline hover:underline"
         >
           <span className="mr-1.5 font-mono text-xs text-muted">{task.ref}</span>{" "}
           <span className="break-words">{task.title}</span>
-        </Link>
+        </TaskDrawerLink>
         <span className="text-xs text-muted">{column?.name}</span>
         <PriorityBadge priority={task.priority} compact />
         <DueDate task={task} />

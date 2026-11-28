@@ -39,7 +39,7 @@ export function ConnectedAccounts() {
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="divide-y divide-line rounded-md border border-line bg-surface-raised">
+      <ul className="divide-y divide-line rounded-lg border border-line bg-surface-raised">
         {accounts.data.map(({ provider }) => (
           <li key={provider} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
             <span className="font-medium text-ink">{label(provider)}</span>

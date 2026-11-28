@@ -1,18 +1,19 @@
-import { parseTaskRef } from "@ppm/shared";
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { ReadOnlyNotice } from "../../../../../components/projects/ReadOnlyNotice";
+import { TaskActions } from "../../../../../components/tasks/TaskActions";
 import { TaskDetail } from "../../../../../components/tasks/TaskDetail";
+import { TaskProperties } from "../../../../../components/tasks/TaskProperties";
 import { ErrorState, Skeleton } from "../../../../../components/ui/states";
-import { ApiError } from "../../../../../lib/api";
 import { useProjectLive } from "../../../../../lib/project-live";
-import { projectQuery } from "../../../../../lib/projects";
-import { taskQuery } from "../../../../../lib/tasks";
-import { useProjectAccess } from "../p/$key/route";
+import { useTaskSurface } from "../../../../../lib/task-surface";
 
 /**
- * A task's own page (feature 003 FR-010): `/workspace/{id}/t/ONB-1`. A link to it survives the
- * sign-in redirect through 001's `next` parameter, like any other signed-in page.
+ * A task's full page (feature 003 FR-010, feature 005 research R14): `/workspace/{id}/t/ONB-1`,
+ * laid out like Kaneo's, with the breadcrumb "{project} / {KEY-n}" and the header actions on top,
+ * the task in a main column and its properties in a panel on the right (above the description on
+ * phones). Every task link opens it, and a link survives the sign-in redirect through 001's `next`
+ * parameter, like any other signed-in page.
  */
 export const Route = createFileRoute("/_app/workspace/$id_/t/$ref")({
   component: TaskPage,
@@ -21,50 +22,99 @@ export const Route = createFileRoute("/_app/workspace/$id_/t/$ref")({
 function TaskPage() {
   const { t } = useTranslation();
   const { id, ref } = Route.useParams();
-  const key = parseTaskRef(ref)?.key ?? "";
-  const task = useQuery({ ...taskQuery(id, ref), enabled: key !== "" });
-  const project = useQuery({ ...projectQuery(id, key), enabled: key !== "" });
-  const { canEdit, isAdmin, isViewer } = useProjectAccess(id);
+  const navigate = useNavigate();
+  const surface = useTaskSurface(id, ref);
+  const { task, project, canEdit, isAdmin, isViewer } = surface;
   useProjectLive(id, project.data?.project.id);
 
-  const notFound =
-    key === "" ||
-    (task.error instanceof ApiError && task.error.status === 404) ||
-    (project.error instanceof ApiError && project.error.status === 404);
-  if (notFound) return <ErrorState message={t("common.notFound")} />;
-  if ((task.isError && !task.data) || (project.isError && !project.data)) {
+  if (surface.notFound) return <ErrorState message={t("common.notFound")} />;
+  if (surface.failed) {
     return (
       <ErrorState
         message={t("common.unexpectedError")}
-        onRetry={() => {
-          void task.refetch();
-          void project.refetch();
-        }}
-        retrying={task.isFetching || project.isFetching}
+        onRetry={surface.retry}
+        retrying={surface.retrying}
       />
     );
   }
-  if (!task.data || !project.data) return <Skeleton rows={5} />;
+  if (!task.data || !project.data || surface.placeholder) return <Skeleton rows={5} />;
+  const data = task.data;
+  const { project: p, columns } = project.data;
+  const editable = canEdit && !data.projectArchived && data.task.archivedAt === null;
+
   return (
-    <div className="flex flex-col gap-4">
-      {task.data.projectArchived ? (
-        <p
-          role="status"
-          className="rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink"
-        >
-          {t("projects.archivedBanner")}
-        </p>
-      ) : isViewer ? (
-        <p className="text-sm text-muted">{t("board.viewerNote")}</p>
-      ) : null}
+    <div className="flex flex-col gap-5">
+      <div className="flex min-h-9 flex-wrap items-center gap-2">
+        <nav aria-label={t("taskPage.breadcrumb")} className="min-w-0 text-sm">
+          <ol className="flex flex-wrap items-center gap-1.5 text-muted">
+            <li>
+              <Link
+                to="/workspace/$id/p/$key/board"
+                params={{ id, key: p.key }}
+                className="text-ink no-underline hover:underline"
+              >
+                {p.name}
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="font-mono">
+              {data.task.ref}
+            </li>
+          </ol>
+        </nav>
+        {editable ? (
+          <div className="ml-auto flex items-center gap-1">
+            <TaskActions
+              workspaceId={id}
+              projectKey={p.key}
+              task={data.task}
+              onArchived={() =>
+                navigate({ to: "/workspace/$id/p/$key", params: { id, key: p.key } })
+              }
+            />
+          </div>
+        ) : null}
+      </div>
+      <ReadOnlyNotice archived={data.projectArchived} viewer={isViewer} />
       <TaskDetail
+        // A fresh body per task: an open editor never carries over to the next task's page.
+        key={data.task.ref}
         workspaceId={id}
-        project={project.data.project}
-        columns={project.data.columns}
-        data={task.data}
+        project={p}
+        columns={columns}
+        data={data}
         canEdit={canEdit}
         isAdmin={isAdmin}
+        headingLevel={1}
+        layout="page"
+        properties={
+          <PropertiesPanel>
+            <TaskProperties
+              workspaceId={id}
+              projectKey={p.key}
+              columns={columns}
+              task={data.task}
+              editable={editable}
+              layout="panel"
+            />
+          </PropertiesPanel>
+        }
       />
     </div>
+  );
+}
+
+function PropertiesPanel({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <section
+      aria-labelledby="task-properties"
+      className="flex flex-col gap-3 rounded-xl border border-line bg-surface-raised p-4"
+    >
+      <h2 id="task-properties" className="text-sm font-semibold text-ink">
+        {t("taskPage.properties")}
+      </h2>
+      {children}
+    </section>
   );
 }

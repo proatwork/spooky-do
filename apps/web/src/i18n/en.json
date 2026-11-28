@@ -484,7 +484,11 @@
     "dropped": "{{task}} moved to {{column}}, position {{position}} of {{total}}.",
     "cancelled": "Moving {{task}} was cancelled.",
     "instructions": "To move a task, press Space, use the arrow keys, then press Space again. Press Escape to cancel.",
-    "loadMore": "Show more"
+    "loadMore": "Show more",
+    "addTaskTo": "Add a task to {{column}}",
+    "taskCount_one": "{{count}} task",
+    "taskCount_other": "{{count}} tasks",
+    "priorityChip": "{{priority}} priority"
   },
   "tasks": {
     "tooDeep": "Subtasks can go 5 levels deep. {{task}} is already at level 5.",
@@ -572,7 +576,8 @@
     "noMatch": "No one in this workspace matches \"{{text}}\".",
     "mentionHint_one": "{{count}} person matches. Use the up and down arrows to choose, then Enter.",
     "mentionHint_other": "{{count}} people match. Use the up and down arrows to choose, then Enter.",
-    "pending": "Posting…"
+    "pending": "Posting…",
+    "placeholder": "Leave a comment…"
   },
   "timeline": {
     "title": "Activity",
@@ -625,5 +630,44 @@
     "older": "Show older activity",
     "view": "Activity",
     "projectItself": "Project"
+  },
+  "newTask": {
+    "heading": "{{key}} › New task",
+    "titleLabel": "Task title",
+    "descriptionPlaceholder": "Add a description…",
+    "createMore": "Create more",
+    "create": "Create task",
+    "titleRequired": "Give the task a title.",
+    "titleTooLong": "Titles can be up to {{max}} characters.",
+    "discardConfirm": "Discard this task? What you've typed will be lost.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
+    "created": "{{ref}} created."
+  },
+  "drawer": {
+    "close": "Close task",
+    "openFullPage": "Open full page"
+  },
+  "taskPage": {
+    "subtaskOf": "Subtask of {{task}}",
+    "properties": "Properties",
+    "breadcrumb": "Breadcrumb",
+    "statusChip": "Status: {{column}}",
+    "priorityChip": "Priority: {{priority}}",
+    "assigneesChip": "Assignees: {{names}}",
+    "dueDateChip": "Due date: {{date}}"
+  },
+  "subtasks": {
+    "progress": "{{done}}/{{total}}",
+    "add": "Add",
+    "markDone": "Mark {{task}} done",
+    "markNotDone": "Mark {{task}} not done"
+  },
+  "sidebar": {
+    "overview": "Overview",
+    "projects": "Projects",
+    "collapse": "Collapse {{group}}",
+    "expand": "Expand {{group}}",
+    "addProject": "Add project"
   }
 }

@@ -6,6 +6,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CONTROL_CLASS, ErrorText } from "./field";
+import { useSaveOnUnmount } from "./save-on-unmount";
 
 export function InlineText({
   label,
@@ -41,6 +42,8 @@ export function InlineText({
   useEffect(() => {
     if (editing) input.current?.select();
   }, [editing]);
+  // Closing the task drawer mid-edit keeps the edit, as leaving the field does (feature 005).
+  useSaveOnUnmount(editing, draft.trim(), value, onSave);
 
   async function save() {
     setEditing(false);
@@ -74,6 +77,8 @@ export function InlineText({
             e.preventDefault();
             void save();
           } else if (e.key === "Escape") {
+            // Cancels the edit only; a drawer or dialog around it stays open.
+            e.stopPropagation();
             setDraft(value);
             setEditing(false);
           }

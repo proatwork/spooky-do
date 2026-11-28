@@ -155,6 +155,7 @@ export default interface Resources {
     "board": {
       "addTask": "Add task",
       "addTaskLabel": "New task in {{column}}",
+      "addTaskTo": "Add a task to {{column}}",
       "cancelled": "Moving {{task}} was cancelled.",
       "columnLabel": "Column",
       "dropped": "{{task}} moved to {{column}}, position {{position}} of {{total}}.",
@@ -167,7 +168,10 @@ export default interface Resources {
       "moveToTitle": "Move {{task}}",
       "over": "{{task}} is over {{column}}, position {{position}} of {{total}}.",
       "pickedUp": "Picked up {{task}}.",
+      "priorityChip": "{{priority}} priority",
       "taskActions": "Task actions",
+      "taskCount_one": "{{count}} task",
+      "taskCount_other": "{{count}} tasks",
       "viewerNote": "You're a Viewer here, so you can see tasks but not change them."
     },
     "comments": {
@@ -194,6 +198,7 @@ export default interface Resources {
       "noMatch": "No one in this workspace matches \"{{text}}\".",
       "pending": "Posting…",
       "people": "People",
+      "placeholder": "Leave a comment…",
       "postFailed": "We couldn't post your comment. It's still here; try again.",
       "save": "Save",
       "saveFailed": "We couldn't save your changes. They're still here; try again.",
@@ -245,6 +250,10 @@ export default interface Resources {
       "save": "Save",
       "title": "Company domains",
       "tooMany": "Use at most {{max}} domains."
+    },
+    "drawer": {
+      "close": "Close task",
+      "openFullPage": "Open full page"
     },
     "invitation": {
       "accept": "Accept invitation",
@@ -301,6 +310,19 @@ export default interface Resources {
       "revokeConfirm": "Revoke the invitation for {{email}}? The link stops working immediately.",
       "roleChanged": "{{name}} is now {{role}}.",
       "roleOf": "Role of {{name}}"
+    },
+    "newTask": {
+      "create": "Create task",
+      "createMore": "Create more",
+      "created": "{{ref}} created.",
+      "descriptionPlaceholder": "Add a description…",
+      "discard": "Discard",
+      "discardConfirm": "Discard this task? What you've typed will be lost.",
+      "heading": "{{key}} › New task",
+      "keepEditing": "Keep editing",
+      "titleLabel": "Task title",
+      "titleRequired": "Give the task a title.",
+      "titleTooLong": "Titles can be up to {{max}} characters."
     },
     "onboarding": {
       "create": "Create workspace",
@@ -478,6 +500,13 @@ export default interface Resources {
       "openMenu": "Open menu",
       "skipToContent": "Skip to content"
     },
+    "sidebar": {
+      "addProject": "Add project",
+      "collapse": "Collapse {{group}}",
+      "expand": "Expand {{group}}",
+      "overview": "Overview",
+      "projects": "Projects"
+    },
     "signIn": {
       "continueWith": "Continue with {{provider}}",
       "deactivated": "Your account is deactivated. Contact your administrator.",
@@ -498,6 +527,12 @@ export default interface Resources {
       "submit": "Sign in",
       "title": "Sign in"
     },
+    "subtasks": {
+      "add": "Add",
+      "markDone": "Mark {{task}} done",
+      "markNotDone": "Mark {{task}} not done",
+      "progress": "{{done}}/{{total}}"
+    },
     "switcher": {
       "archivedHeading": "Archived",
       "filterLabel": "Find a workspace",
@@ -507,6 +542,15 @@ export default interface Resources {
       "none": "No workspaces yet",
       "placeholder": "Choose a workspace",
       "showArchived": "Show archived"
+    },
+    "taskPage": {
+      "assigneesChip": "Assignees: {{names}}",
+      "breadcrumb": "Breadcrumb",
+      "dueDateChip": "Due date: {{date}}",
+      "priorityChip": "Priority: {{priority}}",
+      "properties": "Properties",
+      "statusChip": "Status: {{column}}",
+      "subtaskOf": "Subtask of {{task}}"
     },
     "tasks": {
       "addSubtask": "Add a subtask",

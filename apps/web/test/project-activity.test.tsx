@@ -50,7 +50,7 @@ describe("project activity", () => {
       within(rows[0] as HTMLElement)
         .getByRole("link", { name: "ONB-2 Set up accounts" })
         .getAttribute("href"),
-    ).toBe("/workspace/eng/t/ONB-2");
+    ).toBe("/workspace/eng/p/ONB/activity?task=ONB-2");
     expect(rows[0]?.textContent).toContain("Bo Li commented");
     expect(rows[0]?.textContent).toContain("Done, @Bo Ionescu can log in");
     expect(rows[1]?.textContent).toContain("Ana Pop moved this from To Do to Done");

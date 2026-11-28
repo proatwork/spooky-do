@@ -26,16 +26,17 @@ function open(t: ReturnType<typeof task>, extra = {}, role = "member") {
 }
 
 describe("task detail", () => {
-  it("shows every field, with the title as the h1 and a path back to the project", async () => {
+  it("shows every field, with the title as the h1 and a breadcrumb back to the project", async () => {
     open(
       task({ number: 1, title: "Prepare laptop", description: "**Order** it", priority: "high" }),
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Prepare laptop" })).toBeTruthy();
-    const path = screen.getByRole("navigation", { name: "Task path" });
-    expect(within(path).getByRole("link", { name: "Onboarding" })).toBeTruthy();
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(crumbs).getByRole("link", { name: "Onboarding" })).toBeTruthy();
     expect(screen.getByText("Order").tagName).toBe("STRONG");
-    expect((screen.getByLabelText("Priority") as HTMLSelectElement).value).toBe("high");
-    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("wfc_todo");
+    const properties = screen.getByRole("region", { name: "Properties" });
+    expect(within(properties).getByRole("button", { name: "Priority: High" })).toBeTruthy();
+    expect(within(properties).getByRole("button", { name: "Status: To Do" })).toBeTruthy();
   });
 
   it("edits the title in place and saves it without a Save button", async () => {
@@ -76,10 +77,10 @@ describe("task detail", () => {
       "PATCH /api/workspaces/eng/tasks/ONB-1": () =>
         json({ code: "INTERNAL_ERROR", message: "Something went wrong on our side." }, 500),
     });
-    const select = (await screen.findByLabelText("Priority")) as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: "urgent" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Priority: No priority" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Urgent" }));
     expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
-    expect((screen.getByLabelText("Priority") as HTMLSelectElement).value).toBe("none");
+    expect(screen.getByRole("button", { name: "Priority: No priority" })).toBeTruthy();
     expect(callsTo(calls, "PATCH", "/api/workspaces/eng/tasks/ONB-1")[0]?.body).toEqual({
       priority: "urgent",
     });
@@ -95,7 +96,11 @@ describe("task detail", () => {
     open(task({ number: 1, title: "Prepare laptop" }), {}, "viewer");
     expect(await screen.findByRole("heading", { level: 1, name: "Prepare laptop" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit Title" })).toBeNull();
-    expect((screen.getByLabelText("Priority") as HTMLSelectElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /^Priority:/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
+    expect(
+      within(screen.getByRole("region", { name: "Properties" })).getByText("No priority"),
+    ).toBeTruthy();
     expect(
       screen.getByText("You're a Viewer here, so you can see tasks but not change them."),
     ).toBeTruthy();

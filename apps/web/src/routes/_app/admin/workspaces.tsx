@@ -45,7 +45,7 @@ function WorkspaceRows({
   if (!workspaces) return <Skeleton rows={3} />;
   if (workspaces.length === 0) return <EmptyState>{empty}</EmptyState>;
   return (
-    <ul className="divide-y divide-line rounded-md border border-line bg-surface-raised">
+    <ul className="divide-y divide-line rounded-lg border border-line bg-surface-raised">
       {workspaces.map((w) => (
         <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <span className="min-w-0 text-sm font-medium break-words text-ink">{w.name}</span>

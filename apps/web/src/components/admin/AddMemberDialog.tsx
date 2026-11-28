@@ -41,7 +41,7 @@ function UserResults({
   if (data.users.length === 0)
     return <p className="text-sm text-muted">{t("adminWorkspaces.noResults")}</p>;
   return (
-    <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-md border border-line bg-surface-raised">
+    <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-surface-raised">
       {data.users.map((user) => (
         <li key={user.id}>
           <button

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { EntryTime } from "../../../../../../components/tasks/TimelineEntry";
@@ -8,6 +8,7 @@ import { Button } from "../../../../../../components/ui/button";
 import { SegmentedControl } from "../../../../../../components/ui/segmented-control";
 import { EmptyState, ErrorState, Skeleton } from "../../../../../../components/ui/states";
 import { projectQuery } from "../../../../../../lib/projects";
+import { TaskDrawerLink } from "../../../../../../lib/task-drawer";
 import {
   activityQuery,
   excerptText,
@@ -62,7 +63,7 @@ function ActivityPage() {
       <>
         <ul
           aria-label={t("activity.label")}
-          className="divide-y divide-line rounded-md border border-line bg-surface-raised"
+          className="divide-y divide-line rounded-lg border border-line bg-surface-raised"
         >
           {items.map((entry) => {
             const actor = maps.people[entry.actorId];
@@ -73,14 +74,13 @@ function ActivityPage() {
                 <UserAvatar name={actorName} image={actor?.image ?? null} size={AVATAR_PX} />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   {entry.task ? (
-                    <Link
-                      to="/workspace/$id/t/$ref"
-                      params={{ id, ref: entry.task.ref }}
+                    <TaskDrawerLink
+                      taskRef={entry.task.ref}
                       className="min-w-0 text-sm font-medium break-words text-ink underline-offset-2 hover:underline"
                     >
                       <span className="mr-1.5 font-mono text-xs text-muted">{entry.task.ref}</span>{" "}
                       {entry.task.title}
-                    </Link>
+                    </TaskDrawerLink>
                   ) : null}
                   {sentencesFor(entry, ctx).map((sentence) => (
                     <p key={sentence} className="text-sm break-words text-ink">

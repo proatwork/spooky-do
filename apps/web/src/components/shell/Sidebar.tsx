@@ -66,11 +66,14 @@ export function Sidebar() {
       <div className="px-3 pt-3">
         <WorkspaceSwitcher currentId={inAdmin ? undefined : current?.id} />
       </div>
-      <nav aria-label={t("shell.main")} className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+      <nav
+        aria-label={t("shell.main")}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-2"
+      >
         {inAdmin ? (
           <AdminNav backTo={lastUsed ?? current} />
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-4">
             {current ? <WorkspaceNav workspace={current} /> : null}
             {me?.user.isDeploymentAdmin ? (
               <div className="border-t border-line pt-4">

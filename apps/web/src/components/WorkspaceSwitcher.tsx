@@ -107,7 +107,7 @@ export function WorkspaceSwitcher({ currentId }: { currentId: string | undefined
       </Combobox.Trigger>
       <Combobox.Portal>
         <Combobox.Positioner align="start" sideOffset={4} className="z-50">
-          <Combobox.Popup className="flex max-h-[min(24rem,var(--available-height))] w-[max(var(--anchor-width),16rem)] flex-col rounded-md border border-line bg-surface-raised text-ink shadow-lg">
+          <Combobox.Popup className="flex max-h-[min(24rem,var(--available-height))] w-[max(var(--anchor-width),16rem)] flex-col rounded-lg border border-line bg-surface-raised text-ink shadow-lg">
             <div className="border-b border-line p-1.5">
               <Combobox.Input
                 aria-label={t("switcher.filterLabel")}

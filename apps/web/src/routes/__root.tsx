@@ -18,6 +18,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       signedIn: Boolean(session),
       mustChangePassword: Boolean(session?.user.mustChangePassword),
       path: location.pathname,
+      search: location.searchStr,
     });
     if (target && target !== location.href) throw redirect({ href: target });
     return { session };

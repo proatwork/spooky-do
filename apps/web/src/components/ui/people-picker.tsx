@@ -27,8 +27,17 @@ export function PeoplePicker({
   value,
   onChange,
   disabled = false,
+  triggerLabel,
+  triggerClassName,
 }: {
   label: string;
+  /**
+   * The trigger's whole accessible name ("Assignees: Ana Pop"), for a chip whose label isn't
+   * shown (feature 005 contracts/ui-contract.md). The visible label is then left out.
+   */
+  triggerLabel?: string;
+  /** Replaces the trigger's field styling, e.g. for a chip. */
+  triggerClassName?: string;
   /** Everyone who can be chosen. */
   people: Person[];
   value: Person[];
@@ -42,9 +51,11 @@ export function PeoplePicker({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span id={labelId} className={LABEL_CLASS}>
-        {label}
-      </span>
+      {triggerLabel ? null : (
+        <span id={labelId} className={LABEL_CLASS}>
+          {label}
+        </span>
+      )}
       <Combobox.Root<Person, true>
         multiple
         items={options}
@@ -57,8 +68,12 @@ export function PeoplePicker({
         <Combobox.Trigger
           role="button"
           // Named by the label and what it shows, so the visible text is in the name (WCAG 2.5.3).
-          aria-labelledby={`${labelId} ${labelId}-value`}
-          className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-2.5 text-left text-sm text-ink hover:not-disabled:border-ink disabled:opacity-55"
+          aria-labelledby={triggerLabel ? undefined : `${labelId} ${labelId}-value`}
+          aria-label={triggerLabel}
+          className={
+            triggerClassName ??
+            "flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-2.5 text-left text-sm text-ink hover:not-disabled:border-ink disabled:opacity-55"
+          }
         >
           <span
             id={`${labelId}-value`}
@@ -79,7 +94,7 @@ export function PeoplePicker({
         </Combobox.Trigger>
         <Combobox.Portal>
           <Combobox.Positioner align="start" sideOffset={4} className="z-50">
-            <Combobox.Popup className="flex max-h-[min(22rem,var(--available-height))] w-[max(var(--anchor-width),16rem)] flex-col rounded-md border border-line bg-surface-raised text-ink shadow-lg">
+            <Combobox.Popup className="flex max-h-[min(22rem,var(--available-height))] w-[max(var(--anchor-width),16rem)] flex-col rounded-lg border border-line bg-surface-raised text-ink shadow-lg">
               <div className="border-b border-line p-1.5">
                 <Combobox.Input
                   aria-label={t("tasks.findPeople")}

@@ -1,8 +1,10 @@
 /** Tasks (feature 003 contracts/http-api.md "Tasks"). */
 import {
+  hashKey,
   type InfiniteData,
   infiniteQueryOptions,
   type QueryClient,
+  type QueryKey,
   queryOptions,
 } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
@@ -45,17 +47,21 @@ export const taskQuery = (workspaceId: string, ref: string) =>
       ),
   });
 
-export function createTask(
-  workspaceId: string,
-  key: string,
-  body: {
-    title: string;
-    columnId?: string;
-    parent?: string;
-    before?: string | null;
-    after?: string | null;
-  },
-) {
+/** Feature 005 research R6: a task can be created with its properties, at the top of a column. */
+export interface NewTaskBody {
+  title: string;
+  columnId?: string;
+  parent?: string;
+  before?: string | null;
+  after?: string | null;
+  description?: string;
+  priority?: Task["priority"];
+  dueDate?: string | null;
+  assigneeIds?: string[];
+  position?: "top" | "bottom";
+}
+
+export function createTask(workspaceId: string, key: string, body: NewTaskBody) {
   return unwrap<{ task: Task }>(
     api.api.workspaces[":id"].projects[":key"].tasks.$post({
       param: { id: workspaceId, key },
@@ -111,6 +117,11 @@ export function columnItems(data: InfiniteData<TaskPage> | undefined): Task[] {
     seen.add(task.id);
     return true;
   });
+}
+
+/** Puts a flat list back into a paged cache as its first page, keeping the cursors. */
+export function withItems(old: InfiniteData<TaskPage>, items: Task[]): InfiniteData<TaskPage> {
+  return { ...old, pages: old.pages.map((p, i) => ({ ...p, items: i === 0 ? items : [] })) };
 }
 
 /** Replaces a task wherever it's cached: its own query and any loaded column page. */
@@ -206,3 +217,156 @@ export const archiveQuery = (workspaceId: string, key: string) =>
         }),
       ),
   });
+
+/** A column's live task count, from its first page (feature 005 research R7). */
+export const columnTotal = (data: InfiniteData<TaskPage> | undefined): number | undefined =>
+  data?.pages[0]?.total;
+
+/** Adjusts a cached column's count after this person's own create, move or archive. */
+export function adjustColumnTotal(
+  queryClient: QueryClient,
+  workspaceId: string,
+  key: string,
+  columnId: string,
+  delta: number,
+) {
+  queryClient.setQueryData<InfiniteData<TaskPage>>(
+    taskKeys.column(workspaceId, key, columnId),
+    (old) => {
+      const first = old?.pages[0];
+      if (!old || !first || first.total === undefined) return old;
+      return {
+        ...old,
+        pages: [{ ...first, total: Math.max(0, first.total + delta) }, ...old.pages.slice(1)],
+      };
+    },
+  );
+}
+
+/**
+ * Stops the loads in flight for `keys`, so a response that left before an optimistic change can't
+ * undo it, and returns a function that loads them again, to call once the save settles: a column
+ * whose first page was on its way would otherwise stay on its skeleton, and a change a colleague
+ * made would stay off screen. Call it right after the change: a cancelled load goes back to the
+ * last data written, the change included (TanStack's optimistic-update pattern).
+ *
+ * While saves overlap, the loads wait for the last of them: one made as soon as the first settles
+ * would answer with the second change not saved yet, and take it off screen.
+ */
+export function holdLoads(queryClient: QueryClient, keys: readonly QueryKey[]): () => void {
+  let state = holds.get(queryClient);
+  if (!state) {
+    state = { saves: 0, held: new Map() };
+    holds.set(queryClient, state);
+  }
+  const shared = state;
+  shared.saves++;
+  for (const queryKey of keys) {
+    if (queryClient.isFetching({ queryKey, exact: true }) === 0) continue;
+    shared.held.set(hashKey(queryKey), queryKey);
+    void queryClient.cancelQueries({ queryKey, exact: true });
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--shared.saves > 0) return;
+    const reload = [...shared.held.values()];
+    shared.held.clear();
+    for (const queryKey of reload) void queryClient.invalidateQueries({ queryKey, exact: true });
+  };
+}
+
+/** The saves in flight and the loads they stopped, per query client (see holdLoads). */
+const holds = new WeakMap<QueryClient, { saves: number; held: Map<string, QueryKey> }>();
+
+const PENDING_PREFIX = "pending:";
+let pendingSeq = 0;
+
+/** A card that's on screen before the server has saved it; it can't be opened or dragged yet. */
+export const isPendingTask = (task: Pick<Task, "id">) => task.id.startsWith(PENDING_PREFIX);
+
+/**
+ * Creates a task in a column with its properties (research R6, R10): the card shows at the top of
+ * the cached column at once (FR-016), is replaced by the saved task, and is taken out again if the
+ * save fails, which rejects with the error.
+ */
+export async function createTaskAtTop(
+  queryClient: QueryClient,
+  workspaceId: string,
+  key: string,
+  body: NewTaskBody & { columnId: string },
+  shown: Pick<Task, "statusCategory" | "assignees">,
+): Promise<Task> {
+  const columnKey = taskKeys.column(workspaceId, key, body.columnId);
+  const now = Date.now();
+  const pending: Task = {
+    id: `${PENDING_PREFIX}${++pendingSeq}`,
+    ref: "",
+    number: 0,
+    projectId: "",
+    title: body.title,
+    columnId: body.columnId,
+    statusCategory: shown.statusCategory,
+    rank: "",
+    priority: body.priority ?? "none",
+    dueDate: body.dueDate ?? null,
+    parentId: null,
+    depth: 1,
+    ancestors: [],
+    progress: { done: 0, total: 0 },
+    assignees: shown.assignees,
+    commentCount: 0,
+    createdBy: "",
+    createdAt: now,
+    updatedBy: "",
+    updatedAt: now,
+    archivedAt: null,
+    archivedBy: null,
+  } as Task;
+  const replace = (from: Task, to: Task | null) =>
+    queryClient.setQueryData<InfiniteData<TaskPage>>(columnKey, (old) =>
+      old
+        ? withItems(
+            old,
+            columnItems(old).flatMap((t) => (t.id === from.id ? (to ? [to] : []) : [t])),
+          )
+        : old,
+    );
+  queryClient.setQueryData<InfiniteData<TaskPage>>(columnKey, (old) =>
+    old ? withItems(old, [pending, ...columnItems(old)]) : old,
+  );
+  adjustColumnTotal(queryClient, workspaceId, key, body.columnId, 1);
+  // A refetch already on its way would land after the write with the column as it was before,
+  // taking the new card (and its count) with it.
+  const reload = holdLoads(queryClient, [columnKey]);
+  /** Whether the pending card is still cached: a refetch meanwhile replaces the whole column. */
+  const stillPending = () =>
+    columnItems(queryClient.getQueryData<InfiniteData<TaskPage>>(columnKey)).some(
+      (t) => t.id === pending.id,
+    );
+  try {
+    const { task } = await createTask(workspaceId, key, { ...body, position: "top" });
+    if (stillPending()) {
+      replace(pending, task);
+    } else {
+      // The refetch came back without the new task: put it on top, and count it.
+      const items = columnItems(queryClient.getQueryData<InfiniteData<TaskPage>>(columnKey));
+      if (!items.some((t) => t.id === task.id)) {
+        queryClient.setQueryData<InfiniteData<TaskPage>>(columnKey, (old) =>
+          old ? withItems(old, [task, ...columnItems(old)]) : old,
+        );
+        adjustColumnTotal(queryClient, workspaceId, key, body.columnId, 1);
+      }
+    }
+    return task;
+  } catch (e) {
+    if (stillPending()) {
+      replace(pending, null);
+      adjustColumnTotal(queryClient, workspaceId, key, body.columnId, -1);
+    }
+    throw e;
+  } finally {
+    reload();
+  }
+}

@@ -198,7 +198,7 @@ function CommentEntry({
   return (
     <li className="flex items-start gap-3 py-2">
       <UserAvatar name={authorName} image={authorImage} size={AVATAR_PX} />
-      <div className="min-w-0 flex-1 rounded-md border border-line bg-surface-raised px-3 py-2">
+      <div className="min-w-0 flex-1 rounded-lg border border-line bg-surface-raised px-3 py-2">
         <div className="flex items-start justify-between gap-2">
           {header}
           {(canEdit || canDelete) && !editing ? (
@@ -232,6 +232,8 @@ function CommentEntry({
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
                   e.preventDefault();
+                  // Cancels the edit only; the task drawer around it stays open.
+                  e.stopPropagation();
                   setEditing(false);
                 }
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {

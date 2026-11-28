@@ -62,6 +62,7 @@ export function CommentComposer({
       <MentionTextarea
         id={`${id}-text`}
         rows={3}
+        placeholder={t("comments.placeholder")}
         value={text}
         people={people}
         onValueChange={(next) => {

@@ -27,29 +27,35 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
-import type { Column } from "../../lib/projects";
+import type { Column, Project } from "../../lib/projects";
 import {
+  adjustColumnTotal,
   cacheTask,
   columnItems,
   columnTasksQuery,
-  createTask,
+  columnTotal,
+  holdLoads,
+  isPendingTask,
   moveTask,
   type Task,
   type TaskPage,
   taskKeys,
+  withItems,
 } from "../../lib/tasks";
 import { GripIcon, MoreIcon } from "../icons";
 import { Button } from "../ui/button";
 import { Dialog, DialogActions } from "../ui/dialog";
-import { CONTROL_CLASS, ErrorText } from "../ui/field";
+import { ErrorText } from "../ui/field";
 import { Menu, MenuItem } from "../ui/menu";
 import { Select } from "../ui/select";
 import { ErrorState, Skeleton } from "../ui/states";
 import { useArchiveTask } from "./ArchiveTask";
+import { ColumnHeader } from "./ColumnHeader";
 import { useCompleteParentGuard } from "./CompleteParent";
+import { NewTaskDialog } from "./NewTaskDialog";
 import { TaskCard } from "./TaskCard";
 
 /** Pixels the pointer must travel before a press becomes a drag, so clicks still open tasks. */
@@ -61,7 +67,7 @@ const COLUMN_PREFIX = "column:";
 
 interface BoardProps {
   workspaceId: string;
-  projectKey: string;
+  project: Project;
   columns: Column[];
   canEdit: boolean;
 }
@@ -90,11 +96,15 @@ const collision: CollisionDetection = (args) => {
     : closestCorners({ ...args, droppableContainers: columnsOnly });
 };
 
-export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps) {
+export function Board({ workspaceId, project, columns, canEdit }: BoardProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const projectKey = project.key;
   const [active, setActive] = useState<Task | null>(null);
   const [moving, setMoving] = useState<Task | null>(null);
+  /** The column whose "+" opened the new-task dialog, and a count so each opening starts fresh. */
+  const [adding, setAdding] = useState<{ column: Column; n: number } | null>(null);
+  const opened = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const complete = useCompleteParentGuard();
   const archive = useArchiveTask(workspaceId, projectKey);
@@ -153,11 +163,16 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
       queryClient.setQueryData<InfiniteData<TaskPage>>(columnKey(c.id), (old) => {
         if (!old) return old;
         const without = columnItems(old).filter((x) => x.id !== task.id);
-        if (c.id !== columnId) return rebuild(old, without);
+        if (c.id !== columnId) return withItems(old, without);
         const next = [...without.slice(0, index), moved, ...without.slice(index)];
         list = next;
-        return rebuild(old, next);
+        return withItems(old, next);
       });
+    }
+    // The headers' counts follow a move between columns (research R7).
+    if (columnId !== task.columnId) {
+      adjustColumnTotal(queryClient, workspaceId, projectKey, task.columnId, -1);
+      adjustColumnTotal(queryClient, workspaceId, projectKey, columnId, 1);
     }
     return { snapshot, list };
   }
@@ -165,6 +180,11 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
   async function move(task: Task, columnId: string, index: number) {
     setError(null);
     const { snapshot, list } = place(task, columnId, index);
+    // An older refetch landing after the move would put the card back where it was.
+    const reload = holdLoads(
+      queryClient,
+      columns.map((c) => columnKey(c.id)),
+    );
     const at = list.findIndex((x) => x.id === task.id);
     // The end of the loaded cards isn't the column's end while pages remain: let the server
     // put it last.
@@ -187,6 +207,8 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
     } catch (e) {
       for (const [key, data] of snapshot) queryClient.setQueryData(key, data);
       setError(e instanceof ApiError ? e.message : t("tasks.saveFailed"));
+    } finally {
+      reload();
     }
   }
 
@@ -257,11 +279,12 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
               canEdit={canEdit}
               onMoveTo={setMoving}
               onArchive={archive.request}
+              onAdd={() => setAdding({ column, n: ++opened.current })}
             />
           ))}
         </div>
         <DragOverlay dropAnimation={null}>
-          {active ? <TaskCard task={active} workspaceId={workspaceId} dragging /> : null}
+          {active ? <TaskCard task={active} dragging /> : null}
         </DragOverlay>
       </DndContext>
       {moving ? (
@@ -278,19 +301,21 @@ export function Board({ workspaceId, projectKey, columns, canEdit }: BoardProps)
           }}
         />
       ) : null}
+      {adding ? (
+        <NewTaskDialog
+          // A fresh dialog per opening: nothing typed carries to another column (spec Edge Cases).
+          key={adding.n}
+          workspaceId={workspaceId}
+          project={project}
+          columns={columns}
+          column={adding.column}
+          onClose={() => setAdding(null)}
+        />
+      ) : null}
       {complete.dialog}
       {archive.dialog}
     </section>
   );
-}
-
-/** Puts a flat list back into the cache's pages, keeping the cursors. */
-function rebuild(old: InfiniteData<TaskPage>, items: Task[]): InfiniteData<TaskPage> {
-  const pages = old.pages.map((p, i) => ({
-    ...p,
-    items: i === 0 ? items : [],
-  }));
-  return { ...old, pages };
 }
 
 function BoardColumn({
@@ -300,6 +325,7 @@ function BoardColumn({
   canEdit,
   onMoveTo,
   onArchive,
+  onAdd,
 }: {
   workspaceId: string;
   projectKey: string;
@@ -307,6 +333,7 @@ function BoardColumn({
   canEdit: boolean;
   onMoveTo: (task: Task) => void;
   onArchive: (task: Task) => void;
+  onAdd: () => void;
 }) {
   const { t } = useTranslation();
   const query = useInfiniteQuery(columnTasksQuery(workspaceId, projectKey, column.id));
@@ -317,12 +344,14 @@ function BoardColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`flex w-72 shrink-0 snap-start flex-col gap-2 rounded-lg border p-2 ${isOver ? "border-accent bg-accent-soft" : "border-line bg-surface"}`}
+      className={`flex w-72 shrink-0 snap-start flex-col gap-2 rounded-xl border p-2 ${isOver ? "border-accent bg-accent-soft" : "border-transparent bg-surface-sunken"}`}
     >
-      <h2 className="flex items-center justify-between px-1 pt-1 text-sm font-semibold text-ink">
-        <span id={headingId}>{column.name}</span>
-        <span className="text-xs font-normal text-muted">{query.data ? items.length : ""}</span>
-      </h2>
+      <ColumnHeader
+        column={column}
+        nameId={headingId}
+        count={query.data ? (columnTotal(query.data) ?? items.length) : undefined}
+        onAdd={canEdit ? onAdd : undefined}
+      />
       {query.isError && !query.data ? (
         <ErrorState
           message={t("common.unexpectedError")}
@@ -338,7 +367,6 @@ function BoardColumn({
               <SortableCard
                 key={task.id}
                 task={task}
-                workspaceId={workspaceId}
                 canEdit={canEdit}
                 onMoveTo={onMoveTo}
                 onArchive={onArchive}
@@ -360,22 +388,17 @@ function BoardColumn({
           {t("board.loadMore")}
         </Button>
       ) : null}
-      {canEdit ? (
-        <QuickAdd workspaceId={workspaceId} projectKey={projectKey} column={column} />
-      ) : null}
     </div>
   );
 }
 
 function SortableCard({
   task,
-  workspaceId,
   canEdit,
   onMoveTo,
   onArchive,
 }: {
   task: Task;
-  workspaceId: string;
   canEdit: boolean;
   onMoveTo: (task: Task) => void;
   onArchive: (task: Task) => void;
@@ -389,7 +412,9 @@ function SortableCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: task.id, disabled: !canEdit });
+  } = useSortable({ id: task.id, disabled: !canEdit || isPendingTask(task) });
+  // A card still being saved can't be moved or acted on yet.
+  const editable = canEdit && !isPendingTask(task);
   // Pointer and touch drag the whole card; the keyboard drags with the handle, so Enter on the
   // task's link still opens it and the card isn't a button wrapped around a link.
   const { onKeyDown, ...pointer } = listeners ?? {};
@@ -401,13 +426,12 @@ function SortableCard({
         transition,
       }}
       className={`rounded-md ${isDragging ? "opacity-40" : ""}`}
-      {...(canEdit ? pointer : {})}
+      {...(editable ? pointer : {})}
     >
       <TaskCard
         task={task}
-        workspaceId={workspaceId}
         handle={
-          canEdit ? (
+          editable ? (
             <button
               type="button"
               ref={setActivatorNodeRef}
@@ -421,7 +445,7 @@ function SortableCard({
           ) : null
         }
         actions={
-          canEdit ? (
+          editable ? (
             <Menu
               label={t("board.taskActions")}
               align="end"
@@ -435,64 +459,6 @@ function SortableCard({
         }
       />
     </li>
-  );
-}
-
-/** "New task in {column}": type a title, press Enter, type the next one (US1 scenario 2). */
-function QuickAdd({
-  workspaceId,
-  projectKey,
-  column,
-}: {
-  workspaceId: string;
-  projectKey: string;
-  column: Column;
-}) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const value = title.trim();
-    if (!value || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const { task } = await createTask(workspaceId, projectKey, {
-        title: value,
-        columnId: column.id,
-      });
-      queryClient.setQueryData<InfiniteData<TaskPage>>(
-        taskKeys.column(workspaceId, projectKey, column.id),
-        (old) => (old ? rebuild(old, [...columnItems(old), task]) : old),
-      );
-      setTitle("");
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("tasks.saveFailed"));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-1">
-      <label className="sr-only" htmlFor={`add-${column.id}`}>
-        {t("board.addTaskLabel", { column: column.name })}
-      </label>
-      <input
-        id={`add-${column.id}`}
-        value={title}
-        maxLength={300}
-        placeholder={t("board.addTask")}
-        aria-busy={busy || undefined}
-        onChange={(e) => setTitle(e.target.value)}
-        className={`${CONTROL_CLASS} border-dashed bg-transparent`}
-      />
-      {error ? <ErrorText>{error}</ErrorText> : null}
-    </form>
   );
 }
 

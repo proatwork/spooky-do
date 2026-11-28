@@ -16,11 +16,14 @@ export function Menu({
   align = "start",
   side = "bottom",
   triggerClassName = "",
+  ariaLabel,
   children,
 }: {
   trigger: ReactNode;
   /** What the trigger does; its accessible name is the visible content followed by this. */
   label: string;
+  /** The trigger's whole accessible name instead, when it must start with a label ("Status: Done"). */
+  ariaLabel?: string;
   align?: "start" | "center" | "end";
   side?: "top" | "bottom";
   triggerClassName?: string;
@@ -35,7 +38,8 @@ export function Menu({
         {label}
       </span>
       <BaseMenu.Trigger
-        aria-labelledby={`${contentId} ${labelId}`}
+        aria-labelledby={ariaLabel ? undefined : `${contentId} ${labelId}`}
+        aria-label={ariaLabel}
         className={`inline-flex min-h-9 min-w-0 items-center gap-2 rounded-md px-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-hover data-[popup-open]:bg-hover ${triggerClassName}`}
       >
         <span id={contentId} className="contents">
@@ -44,7 +48,7 @@ export function Menu({
       </BaseMenu.Trigger>
       <BaseMenu.Portal>
         <BaseMenu.Positioner align={align} side={side} sideOffset={4} className="z-50">
-          <BaseMenu.Popup className="min-w-52 rounded-md border border-line bg-surface-raised p-1 text-ink shadow-lg transition-opacity duration-150 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0">
+          <BaseMenu.Popup className="min-w-52 rounded-lg border border-line bg-surface-raised p-1 text-ink shadow-lg transition-opacity duration-150 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0">
             {children}
           </BaseMenu.Popup>
         </BaseMenu.Positioner>
@@ -78,11 +82,14 @@ export function MenuRadioGroup<V extends string>({
   value,
   onValueChange,
   options,
+  closeOnClick = false,
 }: {
   label: ReactNode;
   value: V;
   onValueChange: (value: V) => void;
   options: readonly { value: V; label: ReactNode; icon?: ReactNode }[];
+  /** Close the menu on a choice, for menus that hold only this group. */
+  closeOnClick?: boolean;
 }) {
   return (
     <BaseMenu.Group>
@@ -94,7 +101,7 @@ export function MenuRadioGroup<V extends string>({
           <BaseMenu.RadioItem
             key={option.value}
             value={option.value}
-            closeOnClick={false}
+            closeOnClick={closeOnClick}
             className={`${ITEM_CLASS} data-[checked]:font-medium`}
           >
             <span className="text-muted">{option.icon}</span>
