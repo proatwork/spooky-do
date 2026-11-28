@@ -281,6 +281,10 @@ test("projects and tasks work from the keyboard alone (feature 003)", async ({
   await expect(page.getByRole("menuitemradio", { name: "Medium" })).toHaveAttribute(
     "data-highlighted",
   );
+  // A person can't press Enter within the menu's 150 ms fade-in; Base UI drops a choice made then.
+  const menu = page.getByRole("menu");
+  await expect(menu).not.toHaveAttribute("data-starting-style");
+  await menu.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   await page.keyboard.press("Enter");
   await expect(drawer.getByRole("button", { name: "Priority: Medium" })).toBeVisible();
   await tabTo(page, drawer.getByRole("button", { name: "Edit Title" }));

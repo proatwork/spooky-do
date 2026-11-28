@@ -297,6 +297,7 @@ export async function afterPickup(page: Page) {
  * change records of which every fifth is a comment (so 2,500 gives 2,000 changes and 500
  * comments); and on `projectTaskId`, `projectEvents` more, for the project's activity. One
  * recursive `INSERT … SELECT` each, with distinct per-task sequences after the task's creation.
+ * The history is old, so it's already delivered: the outbox drain (feature 006) never fans it out.
  */
 export function seedHistory(opts: {
   workspaceId: string;
@@ -319,7 +320,7 @@ export function seedHistory(opts: {
   const events = (subject: string, count: number, start: number, comments: boolean) => `
     WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
     INSERT INTO change_event (id, workspace_id, project_id, subject_type, subject_id, sequence,
-      action, actor_id, via, changes, created_at)
+      action, actor_id, via, changes, created_at, delivered_at)
     SELECT lower(hex(randomblob(16))), '${workspaceId}', '${projectId}', 'task', '${subject}',
       i + 1,
       CASE WHEN ${comments ? 1 : 0} AND i % 5 = 0 THEN 'comment.created' ELSE 'task.updated' END,
@@ -327,7 +328,7 @@ export function seedHistory(opts: {
       CASE WHEN ${comments ? 1 : 0} AND i % 5 = 0
         THEN json_object('commentId', 'sc' || i || '${subject}')
         ELSE json_object('priority', CASE i % 2 WHEN 0 THEN 'high' ELSE 'low' END) END,
-      ${start} + i
+      ${start} + i, ${start} + i
     FROM n;`;
   runE2eSql(`
     ${events(projectTaskId, opts.projectEvents, base, false)}
