@@ -1,7 +1,8 @@
 /**
  * An on/off switch (feature 006: the inbox's "Unread only" and notification settings): a native
  * checkbox with `role="switch"` inside its label, so the name, keyboard and form behaviour come
- * from the platform. Base UI's Switch was tried first; its labelling tripped axe's
+ * from the platform, drawn as a track and thumb beside it (pseudo-elements on inputs don't render
+ * in every browser). Base UI's Switch was tried first; its labelling tripped axe's
  * label-content-name-mismatch rule.
  */
 export function Switch({
@@ -17,16 +18,25 @@ export function Switch({
 }) {
   return (
     <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink has-disabled:cursor-not-allowed has-disabled:opacity-50">
-      <input
-        type="checkbox"
-        role="switch"
-        // Native checkboxes expose their state already; stated for tools that read only ARIA.
-        aria-checked={checked}
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onCheckedChange(e.currentTarget.checked)}
-        className="relative h-5 w-9 shrink-0 cursor-[inherit] appearance-none rounded-full border border-line-strong bg-surface-sunken transition-colors duration-150 before:absolute before:top-0.5 before:left-0.5 before:size-3.5 before:rounded-full before:bg-ink before:transition-transform before:duration-150 checked:border-accent checked:bg-accent checked:before:translate-x-4 checked:before:bg-accent-ink motion-reduce:transition-none motion-reduce:before:transition-none"
-      />
+      <span className="relative inline-flex shrink-0">
+        <input
+          type="checkbox"
+          role="switch"
+          // Native checkboxes expose their state already; stated for tools that read only ARIA.
+          aria-checked={checked}
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onCheckedChange(e.currentTarget.checked)}
+          // Transparent over the track, so the control itself is what's clicked and focused.
+          className="peer absolute inset-0 z-10 m-0 cursor-[inherit] opacity-0"
+        />
+        <span
+          aria-hidden="true"
+          className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-line-strong bg-surface-sunken transition-colors duration-150 peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus motion-reduce:transition-none peer-checked:[&>span]:translate-x-4 peer-checked:[&>span]:bg-accent-ink"
+        >
+          <span className="ml-0.5 size-3.5 rounded-full bg-ink transition-transform duration-150 motion-reduce:transition-none" />
+        </span>
+      </span>
       {label}
     </label>
   );
