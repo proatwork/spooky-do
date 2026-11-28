@@ -23,6 +23,8 @@ The UI, API, docs and plugin reference use these terms word for word (constituti
 | **Project key** | Two to six capital letters or digits, starting with a letter, such as `ONB`. It prefixes the project's task numbers and never changes. | `project.key` |
 | **Task** | One piece of work in a project, with a title, status, assignees, priority and due date. | `task` |
 | **Task number** | A task's permanent reference: the project key and a number, such as `ONB-42`. Never reused. | `task.number`; `ref` in the API |
+| **Task drawer** | The panel that opens from the right over a project's board, list or Activity when someone opens a task there. It shows the whole task; the view stays behind it. | `?task={KEY-n}` on the view's address; `TaskDrawer` |
+| **Full page** (of a task) | The task's own page, at its task link. It shows the same task as the drawer, with its properties in a panel on the right. | `/workspace/{id}/t/{KEY-n}` |
 | **Subtask** | A task under another task, in the same project. It's a full task. Tasks nest up to 5 levels. | `task.parent_id` |
 | **Column** | One step of a project's workflow, such as To Do or Done. A task's status is its column. | `workflow_column` |
 | **Status category** | What a column means for progress: backlog, todo, in progress, done or cancelled. | `workflow_column.category` |
