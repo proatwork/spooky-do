@@ -7,7 +7,7 @@ import { DEFAULT_POSTMARK_STREAM, type EmailProvider, normalizeAppUrl } from "@p
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
-import { type EmailSetup, type EmailSetupForm as Form, saveEmailSetup } from "../../lib/email";
+import { type EmailSetup, saveEmailSetup } from "../../lib/email";
 import { Button } from "../ui/button";
 import { ErrorText, Field } from "../ui/field";
 import { RadioCards } from "../ui/radio-cards";
