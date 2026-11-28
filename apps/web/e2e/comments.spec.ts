@@ -128,7 +128,9 @@ test("comments are posted, edited, deleted and counted, and closed where they sh
   await expect(projectActivity.getByRole("listitem").first()).toContainText("From the admin");
   await expect(projectActivity.getByText("Second thoughts")).toHaveCount(0);
   await projectActivity.getByRole("link", { name: "ONB-1 Prepare laptop" }).first().click();
-  await expect(live).toHaveURL(`/workspace/${m.workspaceId}/t/ONB-1`);
+  // The task opens in the drawer over the Activity view (feature 005).
+  await expect(live).toHaveURL(`/workspace/${m.workspaceId}/p/ONB/activity?task=ONB-1`);
+  await expect(live.getByRole("dialog", { name: "Prepare laptop" })).toBeVisible();
 
   // 4. Read-only: an archived task, then a Viewer.
   await api(live, "post", `${base}/tasks/ONB-1/archive`, {});

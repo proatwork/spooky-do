@@ -163,6 +163,52 @@ export function sameOrigin(page: Page) {
 }
 
 /**
+ * Adds a task to a board column through its "+" and the new-task dialog (feature 005), and waits
+ * for its card. New tasks go to the top of the column.
+ */
+export async function addTaskToColumn(page: Page, column: string, title: string) {
+  await page.getByRole("button", { name: `Add a task to ${column}` }).click();
+  const dialog = page.getByRole("dialog", { name: /› New task$/ });
+  const field = dialog.getByRole("textbox", { name: "Task title" });
+  // The dialog moves focus into itself a moment after opening; typing before then can be lost.
+  await expect(field).toBeFocused();
+  await field.fill(title);
+  await dialog.getByRole("button", { name: "Create task" }).click();
+  await expect(dialog).toHaveCount(0);
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await expect(page.getByRole("link", { name: new RegExp(` ${escaped}$`) })).toBeVisible();
+}
+
+const requestLogs = new WeakMap<Page, string[]>();
+
+/**
+ * Starts recording every request and WebSocket `page` opens (feature 005 SC-006). Call it before
+ * the screens under test load, then `expectOnlySameOrigin(page)` once they have.
+ */
+export function recordRequests(page: Page) {
+  const urls: string[] = [];
+  requestLogs.set(page, urls);
+  page.on("request", (request) => urls.push(request.url()));
+  // WebSockets don't pass through "request": the live hub's socket must be the deployment's too.
+  page.on("websocket", (socket) => urls.push(socket.url()));
+}
+
+/** Fails if any recorded request left the deployment: icons and fonts must come from it. */
+export function expectOnlySameOrigin(page: Page) {
+  const urls = requestLogs.get(page);
+  if (!urls) throw new Error("Call recordRequests(page) before navigating.");
+  const origin = new URL(page.url()).origin;
+  const outside = urls.filter((url) => /^(https?|wss?):/.test(url) && !sameOriginAs(url, origin));
+  expect(outside, "requests to other sites").toEqual([]);
+}
+
+function sameOriginAs(url: string, origin: string): boolean {
+  const { protocol, host } = new URL(url);
+  const own = new URL(origin);
+  return host === own.host && protocol.replace("ws", "http") === own.protocol;
+}
+
+/**
  * Sets up a member through the API: a new workspace, an invitation and its acceptance in a fresh
  * browser context. `admin` must be signed in as the deployment admin.
  */

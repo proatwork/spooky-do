@@ -173,6 +173,55 @@ for (const scheme of SCHEMES) {
       await page.getByRole("button", { name: "Switch workspace" }).click();
       await expect(page.getByRole("listbox")).toBeVisible();
       await expectNoViolations(page, "workspace switcher");
+      await page.keyboard.press("Escape");
+
+      // Feature 005: the task drawer with a chip's menu open, the full page wide and at phone
+      // width, and the new-task dialog. The sidebar's two groups are on every screen above.
+      await settledGoto(page, `/workspace/${id}/p/A11Y/board?task=A11Y-1`);
+      const drawer = page.getByRole("dialog", { name: "Prepare the laptop" });
+      await expect(
+        drawer.getByRole("heading", { level: 2, name: "Prepare the laptop" }),
+      ).toBeVisible();
+      await expectNoViolations(page, "task drawer");
+      await drawer.getByRole("button", { name: /^Status:/ }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await expectNoViolations(page, "task drawer, status menu open");
+      await page.keyboard.press("Escape");
+      await page.setViewportSize({ width: 375, height: 800 });
+      await settledGoto(page, `/workspace/${id}/t/A11Y-1`);
+      await expect(page.getByRole("region", { name: "Properties" })).toBeVisible();
+      await expectNoViolations(page, "task full page at 375 px");
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await settledGoto(page, `/workspace/${id}/p/A11Y/board`);
+      await page.getByRole("button", { name: "Add a task to To Do" }).click();
+      await expect(page.getByRole("dialog", { name: "A11Y › New task" })).toBeVisible();
+      await expectNoViolations(page, "new-task dialog");
     });
   });
 }
+
+/* Feature 005 FR-020 and US5 AC3: under reduced motion the drawer and dialog don't slide or fade. */
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("the task drawer and the new-task dialog open without animating", async ({ page }) => {
+    await signInAsAdmin(page);
+    const id = await openWorkspace(page, FIRST_WORKSPACE);
+    await settledGoto(page, `/workspace/${id}/p/A11Y/board?task=A11Y-1`);
+    const drawer = page.getByRole("dialog", { name: "Prepare the laptop" });
+    await expect(drawer).toBeVisible();
+    const still = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("[role=dialog], [role=dialog] ~ *, body > *")].every(
+          (el) => Number.parseFloat(getComputedStyle(el).transitionDuration) === 0,
+        ),
+      );
+    expect(await still()).toBe(true);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Add a task to To Do" }).click();
+    await expect(page.getByRole("dialog", { name: "A11Y › New task" })).toBeVisible();
+    expect(await still()).toBe(true);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+});

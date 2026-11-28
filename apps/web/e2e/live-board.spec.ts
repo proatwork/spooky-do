@@ -1,6 +1,12 @@
 /** Feature 003 User Story 6 (quickstart scenario 16): two people on one board, live. */
 import { expect, type Page, test } from "@playwright/test";
-import { newMemberInNewWorkspace, sameOrigin, settledGoto, signInAsAdmin } from "./support";
+import {
+  addTaskToColumn,
+  newMemberInNewWorkspace,
+  sameOrigin,
+  settledGoto,
+  signInAsAdmin,
+} from "./support";
 
 const LIVE_LIMIT_MS = 5_000;
 
@@ -28,9 +34,7 @@ test("changes on one board show on another within 5 seconds", async ({
   await settledGoto(m.page, `/workspace/${m.workspaceId}/p/ONB/board`);
 
   // The member adds a task and moves one; the admin sees both.
-  const input = m.page.getByLabel("New task in To Do");
-  await input.fill("Write welcome email");
-  await input.press("Enter");
+  await addTaskToColumn(m.page, "To Do", "Write welcome email");
   await expect(watcher.getByRole("link", { name: /ONB-2 Write welcome email/ })).toBeVisible({
     timeout: LIVE_LIMIT_MS,
   });

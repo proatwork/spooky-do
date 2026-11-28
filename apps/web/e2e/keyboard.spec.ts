@@ -224,44 +224,93 @@ test("projects and tasks work from the keyboard alone (feature 003)", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Keyboard project" })).toBeVisible();
 
-  // Quick add two tasks.
-  const add = page.getByLabel("New task in To Do");
-  await tabTo(page, add);
+  // Add two tasks from the column's "+", with "Create more" (feature 005).
+  await tabTo(page, page.getByRole("button", { name: "Add a task to To Do" }));
+  await page.keyboard.press("Enter");
+  const newTask = page.getByRole("dialog", { name: `${key} › New task` });
+  await expect(newTask.getByRole("textbox", { name: "Task title" })).toBeFocused();
   await page.keyboard.type("First");
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("link", { name: `${key}-1 First` })).toBeVisible();
+  await tabTo(page, newTask.getByRole("checkbox", { name: "Create more" }));
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(newTask.getByText(`${key}-1 created.`)).toBeVisible();
+  await expect(newTask.getByRole("textbox", { name: "Task title" })).toBeFocused();
   await page.keyboard.type("Second");
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("link", { name: `${key}-2 Second` })).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(newTask.getByText(`${key}-2 created.`)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(newTask).toHaveCount(0);
+  // New tasks go to the top of the column.
+  const todo = page.getByRole("list", { name: "To Do", exact: true });
+  await expect(todo.getByRole("link")).toHaveText([
+    new RegExp(`${key}-2 Second`),
+    new RegExp(`${key}-1 First`),
+  ]);
 
-  // Move a card with the keyboard, once the board has settled after the quick adds.
+  // Move a card with the keyboard, once the board has settled after the adds.
   await page.waitForLoadState("networkidle");
-  await tabTo(page, page.getByRole("button", { name: `Move ${key}-2` }), true);
+  await tabTo(page, page.getByRole("button", { name: `Move ${key}-1` }));
+  await page.keyboard.press("Space");
+  await expect(page.getByText(/First is over To Do/)).toBeAttached();
+  await afterPickup(page);
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByText("First is over To Do, position 1 of 2.")).toBeAttached();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("First moved to To Do, position 1 of 2.")).toBeAttached();
+  await expect(todo.getByRole("link")).toHaveText([
+    new RegExp(`${key}-1 First`),
+    new RegExp(`${key}-2 Second`),
+  ]);
+
+  // Open a card by Enter (no drag starts), change a chip, edit it, add and tick a subtask.
+  const first = page.getByRole("link", { name: `${key}-1 First` });
+  await tabTo(page, first);
+  await page.keyboard.press("Enter");
+  const drawer = page.getByRole("dialog", { name: "First" });
+  await expect(drawer).toBeVisible();
+  // Enter on the card's link opened it; no drag was picked up.
+  await expect(page.getByText(/Picked up/)).toHaveCount(0);
+  await expect(drawer.getByRole("heading", { level: 2, name: "First" })).toBeVisible();
+  await tabTo(page, drawer.getByRole("button", { name: "Priority: No priority" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitemradio", { name: "No priority" })).toBeVisible();
+  // Typeahead highlights the item that starts with what's typed.
+  await page.keyboard.press("m");
+  await expect(page.getByRole("menuitemradio", { name: "Medium" })).toHaveAttribute(
+    "data-highlighted",
+  );
+  await page.keyboard.press("Enter");
+  await expect(drawer.getByRole("button", { name: "Priority: Medium" })).toBeVisible();
+  await tabTo(page, drawer.getByRole("button", { name: "Edit Title" }));
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("First, edited");
+  await page.keyboard.press("Enter");
+  await expect(drawer.getByRole("heading", { level: 2, name: "First, edited" })).toBeVisible();
+  await tabTo(page, drawer.getByRole("button", { name: "Add a subtask" }));
+  await page.keyboard.press("Enter");
+  await expect(drawer.getByRole("textbox", { name: "Add a subtask" })).toBeFocused();
+  await page.keyboard.type("A subtask");
+  await page.keyboard.press("Enter");
+  await expect(drawer.getByRole("link", { name: "A subtask" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await tabTo(page, drawer.getByRole("checkbox", { name: "Mark A subtask done" }));
+  await page.keyboard.press("Space");
+  await expect(drawer.getByRole("checkbox", { name: "Mark A subtask not done" })).toBeChecked();
+
+  // Escape closes the drawer and focus goes back to the card; the board still drags by keyboard.
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByRole("link", { name: `${key}-1 First, edited` })).toBeFocused();
+  await page.waitForLoadState("networkidle");
+  await tabTo(page, page.getByRole("button", { name: `Move ${key}-2` }));
   await page.keyboard.press("Space");
   await expect(page.getByText(/Second is over To Do/)).toBeAttached();
   await afterPickup(page);
   await page.keyboard.press("ArrowUp");
   await expect(page.getByText("Second is over To Do, position 1 of 2.")).toBeAttached();
   await page.keyboard.press("Space");
-  await expect(page.getByText("Second moved to To Do, position 1 of 2.")).toBeAttached();
-  await expect(page.getByRole("list", { name: "To Do", exact: true }).getByRole("link")).toHaveText(
-    [new RegExp(`${key}-2 Second`), new RegExp(`${key}-1 First`)],
-  );
-
-  // Open a task, edit it, add a subtask.
-  await tabTo(page, page.getByRole("link", { name: `${key}-1 First` }));
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "First" })).toBeVisible();
-  await tabTo(page, page.getByRole("button", { name: "Edit Title" }));
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.type("First, edited");
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "First, edited" })).toBeVisible();
-  await tabTo(page, page.getByLabel(`New subtask of ${key}-1`));
-  await page.keyboard.type("A subtask");
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("link", { name: `${key}-3 A subtask` })).toBeVisible();
+  await expect(todo.getByRole("link").first()).toHaveText(new RegExp(`${key}-2 Second`));
 });
 
 test("comments work from the keyboard alone (feature 004)", async ({

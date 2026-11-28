@@ -7,6 +7,7 @@ import {
   FIRST_WORKSPACE,
   newMemberInNewWorkspace,
   openWorkspace,
+  sameOrigin,
   settledGoto,
   signInAsAdmin,
 } from "./support";
@@ -135,3 +136,70 @@ async function openWorkspaceOnPhone(page: Page): Promise<string> {
   await page.waitForURL(/\/workspace\//);
   return new URL(page.url()).pathname.split("/")[2] as string;
 }
+
+test("the sidebar's groups, projects and the project header (feature 005 quickstart 13)", async ({
+  page,
+  browser,
+}, testInfo) => {
+  await signInAsAdmin(page);
+  const m = await newMemberInNewWorkspace(browser, page, testInfo, "Groups");
+  const live = m.page;
+  const base = `/api/workspaces/${m.workspaceId}`;
+  for (const [name, key] of [
+    ["Onboarding", "ONB"],
+    ["Hiring", "HIR"],
+  ]) {
+    const res = await live.request.post(`${base}/projects`, {
+      data: { name, key },
+      headers: sameOrigin(live),
+    });
+    expect(res.status()).toBe(201);
+  }
+  const task = await live.request.post(`${base}/projects/ONB/tasks`, {
+    data: { title: "Prepare laptop" },
+    headers: sameOrigin(live),
+  });
+  expect(task.status()).toBe(201);
+
+  // Groups stay as they were left, across a reload.
+  await settledGoto(live, `/workspace/${m.workspaceId}/p/ONB/board`);
+  const sidebar = nav(live);
+  const projects = sidebar.getByRole("list", { name: "Projects" });
+  await expect(projects.getByRole("link", { name: "Onboarding" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await sidebar.getByRole("button", { name: "Collapse Overview" }).click();
+  await sidebar.getByRole("button", { name: "Collapse Projects" }).click();
+  await live.reload();
+  await expect(sidebar.getByRole("button", { name: "Expand Overview" })).toBeVisible();
+  await expect(sidebar.getByRole("button", { name: "Expand Projects" })).toBeVisible();
+  await expect(projects).toHaveCount(0);
+  await sidebar.getByRole("button", { name: "Expand Projects" }).click();
+  await sidebar.getByRole("button", { name: "Expand Overview" }).click();
+
+  // The project header's tabs switch views, the current one marked.
+  const views = live.getByRole("navigation", { name: "Views" });
+  await views.getByRole("link", { name: "List" }).click();
+  await expect(live).toHaveURL(`/workspace/${m.workspaceId}/p/ONB/list`);
+  await expect(views.getByRole("link", { name: "List" })).toHaveAttribute("aria-current", "page");
+  await expect(live.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Onboarding");
+
+  // From a task's full page, another project is one click away. (The drawer is modal, as the
+  // owner chose: behind it, the sidebar is dimmed and a click outside closes the drawer first.)
+  await settledGoto(live, `/workspace/${m.workspaceId}/t/ONB-1`);
+  await expect(projects.getByRole("link", { name: "Onboarding" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await projects.getByRole("link", { name: "Hiring" }).click();
+  await expect(live.getByRole("heading", { level: 1, name: "Hiring" })).toBeVisible();
+
+  // On a phone the sidebar is still 002's drawer, with both groups.
+  await live.setViewportSize(PHONE);
+  await live.getByRole("button", { name: "Open menu" }).click();
+  const menu = live.getByRole("dialog");
+  await expect(menu.getByRole("button", { name: "Collapse Overview" })).toBeVisible();
+  await expect(menu.getByRole("list", { name: "Projects" })).toBeVisible();
+  await m.context.close();
+});

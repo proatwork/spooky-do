@@ -31,29 +31,41 @@ test("a task is edited in place, linked, and reverts when a save fails", async (
 
   await settledGoto(live, `/workspace/${m.workspaceId}/p/ONB/board`);
   await live.getByRole("link", { name: "ONB-1 Prepare laptop" }).click();
-  await expect(live).toHaveURL(`/workspace/${m.workspaceId}/t/ONB-1`);
-  await expect(live.getByRole("heading", { level: 1, name: "Prepare laptop" })).toBeVisible();
+  // Feature 005: the card opens the task in the drawer over the board.
+  await expect(live).toHaveURL(`/workspace/${m.workspaceId}/p/ONB/board?task=ONB-1`);
+  const drawer = live.getByRole("dialog", { name: "Prepare laptop" });
+  await expect(drawer.getByRole("heading", { level: 2, name: "Prepare laptop" })).toBeVisible();
 
   // Every field, in place.
-  await live.getByRole("button", { name: "Edit Description" }).click();
-  await live.getByRole("textbox", { name: "Description" }).fill("**Order** it today");
-  await live.getByRole("heading", { level: 1 }).click();
-  await expect(live.locator("strong", { hasText: "Order" })).toBeVisible();
-  await live.getByLabel("Priority").selectOption("high");
-  await live.getByLabel("Due date").fill("2020-01-15");
-  await expect(live.getByText("Overdue").first()).toBeVisible();
-  await live.getByRole("button", { name: "Assignees" }).click();
+  await drawer.getByRole("button", { name: "Edit Description" }).click();
+  await drawer.getByRole("textbox", { name: "Description" }).fill("**Order** it today");
+  await drawer.getByRole("heading", { level: 2, name: "Prepare laptop" }).click();
+  await expect(drawer.locator("strong", { hasText: "Order" })).toBeVisible();
+  await drawer.getByRole("button", { name: "Priority: No priority" }).click();
+  await live.getByRole("menuitemradio", { name: "High" }).click();
+  await expect(drawer.getByRole("button", { name: "Priority: High" })).toBeVisible();
+  await drawer.getByRole("button", { name: "Due date: No due date" }).click();
+  await live.getByLabel("Due date", { exact: true }).fill("2020-01-15");
+  await live.keyboard.press("Escape");
+  await expect(drawer.getByText("Overdue")).toBeVisible();
+  await drawer.getByRole("button", { name: "Assignees: Unassigned" }).click();
   await live.getByRole("option", { name: m.name }).click();
   await live.keyboard.press("Escape");
-  await expect(live.getByRole("button", { name: "Assignees" })).toContainText(m.name);
+  await expect(drawer.getByRole("button", { name: `Assignees: ${m.name}` })).toBeVisible();
+  // The card behind the drawer follows.
+  await expect(
+    live.getByRole("list", { name: "To Do", exact: true, includeHidden: true }).getByTitle("High"),
+  ).toBeAttached();
 
+  // A reload reopens the drawer with what was saved (FR-004).
   await live.reload();
-  await expect(live.getByLabel("Priority")).toHaveValue("high");
-  await expect(live.getByLabel("Due date")).toHaveValue("2020-01-15");
-  await expect(live.locator("strong", { hasText: "Order" })).toBeVisible();
+  const again = live.getByRole("dialog", { name: "Prepare laptop" });
+  await expect(again.getByRole("button", { name: "Priority: High" })).toBeVisible();
+  await expect(again.getByRole("button", { name: /^Due date: .*15/ })).toBeVisible();
+  await expect(again.locator("strong", { hasText: "Order" })).toBeVisible();
 
-  // The link survives signing in.
-  const link = live.url();
+  // The task's own link survives signing in and opens its full page.
+  const link = new URL(`/workspace/${m.workspaceId}/t/ONB-1`, live.url()).toString();
   const other = await browser.newContext();
   const visitor = await other.newPage();
   await visitor.goto(link);
@@ -67,8 +79,12 @@ test("a task is edited in place, linked, and reverts when a save fails", async (
 
   // A failed save goes back.
   await live.context().setOffline(true);
-  await live.getByLabel("Priority").selectOption("urgent");
-  await expect(live.getByLabel("Priority")).toHaveValue("high");
+  await again.getByRole("button", { name: "Priority: High" }).click();
+  await live.getByRole("menuitemradio", { name: "Urgent" }).click();
+  await expect(
+    again.getByText("We couldn't save that change, so it's back to how it was. Try again."),
+  ).toBeVisible();
+  await expect(again.getByRole("button", { name: "Priority: High" })).toBeVisible();
   await live.context().setOffline(false);
   await m.context.close();
 });
