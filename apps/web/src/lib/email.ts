@@ -142,3 +142,19 @@ export function digestDay(at: number, timeZone: string | null, language: string)
     at,
   );
 }
+
+// Unsubscribe links (feature 007 User Story 4, FR-025–FR-027): no session needed.
+
+export const unsubscribeCheckQuery = (token: string) =>
+  queryOptions({
+    queryKey: ["unsubscribe", token] as const,
+    queryFn: () =>
+      unwrap<{ valid: boolean; appName: string }>(
+        api.api.unsubscribe[":token"].$get({ param: { token } }),
+      ),
+    retry: false,
+  });
+
+export function confirmUnsubscribe(token: string) {
+  return unwrap<void>(api.api.unsubscribe[":token"].$post({ param: { token } }));
+}

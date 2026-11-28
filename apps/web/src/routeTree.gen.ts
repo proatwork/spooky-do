@@ -21,6 +21,7 @@ import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as InvitationIdRouteImport } from './routes/invitation/$id'
 import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password/$token'
+import { Route as UnsubscribeTokenRouteImport } from './routes/unsubscribe/$token'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminAuditRouteImport } from './routes/_app/admin/audit'
 import { Route as AppAdminDomainsRouteImport } from './routes/_app/admin/domains'
@@ -101,6 +102,11 @@ const ResetPasswordIndexRoute = ResetPasswordIndexRouteImport.update({
 const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
   id: '/reset-password/$token',
   path: '/reset-password/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnsubscribeTokenRoute = UnsubscribeTokenRouteImport.update({
+  id: '/unsubscribe/$token',
+  path: '/unsubscribe/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AppProfileRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/workspace/$id': typeof AppWorkspaceIdRouteRouteWithChildren
   '/admin/audit': typeof AppAdminAuditRoute
@@ -262,6 +269,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/': typeof AppIndexRoute
   '/reset-password': typeof ResetPasswordIndexRoute
   '/admin/audit': typeof AppAdminAuditRoute
@@ -297,6 +305,7 @@ export interface FileRoutesById {
   '/_app/profile': typeof AppProfileRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/_app/': typeof AppIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/_app/workspace/$id': typeof AppWorkspaceIdRouteRouteWithChildren
@@ -335,6 +344,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/invitation/$id'
     | '/reset-password/$token'
+    | '/unsubscribe/$token'
     | '/reset-password/'
     | '/workspace/$id'
     | '/admin/audit'
@@ -368,6 +378,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/invitation/$id'
     | '/reset-password/$token'
+    | '/unsubscribe/$token'
     | '/'
     | '/reset-password'
     | '/admin/audit'
@@ -402,6 +413,7 @@ export interface FileRouteTypes {
     | '/_app/profile'
     | '/invitation/$id'
     | '/reset-password/$token'
+    | '/unsubscribe/$token'
     | '/_app/'
     | '/reset-password/'
     | '/_app/workspace/$id'
@@ -434,6 +446,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   InvitationIdRoute: typeof InvitationIdRoute
   ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
+  UnsubscribeTokenRoute: typeof UnsubscribeTokenRoute
   ResetPasswordIndexRoute: typeof ResetPasswordIndexRoute
 }
 
@@ -521,6 +534,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password/$token'
       fullPath: '/reset-password/$token'
       preLoaderRoute: typeof ResetPasswordTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unsubscribe/$token': {
+      id: '/unsubscribe/$token'
+      path: '/unsubscribe/$token'
+      fullPath: '/unsubscribe/$token'
+      preLoaderRoute: typeof UnsubscribeTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/admin/': {
@@ -781,6 +801,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   InvitationIdRoute: InvitationIdRoute,
   ResetPasswordTokenRoute: ResetPasswordTokenRoute,
+  UnsubscribeTokenRoute: UnsubscribeTokenRoute,
   ResetPasswordIndexRoute: ResetPasswordIndexRoute,
 }
 export const routeTree = rootRouteImport

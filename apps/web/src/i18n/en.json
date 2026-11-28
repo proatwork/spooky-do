@@ -817,5 +817,15 @@
     "timeZone": "Time zone",
     "timeZoneHint": "Your digest arrives at 08:00 in this time zone.",
     "loadFailed": "We couldn't load your digest settings. Try again."
+  },
+  "unsubscribe": {
+    "question": "Stop digest emails from {{appName}}?",
+    "button": "Unsubscribe from digests",
+    "doneTitle": "You're unsubscribed",
+    "done": "You won't get digest emails any more. You can turn them back on in your profile.",
+    "toProfile": "Go to your profile",
+    "invalidTitle": "This link doesn't work",
+    "invalid": "This unsubscribe link isn't valid. Sign in and change your digest in your profile.",
+    "signIn": "Sign in"
   }
 }

@@ -7,7 +7,13 @@
  */
 export type SetupState = "no_code" | "unclaimed" | "claimed";
 
-export const PUBLIC_PATHS = ["/sign-in", "/reset-password", "/invitation/"] as const;
+export const PUBLIC_PATHS = [
+  "/sign-in",
+  "/reset-password",
+  "/invitation/",
+  // Feature 007 FR-024: unsubscribing needs no sign-in.
+  "/unsubscribe/",
+] as const;
 
 export interface GuardInput {
   setupState: SetupState;

@@ -88,3 +88,29 @@ export async function updateDigestSettings(
   ]);
   return toSettings(next, view?.rows[0] as { due_at: number | null; email_on: number }, now);
 }
+
+/** Whether a person exists, for the unsubscribe page (FR-025). One query. */
+export async function personExists(d1: D1Database, userId: string): Promise<boolean> {
+  const row = await getDb(d1)
+    .k.selectFrom("user")
+    .select("id")
+    .where("id", "=", userId)
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+/**
+ * Turns a person's digests off from an unsubscribe link (data-model.md "Unsubscribe", FR-024).
+ * False when there's no such person. One query.
+ */
+export async function unsubscribe(d1: D1Database, userId: string): Promise<boolean> {
+  const db = getDb(d1);
+  const [res] = await db.batch([
+    db.k
+      .updateTable("user")
+      .set({ digestFrequency: "off", digestDueAt: null })
+      .where("id", "=", userId)
+      .returning("id"),
+  ]);
+  return (res?.rows.length ?? 0) > 0;
+}

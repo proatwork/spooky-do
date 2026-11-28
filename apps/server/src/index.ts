@@ -12,6 +12,7 @@ import { PROVIDER_LABEL } from "./auth/provider-test";
 import { getDomainSettings } from "./repositories/settings";
 
 const CALLBACK_PREFIX = "/api/auth/callback/";
+const UNSUBSCRIBE_PREFIX = "/api/unsubscribe/";
 
 import { readConfig } from "./env";
 import { afterCommit } from "./http/after-commit";
@@ -37,6 +38,7 @@ import { onboardingRoutes } from "./routes/onboarding";
 import { projectRoutes } from "./routes/projects";
 import { setupRoutes } from "./routes/setup";
 import { taskRoutes } from "./routes/tasks";
+import { unsubscribeRoutes } from "./routes/unsubscribe";
 import { workspaceRoutes } from "./routes/workspaces";
 import { wsRoutes } from "./routes/ws";
 
@@ -56,6 +58,9 @@ app.use("*", async (c, next) => {
 // Research R17: cookie-authenticated writes outside /api/auth must come from our own origin.
 app.use("/api/*", async (c, next) => {
   if (c.req.path.startsWith("/api/auth/")) return next();
+  // Feature 007 research R10: mail providers post one-click unsubscribes from their own servers
+  // (RFC 8058). The signed token is the proof, and no cookie is read.
+  if (c.req.path.startsWith(UNSUBSCRIBE_PREFIX)) return next();
   return csrf()(c, next);
 });
 
@@ -66,6 +71,7 @@ app.post("/api/setup/claim", sensitiveRateLimit);
 app.post("/api/me/password", sensitiveRateLimit);
 app.post("/api/invitations/:id/accept", authRateLimit);
 app.post("/api/invitations/:id/accept/social", authRateLimit);
+app.on(["GET", "POST"], `${UNSUBSCRIBE_PREFIX}*`, authRateLimit);
 
 app.on(["GET", "POST"], "/api/auth/*", authRateLimit, testCallbackInterceptor, async (c) => {
   if (!isPublicAuthRoute(c.req.path)) throw new AppError("NOT_FOUND");
@@ -101,7 +107,8 @@ const routes = app
   .route("/", adminEmailRoutes)
   .route("/", projectRoutes)
   .route("/", taskRoutes)
-  .route("/", commentRoutes);
+  .route("/", commentRoutes)
+  .route("/", unsubscribeRoutes);
 
 app.all("/api/*", () => {
   throw new AppError("NOT_FOUND");

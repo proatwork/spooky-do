@@ -111,6 +111,11 @@ const CLASSIFICATION: Record<string, Kind> = {
   "POST /api/admin/email/enable": "deployment_admin",
   "POST /api/admin/email/disable": "deployment_admin",
   "GET /api/admin/email/deliveries": "deployment_admin",
+  // The caller's own digest settings; unsubscribe links carry their own signed proof.
+  "GET /api/me/digest": "self",
+  "PUT /api/me/digest": "self",
+  "GET /api/unsubscribe/{token}": "public",
+  "POST /api/unsubscribe/{token}": "public",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */

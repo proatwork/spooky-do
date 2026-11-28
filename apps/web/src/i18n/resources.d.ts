@@ -801,6 +801,16 @@ export default interface Resources {
         "plugin": "via a plugin"
       }
     },
+    "unsubscribe": {
+      "button": "Unsubscribe from digests",
+      "done": "You won't get digest emails any more. You can turn them back on in your profile.",
+      "doneTitle": "You're unsubscribed",
+      "invalid": "This unsubscribe link isn't valid. Sign in and change your digest in your profile.",
+      "invalidTitle": "This link doesn't work",
+      "question": "Stop digest emails from {{appName}}?",
+      "signIn": "Sign in",
+      "toProfile": "Go to your profile"
+    },
     "userMenu": {
       "admin": "Administration",
       "label": "Account menu"
