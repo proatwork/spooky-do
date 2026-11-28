@@ -210,7 +210,7 @@ describe("the scan", () => {
 });
 
 /** Claims Bo's digest and returns its delivery ID. */
-async function claimed(t: Team, now: number): Promise<string> {
+async function claimed(now: number): Promise<string> {
   const q = fakeQueue();
   await scanDigests(envWith(q), now);
   const job = q.sent[0];
@@ -223,7 +223,7 @@ describe("the send", () => {
     const { t, now } = await dueTeam(3);
     await saveEmailSetup(t.admin.id);
     const fake = fakeProvider();
-    const id = await claimed(t, now);
+    const id = await claimed(now);
     expect(await sendDigest(env, id, now)).toEqual({ done: "sent" });
     expect(fake.sent).toHaveLength(1);
     const email = fake.sent[0];
@@ -254,7 +254,7 @@ describe("the send", () => {
     const { t, now } = await dueTeam();
     await saveEmailSetup(t.admin.id);
     const fake = fakeProvider();
-    const id = await claimed(t, now);
+    const id = await claimed(now);
     await sendDigest(env, id, now);
     expect(await sendDigest(env, id, now)).toEqual({ done: "skipped" });
     expect(fake.sent).toHaveLength(1);
@@ -268,7 +268,7 @@ describe("the send", () => {
     await env.DB.prepare("update notification set read_at = ?, ever_read = 1 where id in (?, ?)")
       .bind(now, first?.id, second?.id)
       .run();
-    await sendDigest(env, await claimed(t, now), now);
+    await sendDigest(env, await claimed(now), now);
     expect(fake.sent[0]?.subject).toBe(`1 update in ${testConfig().appName} since yesterday`);
   });
 
@@ -277,7 +277,7 @@ describe("the send", () => {
     await saveEmailSetup(t.admin.id);
     const fake = fakeProvider();
     await age(t.admin.id, 30 * HOUR); // before the period
-    const id = await claimed(t, now);
+    const id = await claimed(now);
     expect(await sendDigest(env, id, now)).toEqual({ done: "dropped" });
     expect(fake.sent).toEqual([]);
     expect(await deliveries(t.admin.id)).toEqual([]);
@@ -287,7 +287,7 @@ describe("the send", () => {
     const { t, now } = await dueTeam();
     await saveEmailSetup(t.admin.id);
     const fake = fakeProvider();
-    const id = await claimed(t, now);
+    const id = await claimed(now);
     await saveEmailSetup(t.admin.id, { enabled: false });
     expect(await sendDigest(env, id, now)).toEqual({ done: "dropped" });
     expect(fake.sent).toEqual([]);
@@ -298,7 +298,7 @@ describe("the send", () => {
     const { t, now } = await dueTeam();
     await saveEmailSetup(t.admin.id);
     const fake = fakeProvider();
-    const id = await claimed(t, now);
+    const id = await claimed(now);
     await setDue(t.admin.id, null, "off");
     expect(await sendDigest(env, id, now)).toEqual({ done: "dropped" });
     expect(fake.sent).toEqual([]);
@@ -313,7 +313,7 @@ describe("the send", () => {
     )
       .bind(t.admin.id, now)
       .run();
-    expect(await sendDigest(env, await claimed(t, now), now)).toEqual({ done: "dropped" });
+    expect(await sendDigest(env, await claimed(now), now)).toEqual({ done: "dropped" });
     expect(fake.sent).toEqual([]);
     expect(await notificationsOf(t.admin.id)).toHaveLength(2);
   });
@@ -321,7 +321,7 @@ describe("the send", () => {
   it("leaves out workspaces the person left (US1 scenario 7)", async () => {
     const { t, now } = await dueTeam();
     await saveEmailSetup(t.admin.id);
-    const id = await claimed(t, now);
+    const id = await claimed(now);
     // Bo stays in another workspace, so he still gets digests, but not this one's news.
     const other = await createWorkspace();
     await addMember(other.id, t.admin.id, "member");
@@ -356,7 +356,7 @@ describe("the send", () => {
       .bind(n?.id)
       .run();
     const fake = fakeProvider();
-    await sendDigest(env, await claimed(t, now), now);
+    await sendDigest(env, await claimed(now), now);
     const email = fake.sent[0];
     expect(email?.subject).toBe(`80 updates in ${testConfig().appName} since yesterday`);
     expect(email?.text.match(/mentioned you in a comment/g)).toHaveLength(DIGEST_MAX_ENTRIES);
@@ -367,7 +367,7 @@ describe("the send", () => {
     const { t, now } = await dueTeam();
     await saveEmailSetup(t.admin.id);
     const fake = fakeProvider();
-    const id = await claimed(t, now);
+    const id = await claimed(now);
     const changed = `new-${t.admin.email}`;
     await env.DB.prepare(`update "user" set email = ? where id = ?`)
       .bind(changed, t.admin.id)
@@ -385,7 +385,7 @@ describe("the send", () => {
     await saveEmailSetup(t.admin.id);
     const fake = fakeProvider();
     fake.next.push(permanent("Invalid `to` field."));
-    expect(await sendDigest(env, await claimed(t, now), now)).toEqual({ done: "failed" });
+    expect(await sendDigest(env, await claimed(now), now)).toEqual({ done: "failed" });
     expect((await deliveries(t.admin.id))[0]).toMatchObject({
       status: "failed",
       attempts: 1,
@@ -397,7 +397,7 @@ describe("the send", () => {
     const { t, now } = await dueTeam();
     await saveEmailSetup(t.admin.id);
     const fake = fakeProvider();
-    const id = await claimed(t, now);
+    const id = await claimed(now);
     fake.next.push(
       temporary(),
       temporary("Rate limited", 7),

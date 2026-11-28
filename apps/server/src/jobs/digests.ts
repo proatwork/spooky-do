@@ -84,10 +84,11 @@ export async function sendDigest(env: Env, deliveryId: string, now: number): Pro
   const { delivery, person, setup } = await sendContext(env.DB, deliveryId);
   // Already sent or failed (queues deliver at least once), or gone.
   if (!delivery || !person || delivery.status !== "pending") return { done: "skipped" };
-  if (!setup || setup.enabled !== 1 || person.skip || person.frequency === "off") {
+  if (setup?.enabled !== 1 || person.skip || person.frequency === "off") {
     await dropPending(env.DB, deliveryId);
     return { done: "dropped" };
   }
+  if (!setup) return { done: "dropped" };
   const offReasons = person.emailOff.flatMap(reasonsFor);
   const { items, total } = await digestEntries(env.DB, {
     userId: person.id,
