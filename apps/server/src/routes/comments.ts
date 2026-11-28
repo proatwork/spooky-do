@@ -8,6 +8,7 @@ import {
   CommentSchema,
   commentParams,
   TimelinePageSchema,
+  taskTimelineQuery,
   timelineQuery,
 } from "../http/comment-schemas";
 import type { AppEnv } from "../http/context";
@@ -58,7 +59,7 @@ const timelineRoute = createRoute({
   method: "get",
   path: "/api/workspaces/{id}/tasks/{ref}/timeline",
   middleware: [requireSession, workspaceAccess("viewer")] as const,
-  request: { params: taskParams, query: timelineQuery },
+  request: { params: taskParams, query: taskTimelineQuery },
   responses: { 200: jsonContent(TimelinePageSchema), ...errorResponses(401, 404, 422) },
 });
 
@@ -117,6 +118,7 @@ export const commentRoutes = new OpenAPIHono<AppEnv>()
       requireRef(c.req.valid("param").ref),
       q.cursor,
       q.filter ?? "all",
+      q.through,
     );
     return c.json(page, 200);
   })

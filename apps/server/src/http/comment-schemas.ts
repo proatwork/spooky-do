@@ -69,4 +69,9 @@ export const timelineQuery = z.object({
   filter: z.enum(["all", "comments"]).optional(),
 });
 
+/** Feature 006 research R7: load from the newest entry down to a deep-linked one. */
+export const taskTimelineQuery = timelineQuery.extend({
+  through: z.coerce.number().int().positive().optional(),
+});
+
 export const commentParams = z.object({ id: z.string(), commentId: z.string() });

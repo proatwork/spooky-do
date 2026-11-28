@@ -2,7 +2,9 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
   dueDateSchema,
+  PRIORITIES,
   prioritySchema,
+  STATUS_CATEGORIES,
   taskDescriptionSchema,
   taskRefSchema,
   taskTitleSchema,
@@ -21,7 +23,9 @@ import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
 import { publishToProject } from "../live/publish";
 import { workspaceAccess } from "../permissions/workspace-access";
+import { setFollowing } from "../repositories/follows";
 import { archiveTask, reparentTask, restoreTask } from "../repositories/hierarchy";
+import { myTasks } from "../repositories/my-tasks";
 import {
   archivePage,
   childrenPage,
@@ -116,10 +120,54 @@ const getTaskRoute = createRoute({
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: { params: taskParams },
   responses: {
-    200: jsonContent(z.object({ task: TaskSchema, projectArchived: z.boolean() })),
+    200: jsonContent(
+      z.object({ task: TaskSchema, projectArchived: z.boolean(), following: z.boolean() }),
+    ),
     ...errorResponses(401, 404),
   },
 });
+
+/** Feature 006 research R13: the caller's open assigned tasks in this workspace. */
+const MyTaskSchema = z
+  .object({
+    id: z.string(),
+    ref: z.string(),
+    number: z.number(),
+    title: z.string(),
+    columnId: z.string(),
+    priority: z.enum(PRIORITIES),
+    dueDate: z.string().nullable(),
+    ancestors: z.array(
+      z.object({ id: z.string(), ref: z.string(), number: z.number(), title: z.string() }),
+    ),
+    project: z.object({ key: z.string(), name: z.string() }),
+    column: z.object({ name: z.string(), category: z.enum(STATUS_CATEGORIES) }),
+  })
+  .openapi("MyTask");
+
+const myTasksRoute = createRoute({
+  method: "get",
+  path: "/api/workspaces/{id}/my-tasks",
+  middleware: [requireSession, workspaceAccess("viewer")] as const,
+  request: { params: z.object({ id: z.string() }) },
+  responses: {
+    200: jsonContent(z.object({ items: z.array(MyTaskSchema) })),
+    ...errorResponses(401, 404),
+  },
+});
+
+/** Feature 006: follow or unfollow, for every role that can see the task (research R11). */
+const followRoute = (method: "put" | "delete") =>
+  createRoute({
+    method,
+    path: "/api/workspaces/{id}/tasks/{ref}/follow",
+    middleware: [requireSession, workspaceAccess("viewer")] as const,
+    request: { params: taskParams },
+    responses: {
+      200: jsonContent(z.object({ following: z.boolean() })),
+      ...errorResponses(401, 404),
+    },
+  });
 
 const patchTaskRoute = createRoute({
   method: "patch",
@@ -291,12 +339,25 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
     return c.json(page, 200);
   })
   .openapi(getTaskRoute, async (c) => {
-    const { projectArchivedAt, ...task } = await getTask(
+    const { projectArchivedAt, following, ...task } = await getTask(
       c.env.DB,
       c.var.scope,
       requireRef(c.req.valid("param").ref),
     );
-    return c.json({ task, projectArchived: projectArchivedAt !== null }, 200);
+    return c.json({ task, projectArchived: projectArchivedAt !== null, following }, 200);
+  })
+  .openapi(myTasksRoute, async (c) => {
+    return c.json({ items: await myTasks(c.env.DB, c.var.scope) }, 200);
+  })
+  .openapi(followRoute("put"), async (c) => {
+    const ref = requireRef(c.req.valid("param").ref);
+    const following = await setFollowing(c.env.DB, c.var.scope, ref, true, requestVia(c));
+    return c.json({ following }, 200);
+  })
+  .openapi(followRoute("delete"), async (c) => {
+    const ref = requireRef(c.req.valid("param").ref);
+    const following = await setFollowing(c.env.DB, c.var.scope, ref, false, requestVia(c));
+    return c.json({ following }, 200);
   })
   .openapi(patchTaskRoute, async (c) => {
     const task = await patchTask(

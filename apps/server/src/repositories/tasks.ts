@@ -712,23 +712,32 @@ export async function getTask(
   d1: D1Database,
   scope: WorkspaceScope,
   ref: { key: string; number: number },
-): Promise<Task & { projectArchivedAt: number | null }> {
+): Promise<Task & { projectArchivedAt: number | null; following: boolean }> {
   const db = getDb(d1);
   const where = sql`from task t join project p on p.id = t.project_id
     where t.workspace_id = ${scope.workspaceId} and p.key = ${ref.key} and t.number = ${ref.number}`;
   const results = await db.batch([
     raw(
       db,
-      sql`select ${TASK_SELECT}, t.description, p.archived_at as project_archived_at ${where}`,
+      // `following` for the caller (feature 006 research R11), in the same query.
+      sql`select ${TASK_SELECT}, t.description, p.archived_at as project_archived_at,
+        exists (select 1 from task_follow f where f.task_id = t.id
+          and f.user_id = ${scope.actor.userId} and f.state = 'following') as following ${where}`,
     ),
     assigneesQuery(db, scope, sql`select t.id ${where}`),
     ancestorsQuery(db, sql`select t.id ${where}`),
   ]);
-  const row = results[0]?.rows[0] as (TaskRow & { project_archived_at: number | null }) | undefined;
+  const row = results[0]?.rows[0] as
+    | (TaskRow & { project_archived_at: number | null; following: number })
+    | undefined;
   if (!row) throw new AppError("NOT_FOUND");
   const assignees = groupAssignees(results[1]?.rows ?? []).get(row.id) ?? [];
   const ancestors = groupAncestors(results[2]?.rows ?? []).get(row.id) ?? [];
-  return { ...toTask(row, ancestors, assignees), projectArchivedAt: row.project_archived_at };
+  return {
+    ...toTask(row, ancestors, assignees),
+    projectArchivedAt: row.project_archived_at,
+    following: row.following === 1,
+  };
 }
 
 /** Refuses writes to an archived task or project (spec FR-029). */

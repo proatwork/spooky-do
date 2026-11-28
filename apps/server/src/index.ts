@@ -34,6 +34,7 @@ import { commentRoutes } from "./routes/comments";
 import { healthRoutes } from "./routes/health";
 import { invitationRoutes } from "./routes/invitations";
 import { meRoutes } from "./routes/me";
+import { notificationRoutes } from "./routes/notifications";
 import { onboardingRoutes } from "./routes/onboarding";
 import { projectRoutes } from "./routes/projects";
 import { setupRoutes } from "./routes/setup";
@@ -90,6 +91,7 @@ const routes = app
   .route("/", healthRoutes)
   .route("/", setupRoutes)
   .route("/", meRoutes)
+  .route("/", notificationRoutes)
   .route("/", avatarRoutes)
   .route("/", workspaceRoutes)
   .route("/", onboardingRoutes)

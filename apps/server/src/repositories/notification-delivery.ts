@@ -15,8 +15,10 @@ import {
   fanOut,
 } from "../notifications/fan-out";
 import { type OpenNotification, planMerge } from "../notifications/merge";
+import { clock } from "../ports/clock";
 import { raw } from "./change-events";
 import type { Db } from "./db";
+import { visible } from "./notifications";
 
 /** `exists` guard for the effects of the event whose ID the SQL expression yields (research R2). */
 export type ClaimGuard = (eventIdExpr: RawBuilder<unknown>) => RawBuilder<unknown>;
@@ -122,6 +124,8 @@ async function loadOpen(db: Db, deliveries: readonly Delivery[]): Promise<OpenNo
     .selectFrom("notification")
     .select(["id", "user_id", "task_id", "kind", "first_event_at", "last_event_at"])
     .where("ever_read", "=", 0)
+    // Never merge into one hidden by the membership filter, e.g. from before a rejoin (R6).
+    .where(visible("notification"))
     .where("user_id", "in", sql<string>`(select value from json_each(${users}))`)
     .where("task_id", "in", sql<string>`(select value from json_each(${tasks}))`)
     // Only the latest per person, task and kind can take events; older ones are closed.
@@ -179,6 +183,9 @@ export async function planDeliveries(
   }
 
   const plan = planMerge(deliveries, await loadOpen(db, deliveries), newId);
+  // When the notification was written, not when its change happened: the membership filter
+  // compares it with when the person joined (research R6).
+  const now = clock().now();
   const statements: Compilable[] = [];
 
   if (follows.length > 0) {
@@ -206,8 +213,7 @@ export async function planDeliveries(
           select json_extract(j.value, '$.fallbackId'), json_extract(j.value, '$.userId'),
             json_extract(j.value, '$.workspaceId'), json_extract(j.value, '$.taskId'),
             json_extract(j.value, '$.kind'), json_extract(j.value, '$.firstAddedAt'),
-            json_extract(j.value, '$.lastEventAt'), json_extract(j.value, '$.addCount'),
-            json_extract(j.value, '$.firstAddedAt')
+            json_extract(j.value, '$.lastEventAt'), json_extract(j.value, '$.addCount'), ${now}
           from json_each(${rows}) j
           where ${claimSql(sql`json_extract(j.value, '$.firstEventId')`)}
             and not exists (select 1 from notification n where n.id = json_extract(j.value, '$.id')
@@ -233,8 +239,7 @@ export async function planDeliveries(
           select json_extract(j.value, '$.id'), json_extract(j.value, '$.userId'),
             json_extract(j.value, '$.workspaceId'), json_extract(j.value, '$.taskId'),
             json_extract(j.value, '$.kind'), json_extract(j.value, '$.firstEventAt'),
-            json_extract(j.value, '$.lastEventAt'), json_extract(j.value, '$.eventCount'),
-            json_extract(j.value, '$.firstEventAt')
+            json_extract(j.value, '$.lastEventAt'), json_extract(j.value, '$.eventCount'), ${now}
           from json_each(${json(plan.created)}) j
           where ${claimSql(sql`json_extract(j.value, '$.firstEventId')`)}`,
       ),

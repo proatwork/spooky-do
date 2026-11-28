@@ -9,6 +9,7 @@ import {
   formatTaskRef,
   parseMentions,
   TIMELINE_PAGE_SIZE,
+  TIMELINE_THROUGH_LIMIT,
 } from "@ppm/shared";
 import { type RawBuilder, sql } from "kysely";
 import { AppError } from "../http/errors";
@@ -199,6 +200,8 @@ export async function taskTimeline(
   ref: { key: string; number: number },
   cursor: string | undefined,
   filter: TimelineFilter,
+  /** Feature 006 research R7: every entry from the newest down to this sequence, capped. */
+  through?: number,
 ): Promise<TimelinePage<TimelineEntry>> {
   const db = getDb(d1);
   const after = decodeCursor(cursor);
@@ -206,21 +209,31 @@ export async function taskTimeline(
   const task = sql`(select t.id from task t join project p on p.id = t.project_id
     where t.workspace_id = ${scope.workspaceId} and p.key = ${ref.key}
       and t.number = ${ref.number})`;
-  const [found, page] = await db.batch([
+  const listed = sql`e.subject_type = 'task' and e.subject_id = ${task} and ${LISTED}
+    and ${ONLY_COMMENTS(filter)} and (${before === null ? 1 : 0} or e.sequence < ${before ?? 0})`;
+  // How many entries this page holds: a normal page, or down to `through` (at most the cap).
+  const size =
+    through === undefined
+      ? sql`${TIMELINE_PAGE_SIZE}`
+      : sql`max(${TIMELINE_PAGE_SIZE}, min(${TIMELINE_THROUGH_LIMIT}, (select count(*)
+          from change_event e where ${listed} and e.sequence >= ${through})))`;
+  const [found, page, sized] = await db.batch([
     raw(db, sql`select ${task} as id`),
     raw(
       db,
       sql`select ${ENTRY_SELECT} from change_event e ${COMMENT_JOIN(task)}
-        where e.subject_type = 'task' and e.subject_id = ${task} and ${LISTED}
-          and ${ONLY_COMMENTS(filter)}
-          and (${before === null ? 1 : 0} or e.sequence < ${before ?? 0})
-        order by e.sequence desc limit ${TIMELINE_PAGE_SIZE + 1}`,
+        where ${listed}
+        order by e.sequence desc limit ${size} + 1`,
     ),
+    raw(db, sql`select ${size} as size`),
   ]);
   const taskId = found?.rows[0]?.id as string | null | undefined;
   if (!taskId) throw new AppError("NOT_FOUND");
+  const pageSize = Number(
+    (sized?.rows[0] as { size: number } | undefined)?.size ?? TIMELINE_PAGE_SIZE,
+  );
   const rows = (page?.rows ?? []) as unknown as EntryRow[];
-  const items = rows.slice(0, TIMELINE_PAGE_SIZE).map((r) => toEntry(r, taskId));
+  const items = rows.slice(0, pageSize).map((r) => toEntry(r, taskId));
   const people = new Set<string>();
   const tasks = new Set<string>();
   for (const entry of items) {
@@ -231,7 +244,7 @@ export async function taskTimeline(
   const last = items.at(-1);
   return {
     items,
-    nextCursor: rows.length > TIMELINE_PAGE_SIZE && last ? encodeCursor([last.sequence]) : null,
+    nextCursor: rows.length > pageSize && last ? encodeCursor([last.sequence]) : null,
     ...(await loadMaps(db, scope, people, tasks)),
   };
 }

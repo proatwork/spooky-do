@@ -89,6 +89,17 @@ const CLASSIFICATION: Record<string, Kind> = {
   "POST /api/workspaces/{id}/tasks/{ref}/restore": "workspace",
   // Feature 004.
   "GET /api/workspaces/{id}/tasks/{ref}/timeline": "workspace",
+  // Feature 006: the caller's own inbox and settings; follows and My tasks are per workspace.
+  "GET /api/me/notifications": "self",
+  "GET /api/me/notifications/unread-count": "self",
+  "POST /api/me/notifications/{id}/read": "self",
+  "POST /api/me/notifications/{id}/unread": "self",
+  "POST /api/me/notifications/read-all": "self",
+  "GET /api/me/notification-settings": "self",
+  "PUT /api/me/notification-settings": "self",
+  "PUT /api/workspaces/{id}/tasks/{ref}/follow": "workspace",
+  "DELETE /api/workspaces/{id}/tasks/{ref}/follow": "workspace",
+  "GET /api/workspaces/{id}/my-tasks": "workspace",
   "GET /api/workspaces/{id}/projects/{key}/activity": "workspace",
   "POST /api/workspaces/{id}/tasks/{ref}/comments": "workspace",
   "PATCH /api/workspaces/{id}/comments/{commentId}": "workspace",
@@ -268,6 +279,8 @@ describe("route isolation matrix", () => {
     for (const route of await ourRoutes()) {
       const [method, template] = route.split(" ") as [string, string];
       if (method === "GET" || !/\/(projects|tasks|comments)\b/.test(template)) continue;
+      // Following is personal, so Viewers may do it (feature 006 research R11).
+      if (template.endsWith("/follow")) continue;
       checked++;
       const res = await call(
         req(

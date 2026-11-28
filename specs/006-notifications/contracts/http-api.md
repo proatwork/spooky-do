@@ -32,7 +32,8 @@ archived }, project: { key, name }, workspace: { id, name } }`.
 **MyTask:** 003's card shape (`ref`, `number`, `title`, `columnId`, `priority`, `dueDate`,
 `ancestors`) plus `project: { key, name }` and `column: { name, category }`.
 
-**Task:** 003's shape gains `following: boolean` (the caller follows it).
+**Task read:** `GET /workspaces/{id}/tasks/{ref}` returns `following: boolean` (the caller follows
+the task) next to `task` and `projectArchived`. Lists and cards don't carry it.
 
 ## Endpoints
 
@@ -55,7 +56,7 @@ Changed:
 |---|---|---|
 | `GET /workspaces/{id}/tasks/{ref}/timeline` | New `through=<sequence>`: every entry from the newest down to that sequence, at most 500, then the usual `nextCursor` (research R7). `task.followed` and `task.unfollowed` aren't listed. | 4 (unchanged) |
 | `GET /workspaces/{id}/projects/{key}/activity` | Leaves out `task.followed` and `task.unfollowed`. | 4 (unchanged) |
-| `GET /workspaces/{id}/tasks/{ref}` and task lists | `following` on each task | unchanged |
+| `GET /workspaces/{id}/tasks/{ref}` | `following` next to `task` | unchanged |
 
 Notes:
 
