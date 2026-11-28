@@ -274,11 +274,3 @@ export async function setEnabled(
   const view = toView(results[2]?.rows[0] as ViewRow | undefined);
   return view.enabled === enabled ? view : null;
 }
-
-/** Marks a digest run (FR-033). */
-export function markRunQuery(d1: D1Database, now: number) {
-  return getDb(d1)
-    .k.updateTable("email_setup")
-    .set({ last_run_at: now })
-    .where("id", "=", SETUP_ID);
-}

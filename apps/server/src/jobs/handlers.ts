@@ -1,10 +1,14 @@
 /**
- * The Worker's Queue consumer and Cron handler (feature 006 research R1, R9, R10). Kept out of
- * src/index.ts: the runtime accepts only handlers and classes as the entry module's exports.
+ * The Worker's Queue consumers and Cron handler (feature 006 research R1, R9, R10; feature 007
+ * research R5). Kept out of src/index.ts: the runtime accepts only handlers and classes as the
+ * entry module's exports.
  */
 
+import { DIGEST_SCAN_EVERY_MINUTES } from "@ppm/shared";
+import { clock } from "../ports/clock";
 import { type OutboxMessage, wakeOutbox } from "../ports/jobs";
 import { hasStaleUndelivered } from "../repositories/outbox";
+import { type EmailJob, scanDigests, sendDigest } from "./digests";
 import { drainOutbox } from "./outbox-drain";
 import { runRetention } from "./retention";
 
@@ -13,11 +17,45 @@ export const SWEEP_CRON = "* * * * *";
 export const RETENTION_CRON = "17 3 * * *";
 /** The sweep re-wakes the drain once an event has waited this long (research R1). */
 export const SWEEP_AGE_MS = 30_000;
+/** The email queue's name in wrangler.jsonc; every other batch is the outbox's. */
+export const EMAIL_QUEUE_NAME = "ppm-email";
+/** The wait before retrying a message that failed for a reason other than the provider's. */
+export const EMAIL_ERROR_RETRY_S = 60;
 
-/** Outbox consumer: wake-ups are idempotent, so one drain serves the whole batch. */
-export async function queue(batch: MessageBatch<OutboxMessage>, workerEnv: Env): Promise<void> {
+export type QueueMessage = OutboxMessage | EmailJob;
+
+export async function queue(batch: MessageBatch<QueueMessage>, workerEnv: Env): Promise<void> {
+  if (batch.queue === EMAIL_QUEUE_NAME) {
+    await emailBatch(batch as MessageBatch<EmailJob>, workerEnv);
+    return;
+  }
+  // Outbox consumer: wake-ups are idempotent, so one drain serves the whole batch.
   await drainOutbox(workerEnv);
   batch.ackAll();
+}
+
+/**
+ * Each email message is acked or retried on its own and the batch never throws: one failure
+ * must not resend the batch's other emails (research R5).
+ */
+async function emailBatch(batch: MessageBatch<EmailJob>, workerEnv: Env): Promise<void> {
+  for (const message of batch.messages) {
+    try {
+      const job = message.body;
+      if (job.kind === "scan") {
+        await scanDigests(workerEnv, clock().now());
+        message.ack();
+        continue;
+      }
+      const outcome = await sendDigest(workerEnv, job.deliveryId, clock().now());
+      if ("retryAfterS" in outcome) message.retry({ delaySeconds: outcome.retryAfterS });
+      else message.ack();
+    } catch (error) {
+      // No addresses or contents in logs (FR-034): the error's name only.
+      console.error("email job failed", error instanceof Error ? error.name : "unknown");
+      message.retry({ delaySeconds: EMAIL_ERROR_RETRY_S });
+    }
+  }
 }
 
 export async function scheduled(controller: ScheduledController, workerEnv: Env): Promise<void> {
@@ -27,4 +65,7 @@ export async function scheduled(controller: ScheduledController, workerEnv: Env)
   }
   // Cron only enqueues work (constitution I, IV).
   if (await hasStaleUndelivered(workerEnv.DB, SWEEP_AGE_MS)) await wakeOutbox(workerEnv.EVENTS);
+  if (new Date(controller.scheduledTime).getUTCMinutes() % DIGEST_SCAN_EVERY_MINUTES === 0) {
+    await workerEnv.EMAIL_QUEUE.send({ kind: "scan" } satisfies EmailJob);
+  }
 }

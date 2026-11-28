@@ -141,7 +141,7 @@ export interface InboxPage {
   multipleWorkspaces: boolean;
 }
 
-interface InboxRow {
+export interface InboxRow {
   id: string;
   kind: NotificationKind;
   read_at: number | null;
@@ -164,6 +164,49 @@ interface InboxRow {
   workspace_count: number;
 }
 
+/**
+ * The columns and joins of one notification as the inbox shows it, for a notification aliased
+ * `n`. Shared with feature 007's digests, so a digest lists exactly what the inbox would.
+ */
+export const NOTIFICATION_COLUMNS = sql`n.id, n.kind, n.read_at, n.first_event_at,
+    n.last_event_at, n.event_count, n.task_id, n.workspace_id, t.number, t.title,
+    t.archived_at as task_archived_at, p.key as project_key, p.name as project_name,
+    o.name as workspace_name,
+    (select json_group_array(json_object('changeEventId', e.id, 'sequence', e.sequence,
+        -- Where a deep link lands (research R7): a comment's own timeline entry is its
+        -- comment.created event, also for a mention added by an edit.
+        'target', json(coalesce((select json_object('eventId', ce.id, 'sequence', ce.sequence)
+          from change_event ce where e.action = 'comment.edited'
+            and ce.subject_type = 'task' and ce.subject_id = e.subject_id
+            and ce.action = 'comment.created'
+            and json_extract(ce.changes, '$.commentId') = json_extract(e.changes, '$.commentId')),
+          json_object('eventId', e.id, 'sequence', e.sequence))),
+        'reason', ne.reason, 'at', ne.at, 'action', e.action, 'actorId', e.actor_id,
+        'via', e.via, 'changes', json(e.changes),
+        'commentDeleted', (select c.deleted_at is not null from comment c
+          where c.id = json_extract(e.changes, '$.commentId'))))
+      from (select * from notification_event x where x.notification_id = n.id
+        order by x.at, x.change_event_id limit ${NOTIFICATION_EVENTS_SHOWN}) ne
+      join change_event e on e.id = ne.change_event_id) as events,
+    (select count(*) from notification_event x where x.notification_id = n.id)
+      as total_events,
+    (select json_group_array(actor_id) from (select e.actor_id, min(x.at) as first_at
+        from notification_event x join change_event e on e.id = x.change_event_id
+        where x.notification_id = n.id group by e.actor_id order by first_at))
+      as actor_ids,
+    (select substr(c.body, 1, ${ACTIVITY_EXCERPT_LENGTH}) from notification_event x
+        join change_event e on e.id = x.change_event_id
+        join comment c on c.id = json_extract(e.changes, '$.commentId')
+        where x.notification_id = n.id
+          and e.action in ('comment.created', 'comment.edited')
+          and c.deleted_at is null
+        order by x.at desc limit 1) as excerpt`;
+
+export const NOTIFICATION_JOINS = sql`from notification n
+    join task t on t.id = n.task_id
+    join project p on p.id = t.project_id
+    join "organization" o on o.id = n.workspace_id`;
+
 export async function inboxPage(
   d1: D1Database,
   userId: string,
@@ -182,45 +225,11 @@ export async function inboxPage(
   const [page] = await db.batch([
     raw(
       db,
-      sql`select n.id, n.kind, n.read_at, n.first_event_at, n.last_event_at, n.event_count,
-          n.task_id, n.workspace_id, t.number, t.title, t.archived_at as task_archived_at,
-          p.key as project_key, p.name as project_name, o.name as workspace_name,
-          (select json_group_array(json_object('changeEventId', e.id, 'sequence', e.sequence,
-              -- Where a deep link lands (research R7): a comment's own timeline entry is its
-              -- comment.created event, also for a mention added by an edit.
-              'target', json(coalesce((select json_object('eventId', ce.id, 'sequence', ce.sequence)
-                from change_event ce where e.action = 'comment.edited'
-                  and ce.subject_type = 'task' and ce.subject_id = e.subject_id
-                  and ce.action = 'comment.created'
-                  and json_extract(ce.changes, '$.commentId') = json_extract(e.changes, '$.commentId')),
-                json_object('eventId', e.id, 'sequence', e.sequence))),
-              'reason', ne.reason, 'at', ne.at, 'action', e.action, 'actorId', e.actor_id,
-              'via', e.via, 'changes', json(e.changes),
-              'commentDeleted', (select c.deleted_at is not null from comment c
-                where c.id = json_extract(e.changes, '$.commentId'))))
-            from (select * from notification_event x where x.notification_id = n.id
-              order by x.at, x.change_event_id limit ${NOTIFICATION_EVENTS_SHOWN}) ne
-            join change_event e on e.id = ne.change_event_id) as events,
-          (select count(*) from notification_event x where x.notification_id = n.id)
-            as total_events,
-          (select json_group_array(actor_id) from (select e.actor_id, min(x.at) as first_at
-              from notification_event x join change_event e on e.id = x.change_event_id
-              where x.notification_id = n.id group by e.actor_id order by first_at))
-            as actor_ids,
-          (select substr(c.body, 1, ${ACTIVITY_EXCERPT_LENGTH}) from notification_event x
-              join change_event e on e.id = x.change_event_id
-              join comment c on c.id = json_extract(e.changes, '$.commentId')
-              where x.notification_id = n.id
-                and e.action in ('comment.created', 'comment.edited')
-                and c.deleted_at is null
-              order by x.at desc limit 1) as excerpt,
+      sql`select ${NOTIFICATION_COLUMNS},
           (select count(*) from notification n where n.user_id = ${userId}
               and n.read_at is null and ${VISIBLE}) as unread_count,
           (select count(*) from member m where m."userId" = ${userId}) as workspace_count
-        from notification n
-          join task t on t.id = n.task_id
-          join project p on p.id = t.project_id
-          join "organization" o on o.id = n.workspace_id
+        ${NOTIFICATION_JOINS}
         where n.user_id = ${userId} and ${VISIBLE} ${unread} ${keyset}
         order by n.last_event_at desc, n.id desc
         limit ${INBOX_PAGE_SIZE + 1}`,
@@ -229,7 +238,25 @@ export async function inboxPage(
   const rows = (page?.rows ?? []) as unknown as InboxRow[];
   const more = rows.length > INBOX_PAGE_SIZE;
   const items = rows.slice(0, INBOX_PAGE_SIZE).map(toInbox);
+  const { people, columns } = await peopleAndColumns(d1, items);
+  const first = rows[0];
+  const last = items.at(-1);
+  return {
+    items,
+    nextCursor: more && last ? encodeCursor([last.lastEventAt, last.id]) : null,
+    unreadCount: first ? Number(first.unread_count) : await unreadCount(d1, userId),
+    people,
+    columns,
+    multipleWorkspaces: first ? Number(first.workspace_count) > 1 : false,
+  };
+}
 
+/** The people and columns the notifications' sentences name. One batch, or none when empty. */
+export async function peopleAndColumns(
+  d1: D1Database,
+  items: readonly InboxNotification[],
+): Promise<Pick<InboxPage, "people" | "columns">> {
+  const db = getDb(d1);
   const actorIds = new Set(items.flatMap((i) => i.actorIds));
   const columnIds = new Set<string>();
   for (const item of items) {
@@ -271,19 +298,10 @@ export async function inboxPage(
   for (const r of (columnRes?.rows ?? []) as { id: string; name: string }[]) {
     columns[r.id] = { name: r.name };
   }
-  const first = rows[0];
-  const last = items.at(-1);
-  return {
-    items,
-    nextCursor: more && last ? encodeCursor([last.lastEventAt, last.id]) : null,
-    unreadCount: first ? Number(first.unread_count) : await unreadCount(d1, userId),
-    people,
-    columns,
-    multipleWorkspaces: first ? Number(first.workspace_count) > 1 : false,
-  };
+  return { people, columns };
 }
 
-function toInbox(r: InboxRow): InboxNotification {
+export function toInbox(r: InboxRow): InboxNotification {
   const events = (
     JSON.parse(r.events) as (Omit<InboxEvent, "commentDeleted" | "changes"> & {
       changes: Record<string, unknown>;

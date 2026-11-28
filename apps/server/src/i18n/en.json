@@ -56,6 +56,19 @@
       "subject": "Test email from {{appName}}",
       "body": "This is a test email from {{appName}}. Email is set up correctly, so you can turn digests on.",
       "sent": "Sent"
+    },
+    "digest": {
+      "subjectDaily_one": "{{count}} update in {{appName}} since yesterday",
+      "subjectDaily_other": "{{count}} updates in {{appName}} since yesterday",
+      "subjectWeekly_one": "{{count}} update in {{appName}} this week",
+      "subjectWeekly_other": "{{count}} updates in {{appName}} this week",
+      "intro": "Here's what you haven't read yet.",
+      "more": "And {{count}} more. Open your inbox",
+      "footer": "You get this {{frequency}} digest because it's on in your profile. Change how often or what it includes in your profile, or unsubscribe.",
+      "daily": "daily",
+      "weekly": "weekly",
+      "profileLink": "Your profile",
+      "unsubscribeLink": "Unsubscribe"
     }
   },
   "providerTest": {

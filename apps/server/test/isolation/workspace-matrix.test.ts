@@ -104,6 +104,13 @@ const CLASSIFICATION: Record<string, Kind> = {
   "POST /api/workspaces/{id}/tasks/{ref}/comments": "workspace",
   "PATCH /api/workspaces/{id}/comments/{commentId}": "workspace",
   "DELETE /api/workspaces/{id}/comments/{commentId}": "workspace",
+  // Feature 007: email setup and the delivery log are deployment-admin only (FR-007).
+  "GET /api/admin/email": "deployment_admin",
+  "PUT /api/admin/email": "deployment_admin",
+  "POST /api/admin/email/test": "deployment_admin",
+  "POST /api/admin/email/enable": "deployment_admin",
+  "POST /api/admin/email/disable": "deployment_admin",
+  "GET /api/admin/email/deliveries": "deployment_admin",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */

@@ -20,8 +20,7 @@ import { type AppEnv, ensureAuth } from "./http/context";
 import { AppError, onError, validationHook } from "./http/errors";
 import { servePage } from "./http/page";
 import { authRateLimit, sensitiveRateLimit } from "./http/rate-limit";
-import { queue, scheduled } from "./jobs/handlers";
-import type { OutboxMessage } from "./ports/jobs";
+import { type QueueMessage, queue, scheduled } from "./jobs/handlers";
 import { adminAuditRoutes } from "./routes/admin/audit";
 import { adminDomainRoutes } from "./routes/admin/domains";
 import { adminEmailRoutes } from "./routes/admin/email";
@@ -121,7 +120,7 @@ export default {
   fetch: app.fetch,
   queue,
   scheduled,
-} satisfies ExportedHandler<AppEnv["Bindings"], OutboxMessage>;
+} satisfies ExportedHandler<AppEnv["Bindings"], QueueMessage>;
 
 export { ProjectHub } from "./live/ProjectHub";
 export { UserChannel } from "./live/UserChannel";
