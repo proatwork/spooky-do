@@ -222,8 +222,8 @@ typing in the other (quickstart 13).
 - [X] T044 [P] Performance e2e `apps/web/e2e/perf-timeline.spec.ts`: an SQL seed helper in `apps/web/e2e/support.ts` (2,000 events and 500 comments on one task; 200,000 events in one project), asserting the latest entries within 1 second (SC-002)
 - [X] T045 [P] Add the task page with a timeline and mentions, and the project Activity view, to `apps/web/e2e/a11y.spec.ts` in both themes (SC-006)
 - [X] T046 [P] Add the comment flows (post, mention by keyboard, edit, delete, filter) to `apps/web/e2e/keyboard.spec.ts`
-- [ ] T047 Run every 001–003 test, and fix only what this feature broke
-- [ ] T048 Run the full gates: `pnpm check`, `pnpm typecheck`, `pnpm i18n:check`, `pnpm openapi:check`, `pnpm db:types --verify`, `pnpm test`, `pnpm --filter @ppm/server test:coverage`, `pnpm test:e2e`. Fix any failures
+- [X] T047 Run every 001–003 test, and fix only what this feature broke
+- [X] T048 Run the full gates: `pnpm check`, `pnpm typecheck`, `pnpm i18n:check`, `pnpm openapi:check`, `pnpm db:types --verify`, `pnpm test`, `pnpm --filter @ppm/server test:coverage`, `pnpm test:e2e`. Fix any failures
 - [X] T049 Visual review: screenshot the task page with a long timeline and the Activity view in Light and Dark at 1280 px and 375 px; fix spacing, hierarchy and state issues
 - [X] T050 Run the quickstart scenarios and record the results in `specs/004-comments-activity/quickstart.md`; scenario 16 (screen reader) stays unverified until a person runs it
 - [X] T051 Review: one reviewer subagent per reviewer type over the changed files (diff against `003-projects-tasks`), fix the real findings, and re-run T048

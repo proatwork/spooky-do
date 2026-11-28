@@ -322,8 +322,11 @@ test("comments work from the keyboard alone (feature 004)", async ({
   await page.keyboard.press("Enter");
   await expect(activity.getByText("Comment deleted")).toBeVisible();
 
-  // Filter with the arrow keys.
-  await tabTo(page, page.getByRole("radio", { name: "All activity" }), true);
+  // Filter with the arrow keys, once the deletion has settled.
+  await page.waitForLoadState("networkidle");
+  const all = page.getByRole("radio", { name: "All activity" });
+  await tabTo(page, all, true);
+  await expect(all).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Comments only" })).toBeChecked();
   await expect(activity.getByRole("listitem")).toHaveCount(1);
