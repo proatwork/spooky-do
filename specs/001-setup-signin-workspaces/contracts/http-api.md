@@ -300,10 +300,10 @@ From [../../007-email/contracts/http-api.md](../../007-email/contracts/http-api.
 ### Shapes
 
 **EmailSetup:** `{ configured, provider: "resend" | "postmark" | null, hasKey, fromName,
-fromAddress, appUrl, enabled, lastTest: { at, ok, message } | null, testNeeded, lastRunAt,
+fromAddress, messageStream, appUrl, enabled, lastTest: { at, ok, message } | null, testNeeded, lastRunAt,
 recentFailures }`. The key is never returned (FR-002). `testNeeded` is `true` when no test has
-passed since the last change to provider, key or From address. `recentFailures` counts failed
-deliveries among the latest 20 (FR-033).
+passed since the last change to provider, key or From address. `recentFailures` counts the
+failed deliveries newer than the newest sent one, among the latest 20 (FR-033).
 
 **DigestSettings:** `{ frequency: "off" | "daily" | "weekly", timeZone: string | null,
 nextDigestAt: number | null, emailAvailable: boolean }`. `nextDigestAt` is null when digests are
@@ -321,8 +321,8 @@ attempts, provider, providerMessageId, error, entryCount, createdAt, updatedAt }
 | Method and path | Body | Answer | Budget |
 |---|---|---|---|
 | `GET /admin/email` | | `EmailSetup` | 3 |
-| `PUT /admin/email` | `{ provider, apiKey?, fromName, fromAddress, appUrl }` | `EmailSetup` | 4 |
-| `POST /admin/email/test` | | `{ ok, message }`, and `EmailSetup` refreshed | 4 + provider call |
+| `PUT /admin/email` | `{ provider, apiKey?, fromName, fromAddress, appUrl, messageStream? }` | `EmailSetup` | 4 |
+| `POST /admin/email/test` | | `{ ok, message, recipient, setup: EmailSetup }`; `EMAIL_NOT_SET_UP` (409) before the first save | 4 + provider call |
 | `POST /admin/email/enable` | | `EmailSetup` | 4 |
 | `POST /admin/email/disable` | | `EmailSetup` | 4 |
 | `GET /admin/email/deliveries?status=&cursor=` | | `{ items: Delivery[], nextCursor }` | 3 |
@@ -334,7 +334,8 @@ attempts, provider, providerMessageId, error, entryCount, createdAt, updatedAt }
   `VALIDATION_FAILED` on `appUrl`.
 - `enable` without a passing test is `EMAIL_TEST_NEEDED` (409).
 - `test` sends to the acting admin's own address and logs a `test` delivery. A provider refusal
-  is a 200 with `ok: false` and the provider's reason, not an error.
+  is a 200 with `ok: false` and the provider's reason, not an error. A failed test of a setup that
+  is on records the reason but leaves it on (as 001's sign-in providers do).
 - Every write records an audit entry (FR-006). Non-deployment-admins get `FORBIDDEN` (FR-007).
 
 ### Digest settings (each person)

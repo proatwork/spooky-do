@@ -37,7 +37,9 @@
     "PARENT_ARCHIVED": "Restore {{parent}} first; this task was archived with it.",
     "NOT_A_MEMBER": "Only members of this workspace can be assigned to its tasks or mentioned in its comments.",
     "TASK_ARCHIVED": "This task is archived, so comments are closed.",
-    "COMMENT_DELETED": "This comment was deleted, so it can't be changed."
+    "COMMENT_DELETED": "This comment was deleted, so it can't be changed.",
+    "EMAIL_NOT_SET_UP": "Save the email setup before sending a test.",
+    "EMAIL_TEST_NEEDED": "Send a test email first. Changing the provider, key or From address needs a new test."
   },
   "email": {
     "invitation": {
@@ -49,6 +51,11 @@
       "subject": "Reset your password",
       "body": "Someone asked to reset the password for {{email}}. This link expires in 1 hour. If it wasn't you, ignore this email.",
       "button": "Reset password"
+    },
+    "test": {
+      "subject": "Test email from {{appName}}",
+      "body": "This is a test email from {{appName}}. Email is set up correctly, so you can turn digests on.",
+      "sent": "Sent"
     }
   },
   "providerTest": {

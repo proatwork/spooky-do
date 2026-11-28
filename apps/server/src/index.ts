@@ -24,6 +24,7 @@ import { queue, scheduled } from "./jobs/handlers";
 import type { OutboxMessage } from "./ports/jobs";
 import { adminAuditRoutes } from "./routes/admin/audit";
 import { adminDomainRoutes } from "./routes/admin/domains";
+import { adminEmailRoutes } from "./routes/admin/email";
 import { adminProviderRoutes } from "./routes/admin/providers";
 import { adminUserRoutes } from "./routes/admin/users";
 import { testCallbackInterceptor } from "./routes/auth-test-callback";
@@ -98,6 +99,7 @@ const routes = app
   .route("/", adminProviderRoutes)
   .route("/", adminDomainRoutes)
   .route("/", adminAuditRoutes)
+  .route("/", adminEmailRoutes)
   .route("/", projectRoutes)
   .route("/", taskRoutes)
   .route("/", commentRoutes);

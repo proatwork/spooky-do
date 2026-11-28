@@ -42,6 +42,9 @@ export const ERROR_STATUS = {
   // Feature 004 (contracts/http-api.md "New error codes").
   TASK_ARCHIVED: 409,
   COMMENT_DELETED: 409,
+  // Feature 007 (contracts/http-api.md "Email setup").
+  EMAIL_NOT_SET_UP: 409,
+  EMAIL_TEST_NEEDED: 409,
   INTERNAL_ERROR: 500,
 } as const;
 

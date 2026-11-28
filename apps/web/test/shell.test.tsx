@@ -16,7 +16,14 @@ interface Ws {
 }
 const ENG: Ws = { id: "eng", name: "Engineering", role: "admin", archived: false };
 const HR: Ws = { id: "hr", name: "HR", role: "member", archived: false };
-const ADMIN_PAGES = ["Workspaces", "Users", "Sign-in methods", "Company domains", "Audit log"];
+const ADMIN_PAGES = [
+  "Workspaces",
+  "Users",
+  "Sign-in methods",
+  "Email",
+  "Company domains",
+  "Audit log",
+];
 
 function shell(
   path: string,
@@ -132,7 +139,7 @@ describe("workspace sidebar", () => {
 });
 
 describe("admin view (FR-004)", () => {
-  it("lists only the 5 admin pages, after Back to the last workspace", async () => {
+  it("lists only the 6 admin pages, after Back to the last workspace", async () => {
     shell("/admin/users", { isDeploymentAdmin: true, lastWorkspaceId: "hr" });
     const nav = await main();
     await vi.waitFor(() => expect(linkNames(nav)).toEqual(["Back to HR", ...ADMIN_PAGES]));

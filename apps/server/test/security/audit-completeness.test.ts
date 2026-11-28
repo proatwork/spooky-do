@@ -7,6 +7,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AUDIT_ACTIONS } from "../../src/repositories/audit";
 import { getDb } from "../../src/repositories/db";
+import { fakeProvider } from "../support/email";
 import { call, createUser, json, req, signedInUser } from "../support/fixtures";
 import { mockTokenEndpoint } from "../support/oauth";
 
@@ -236,6 +237,33 @@ describe("audit completeness (SC-007)", () => {
       call(
         req("/api/admin/providers/google/disable", { method: "POST", cookie: da.cookie, body: {} }),
       ),
+    );
+
+    // Feature 007: email setup, test, on and off.
+    fakeProvider();
+    await expectOne("email.setup_changed", () =>
+      call(
+        req("/api/admin/email", {
+          method: "PUT",
+          cookie: da.cookie,
+          body: {
+            provider: "resend",
+            apiKey: "re_key",
+            fromName: "PPM",
+            fromAddress: "digest@acme.com",
+            appUrl: "https://pm.acme.com",
+          },
+        }),
+      ),
+    );
+    await expectOne("email.tested", () =>
+      call(req("/api/admin/email/test", { method: "POST", cookie: da.cookie, body: {} })),
+    );
+    await expectOne("email.enabled", () =>
+      call(req("/api/admin/email/enable", { method: "POST", cookie: da.cookie, body: {} })),
+    );
+    await expectOne("email.disabled", () =>
+      call(req("/api/admin/email/disable", { method: "POST", cookie: da.cookie, body: {} })),
     );
 
     // Changing domains and the switch in one save writes both entries.

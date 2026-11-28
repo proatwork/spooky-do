@@ -71,11 +71,11 @@ both P1 and together form the MVP; US2 comes first because no digest can be sent
 **Independent Test**: configure a provider with a test key, send the test email, enable, and check
 that digest settings become available (spec US2).
 
-- [ ] T016 [P] [US2] Route tests first in `apps/server/test/routes/admin-email.test.ts`: `GET` when not set up; `PUT` first save requires `apiKey`, later saves keep it; key never in any answer (FR-002); `appUrl` validation; changing provider, key or From address sets `testNeeded` and turns email off in the same write; `test` sends to the acting admin's address, logs a `test` delivery, answers `ok: false` with the provider's reason on refusal; `enable` without a passing test → 409 `EMAIL_TEST_NEEDED`; `disable`; audit entries for every write without the key (FR-006); workspace admins and members get `FORBIDDEN` (FR-007); budgets 3/4/4/4/4 per contracts/http-api.md
-- [ ] T017 [US2] `apps/server/src/repositories/email-setup.ts` (new): read, save (encrypting with `ports/secrets.ts`, setting `credentials_updated_at` per data-model.md `email_setup.credentials_updated_at`), record test result, enable/disable, `recentFailures` and `lastRunAt` for the `EmailSetup` shape
-- [ ] T018 [US2] `apps/server/src/routes/admin/email.ts` (new): the five setup endpoints in contracts/http-api.md behind the deployment-admin guard; register in `apps/server/src/index.ts`; OpenAPI snapshot updated with `pnpm openapi:check`
-- [ ] T019 [P] [US2] Web query helpers in `apps/web/src/lib/email.ts` (new) for the setup endpoints
-- [ ] T020 [US2] `apps/web/src/routes/_app/admin/email.tsx` (new) per contracts/ui-contract.md "Admin → Email" (status line, form with the deployment address prefilled from `window.location.origin`, test button and `role="status"` result, Turn on/off with the test-first hint); "Email" entry after "Sign-in" in the Admin navigation; tests in `apps/web/test/admin-email.test.tsx` for not set up, saved key, test ok/failed, test needed
+- [X] T016 [P] [US2] Route tests first in `apps/server/test/routes/admin-email.test.ts`: `GET` when not set up; `PUT` first save requires `apiKey`, later saves keep it; key never in any answer (FR-002); `appUrl` validation; changing provider, key or From address sets `testNeeded` and turns email off in the same write; `test` sends to the acting admin's address, logs a `test` delivery, answers `ok: false` with the provider's reason on refusal; `enable` without a passing test → 409 `EMAIL_TEST_NEEDED`; `disable`; audit entries for every write without the key (FR-006); workspace admins and members get `FORBIDDEN` (FR-007); budgets 3/4/4/4/4 per contracts/http-api.md
+- [X] T017 [US2] `apps/server/src/repositories/email-setup.ts` (new): read, save (encrypting with `ports/secrets.ts`, setting `credentials_updated_at` per data-model.md `email_setup.credentials_updated_at`), record test result, enable/disable, `recentFailures` and `lastRunAt` for the `EmailSetup` shape
+- [X] T018 [US2] `apps/server/src/routes/admin/email.ts` (new): the five setup endpoints in contracts/http-api.md behind the deployment-admin guard; register in `apps/server/src/index.ts`; OpenAPI snapshot updated with `pnpm openapi:check`
+- [X] T019 [P] [US2] Web query helpers in `apps/web/src/lib/email.ts` (new) for the setup endpoints
+- [X] T020 [US2] `apps/web/src/routes/_app/admin/email.tsx` (new) per contracts/ui-contract.md "Admin → Email" (status line, form with the deployment address prefilled from `window.location.origin`, test button and `role="status"` result, Turn on/off with the test-first hint); "Email" entry after "Sign-in" in the Admin navigation; tests in `apps/web/test/admin-email.test.tsx` for not set up, saved key, test ok/failed, test needed
 
 **Checkpoint**: Admin → Email works end to end against `fetchMock`.
 
@@ -135,9 +135,9 @@ setting changed (spec US4).
 **Independent Test**: send digests with a provider that accepts some and refuses others, then read
 the log (spec US5).
 
-- [ ] T036 [P] [US5] Tests first in `apps/server/test/routes/admin-email-deliveries.test.ts` (newest first, status filter, cursor paging at `DELIVERY_PAGE_SIZE`, deployment admins only, budget 3) and retention cases in `apps/server/test/jobs/retention.test.ts` (rows older than 30 days deleted in chunks, boundary kept) (FR-030–FR-032)
-- [ ] T037 [US5] `apps/server/src/repositories/deliveries.ts` (new) and `GET /api/admin/email/deliveries` in `apps/server/src/routes/admin/email.ts`; delivery retention in `apps/server/src/jobs/retention.ts` on the `17 3 * * *` run (data-model.md "Retention")
-- [ ] T038 [US5] Delivery log table on `apps/web/src/routes/_app/admin/email.tsx` per contracts/ui-contract.md (caption, filter, Load more, retention footer, empty state, recent-failures notice); tests in `apps/web/test/admin-email.test.tsx`
+- [X] T036 [P] [US5] Tests first in `apps/server/test/routes/admin-email-deliveries.test.ts` (newest first, status filter, cursor paging at `DELIVERY_PAGE_SIZE`, deployment admins only, budget 3) and retention cases in `apps/server/test/jobs/retention.test.ts` (rows older than 30 days deleted in chunks, boundary kept) (FR-030–FR-032). *Retention cases live in the same deliveries test file; built with US2 since the Admin page shows the log.*
+- [X] T037 [US5] `apps/server/src/repositories/deliveries.ts` (new) and `GET /api/admin/email/deliveries` in `apps/server/src/routes/admin/email.ts`; delivery retention in `apps/server/src/jobs/retention.ts` on the `17 3 * * *` run (data-model.md "Retention")
+- [X] T038 [US5] Delivery log table on `apps/web/src/routes/_app/admin/email.tsx` per contracts/ui-contract.md (caption, filter, Load more, retention footer, empty state, recent-failures notice); tests in `apps/web/test/admin-email.test.tsx`
 
 ---
 

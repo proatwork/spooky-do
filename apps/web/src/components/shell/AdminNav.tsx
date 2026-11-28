@@ -28,6 +28,7 @@ export function AdminNav({ backTo }: { backTo: MeWorkspace | undefined }) {
       <NavLink to="/admin/workspaces">{t("admin.navWorkspaces")}</NavLink>
       <NavLink to="/admin/users">{t("admin.navUsers")}</NavLink>
       <NavLink to="/admin/sign-in">{t("admin.navSignIn")}</NavLink>
+      <NavLink to="/admin/email">{t("admin.navEmail")}</NavLink>
       <NavLink to="/admin/domains">{t("admin.navDomains")}</NavLink>
       <NavLink to="/admin/audit">{t("admin.navAudit")}</NavLink>
     </div>

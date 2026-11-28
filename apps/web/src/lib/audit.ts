@@ -111,6 +111,11 @@ function sentences(t: TFunction): Record<string, Sentence> {
         ...v,
         domains: domainList(e.details.to) || t("audit.noDomains"),
       }),
+    "email.setup_changed": (_, v) => t("audit.emailSetupChanged", v),
+    "email.tested": (e, v) =>
+      e.details.ok === true ? t("audit.emailTestPassed", v) : t("audit.emailTestFailed", v),
+    "email.enabled": (_, v) => t("audit.emailEnabled", v),
+    "email.disabled": (_, v) => t("audit.emailDisabled", v),
     "settings.enforcement_changed": (e, v) =>
       e.details.enabled === true ? t("audit.enforcementOn", v) : t("audit.enforcementOff", v),
   };
