@@ -789,7 +789,8 @@
   },
   "notificationSettings": {
     "title": "Notifications",
-    "intro": "Choose what you hear about in the app and in your email digest. Mentions and assignments always notify you in the app.",
+    "intro": "Choose what you hear about in the app. Mentions and assignments always notify you.",
+    "emailIntro": "The Email digest column chooses what your digest includes.",
     "alwaysOn": "Always on",
     "mentions": "Mentions",
     "assignments": "Assignments",

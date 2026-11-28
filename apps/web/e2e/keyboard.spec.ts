@@ -430,3 +430,41 @@ test("the inbox works from the keyboard alone (feature 006)", async ({
   await p.keyboard.press("Enter");
   await expect(p).toHaveURL(/\/t\/ONB-1/);
 });
+
+test("Admin → Email and the digest choice work from the keyboard alone (feature 007)", async ({
+  page,
+  browserName,
+}) => {
+  TAB = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await signIn(page, ADMIN.email, ADMIN.password);
+  // email.spec.ts set email up earlier in this project; a test needs only a saved setup.
+  await settledGoto(page, "/admin/email");
+  const fromName = page.getByLabel("From name");
+  await tabTo(page, fromName);
+  await expectFocusRing(page);
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("PPM keyboard");
+  await tabTo(page, page.getByRole("button", { name: "Save", exact: true }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/^(Email setup saved\.|Saved\. Send a test email)/)).toBeVisible();
+  await tabTo(page, page.getByRole("button", { name: "Send test email" }));
+  await expectFocusRing(page);
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText(`Test email sent to ${ADMIN.email}. Check your inbox.`),
+  ).toBeVisible();
+
+  // Profile → Email digest: the radio group moves with the arrow keys and saves at once.
+  await settledGoto(page, "/profile");
+  const group = page.getByRole("radiogroup", { name: "Email digest" });
+  const daily = group.getByRole("radio", { name: "Daily" });
+  const weekly = group.getByRole("radio", { name: "Weekly" });
+  await expect(daily).toBeChecked();
+  await tabTo(page, daily);
+  await expectFocusRing(page);
+  await page.keyboard.press("ArrowRight");
+  await expect(weekly).toBeChecked();
+  await expect(page.getByText(/^Next digest: \S+ at 08:00$/)).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(daily).toBeChecked();
+});

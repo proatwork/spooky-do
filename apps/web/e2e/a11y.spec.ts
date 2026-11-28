@@ -58,6 +58,8 @@ for (const scheme of SCHEMES) {
         ["/sign-in", "sign-in"],
         ["/reset-password", "reset password"],
         ["/reset-password/not-a-real-token", "new password"],
+        // Feature 007: a bad unsubscribe link; email.spec.ts checks the real one.
+        ["/unsubscribe/not-a-real-token", "unsubscribe"],
       ] as const) {
         await settledGoto(page, path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -138,6 +140,8 @@ for (const scheme of SCHEMES) {
         ["/admin/workspaces", "admin workspaces"],
         ["/admin/users", "admin users"],
         ["/admin/sign-in", "admin sign-in methods"],
+        // Feature 007; email.spec.ts checks it again with a setup and a delivery log.
+        ["/admin/email", "admin email"],
         ["/admin/domains", "admin company domains"],
         ["/admin/audit", "admin audit log"],
         // Feature 003.

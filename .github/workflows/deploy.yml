@@ -21,6 +21,21 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # The queues must exist before `wrangler deploy` (docs/self-hosting.md). Creating one that
+      # already exists fails, so only missing ones are created.
+      - name: Create missing queues
+        working-directory: apps/server
+        run: |
+          existing="$(pnpm exec wrangler queues list)"
+          for queue in ppm-events ppm-events-dlq ppm-email ppm-email-dlq; do
+            # Whole names only: `ppm-events` must not match `ppm-events-dlq`.
+            if ! grep -qE "(^|[^[:alnum:]_-])${queue}([^[:alnum:]_-]|$)" <<<"$existing"; then
+              pnpm exec wrangler queues create "$queue"
+            fi
+          done
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Apply D1 migrations
         working-directory: apps/server
         run: pnpm exec wrangler d1 migrations apply DB --remote

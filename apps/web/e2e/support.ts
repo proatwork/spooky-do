@@ -114,7 +114,7 @@ export async function openSignedOut(browser: Browser, link: string) {
 }
 
 /** Runs SQL straight against the e2e database, for state no API can set. */
-function runE2eSql(sql: string) {
+export function runE2eSql(sql: string) {
   execFileSync(
     "pnpm",
     [

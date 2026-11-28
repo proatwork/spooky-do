@@ -73,6 +73,26 @@ curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"      # outbox sweep
 curl "http://localhost:8787/__scheduled?cron=17+3+*+*+*"     # 30-day retention
 ```
 
+## Email digests locally (feature 007)
+
+Without a real provider, run the e2e fake provider and point the adapters at it. It accepts
+Resend's `POST /emails` and keeps what it was sent:
+
+```bash
+node apps/web/e2e/fake-email.ts                                # port 8799
+cd apps/server && npx wrangler dev --test-scheduled --var EMAIL_API_BASE_URL:http://localhost:8799
+curl "http://localhost:8799/captured?to=you@example.com"      # what was sent to you
+```
+
+Set up email in Admin → Email with provider Resend and any key. A digest scan runs on the minute
+cron's every fifth minute; `time` is in milliseconds, so this runs one now:
+
+```bash
+curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*+*+*+*+*&time=$(( $(date +%s) / 300 * 300000 ))"
+```
+
+`EMAIL_API_BASE_URL` is for development and tests only; leave it unset in production.
+
 ## Before the first e2e run
 
 ```bash

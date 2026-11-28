@@ -54,7 +54,11 @@ export function NotificationSettings() {
   return (
     <SettingsSection
       title={t("notificationSettings.title")}
-      description={t("notificationSettings.intro")}
+      description={
+        showEmail
+          ? `${t("notificationSettings.intro")} ${t("notificationSettings.emailIntro")}`
+          : t("notificationSettings.intro")
+      }
     >
       {data ? (
         <table className="w-full max-w-xl text-left text-sm text-ink">

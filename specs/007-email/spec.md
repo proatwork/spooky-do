@@ -351,10 +351,10 @@ uses its signed link instead.
 
 | Event | Who needs to know | How they're told | Wording (English source) |
 |---|---|---|---|
-| Daily digest | The person | Email subject | "{count} updates in {appName} since yesterday" (singular: "1 update…") |
+| Daily digest | The person | Email subject | "{count} updates in {appName} since yesterday" (singular: "1 update in {appName} since yesterday") |
 | Weekly digest | The person | Email subject | "{count} updates in {appName} this week" |
 | Digest opening line | The person | Email body | "Here's what you haven't read yet." |
-| Digest entries | The person | Email body | The inbox's sentences (006 Communication), grouped under the workspace name and "{ref} {title}" |
+| Digest entries | The person | Email body | The inbox's sentences (006 Communication), grouped under the workspace name and the task's reference and title |
 | More than 50 | The person | Email body | "And {count} more. Open your inbox" (link) |
 | Digest footer | The person | Email body | "You get this {daily/weekly} digest because it's on in your profile. Change how often or what it includes in your profile, or unsubscribe." |
 | Unsubscribe page | The person | Page | "Stop digest emails from {appName}?" Button: "Unsubscribe from digests" |

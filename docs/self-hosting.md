@@ -22,13 +22,15 @@ one company.
 | `ASSETS` | The web app, built into `apps/web/dist`. |
 | `PROJECT_HUB` | A Durable Object namespace for live project updates. It holds no data. |
 | `EVENTS` | The `ppm-events` Queue: after every change, it wakes the job that turns changes into notifications (feature 006). Failed runs go to the `ppm-events-dlq` dead-letter queue. |
+| `EMAIL_QUEUE` | The `ppm-email` Queue: digest scans and one message per digest email (feature 007). Messages that keep failing go to the `ppm-email-dlq` dead-letter queue. |
 
 Two Cron Triggers run on the Worker: every minute, a sweep re-wakes the notification job if a
-change has waited more than 30 seconds; daily at 03:17 UTC, notifications older than 30 days are
-deleted. Queues and Cron Triggers are included in the Workers Paid plan.
+change has waited more than 30 seconds, and every fifth minute it also starts a digest scan;
+daily at 03:17 UTC, notifications and delivery log entries older than 30 days are deleted. Queues
+and Cron Triggers are included in the Workers Paid plan.
 
-Wrangler creates missing resources on the first deploy, **except the two queues**: create them
-once, before the first deploy that includes feature 006 (see below). Before deploying, change `database_name`
+Wrangler creates missing resources on the first deploy, **except the queues**: create them once,
+before the first deploy (see below). Before deploying, change `database_name`
 and `bucket_name` if those names are already taken in your account.
 
 ## Secrets
@@ -77,14 +79,16 @@ wrangler secret put SECRETS_KEY
 wrangler secret put SETUP_CODE
 wrangler queues create ppm-events                       # once per account
 wrangler queues create ppm-events-dlq                   # once per account
+wrangler queues create ppm-email                        # once per account
+wrangler queues create ppm-email-dlq                    # once per account
 wrangler d1 migrations apply DB --remote                # always before deploying
 wrangler deploy
 ```
 
 Open the deployment's URL, enter the setup code and create the first admin account.
 
-The repository's `deploy` workflow (`.github/workflows/deploy.yml`) does the same steps, starting
-with the migrations. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and
+The repository's `deploy` workflow (`.github/workflows/deploy.yml`) does the same steps: it creates
+any queue that's missing, applies the migrations, then deploys. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Upgrades
@@ -100,6 +104,18 @@ wrangler queues create ppm-events-dlq
 
 Migration `0005` marks all existing history as already delivered, so nobody is notified about
 changes made before the upgrade, and makes creators and assignees of open tasks follow them.
+
+**Upgrading to feature 007 (email digests):** create the email queues once before deploying:
+
+```bash
+cd apps/server
+wrangler queues create ppm-email
+wrangler queues create ppm-email-dlq
+```
+
+Migration `0006` turns daily digests on for everyone, but nothing is sent until a deployment admin
+sets up email (below). Each person's time zone is saved the next time they open the app; until
+then their digest follows UTC.
 
 Apply migrations before deploying the new Worker, every time:
 
@@ -126,10 +142,37 @@ account in their own tenant. Accounts from other tenants and personal accounts c
 invitations, but they can't join automatically, be linked to an existing account automatically, or
 pass "Require company email domains".
 
-## Notification retention
+## Email digests
 
-Notifications are kept for 30 days after their last update, read or not, then deleted by the daily
-Cron Trigger. Tasks, comments and their history are never deleted by it.
+People get a daily or weekly email of their unread notifications at 08:00 in their time zone.
+The app sends them through an HTTP email API; Cloudflare's own email isn't used.
+
+1. Create an account with [Resend](https://resend.com) or [Postmark](https://postmarkapp.com) and
+   verify the domain or address you'll send from. Unverified senders are refused.
+2. In the app, open **Admin → Email** as a deployment admin. Pick the provider, paste its API key
+   (Resend: an API key with sending access; Postmark: the server's API token), enter the From name
+   and address, and check the deployment's address. Links in emails start with it.
+3. Click **Send test email**. It goes to your own address. If the provider refuses, the page
+   shows its reason.
+4. Click **Turn on**. Changing the provider, key or From address turns email off until a new test
+   passes.
+
+**Postmark message streams.** Digests go out on the `outbound` (transactional) stream unless you
+name another. Postmark's broadcast streams add their own unsubscribe link and headers.
+
+**Unsubscribe.** Every digest carries one-click unsubscribe headers (RFC 8058) and a link to a page
+with one button. `/api/unsubscribe/*` accepts posts from mail providers' servers, so it is exempt
+from the same-origin check; the signed link is the proof.
+
+**Delivery log.** Admin → Email lists every email sent in the last 30 days, with the provider's
+reference or its reason for refusing. Temporary failures are retried up to 5 times over about an
+hour.
+
+## Retention
+
+Notifications are kept for 30 days after their last update, read or not, and delivery log
+entries for 30 days after they were written; the daily Cron Trigger deletes older ones. Tasks,
+comments and their history are never deleted by it.
 
 ## Backups
 
