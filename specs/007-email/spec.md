@@ -363,7 +363,7 @@ uses its signed link instead.
 | Digest setting | Everyone | Profile | "Email digest: Off, Daily, Weekly. Daily digests arrive at 08:00 and weekly ones on Monday at 08:00, in your time zone." Next: "Next digest: {day} at 08:00" |
 | Email not set up | Everyone | Profile | "This deployment doesn't send email yet, so there are no digests. An admin can set up email." |
 | Email column | Everyone | Notification settings | Column headings "In the app" and "Email digest"; when off in the app: "Off in the app" |
-| Time zone | Everyone | Profile | "Time zone" with the detected zone; hint: "Used for your digest and for times in the app." |
+| Time zone | Everyone | Profile | "Time zone" with the detected zone; hint: "Your digest arrives at 08:00 in this time zone." |
 | Email setup | Deployment admins | Admin → Email | "Send notification digests by email through Resend or Postmark." Key saved: "A key is saved. Paste a new one to replace it." |
 | Test sent | Deployment admins | Admin → Email | "Test email sent to {email}. Check your inbox." |
 | Test failed | Deployment admins | Admin → Email | "The test email wasn't sent: {provider reason}. Check the API key and that the From address is verified with {provider}." |
