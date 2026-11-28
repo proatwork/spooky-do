@@ -609,6 +609,8 @@
     "commented": "{{person}} commented",
     "commentEdited": "{{person}} edited a comment",
     "commentDeleted": "{{person}} deleted a comment",
+    "followed": "{{person}} followed this task",
+    "unfollowed": "{{person}} unfollowed this task",
     "unknownColumn": "a column that no longer exists",
     "via": {
       "api": "via the API",

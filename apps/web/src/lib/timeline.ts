@@ -227,6 +227,9 @@ const SENTENCES: Record<ChangeAction, Sentences> = {
   "comment.created": (_e, { t }, person) => [t("timeline.commented", { person })],
   "comment.edited": (_e, { t }, person) => [t("timeline.commentEdited", { person })],
   "comment.deleted": (_e, { t }, person) => [t("timeline.commentDeleted", { person })],
+  // Never listed (feature 006 research R11); worded anyway so no action is left without words.
+  "task.followed": (_e, { t }, person) => [t("timeline.followed", { person })],
+  "task.unfollowed": (_e, { t }, person) => [t("timeline.unfollowed", { person })],
   "project.created": (_e, { t }, person) => [t("timeline.projectCreated", { person })],
   "project.updated": ({ changes: c }, { t }, person) => {
     const out: string[] = [];

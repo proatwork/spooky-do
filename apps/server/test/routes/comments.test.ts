@@ -64,7 +64,7 @@ describe("posting a comment", () => {
     expect(events.map((e) => e.action)).toEqual(["task.created", "comment.created"]);
     const created = events[1];
     expect(created).toMatchObject({ actor_id: t.member.id, via: "app", sequence: 2 });
-    expect(JSON.parse(created?.changes as string)).toEqual({ commentId: c.id });
+    expect(JSON.parse(created?.changes as string)).toEqual({ commentId: c.id, mentionIds: [] });
     expect(created?.changes).not.toContain("Secret");
   });
 
@@ -153,7 +153,7 @@ describe("editing a comment", () => {
     expect(edited.editedAt).toEqual(expect.any(Number));
     const last = (await changeEvents(task.id)).at(-1);
     expect(last?.action).toBe("comment.edited");
-    expect(JSON.parse(last?.changes as string)).toEqual({ commentId: c.id });
+    expect(JSON.parse(last?.changes as string)).toEqual({ commentId: c.id, addedMentionIds: [] });
   });
 
   it("writes nothing when the text didn't change", async () => {

@@ -20,7 +20,10 @@ export type LiveMessage =
   | (Base & { type: "ROLE_CHANGED"; workspaceId: string; role: WorkspaceRole })
   | (Base & { type: "WORKSPACE_ARCHIVED"; workspaceId: string })
   | (Base & { type: "SESSIONS_ENDED"; sessionIds: string[] | "all" })
-  | (Base & { type: "ACCOUNT_DEACTIVATED" });
+  | (Base & { type: "ACCOUNT_DEACTIVATED" })
+  // Feature 006 (contracts/live-channel.md "Notification messages").
+  | (Base & { type: "NOTIFICATIONS_CHANGED"; unreadCount: number })
+  | (Base & { type: "MY_TASKS_CHANGED"; workspaceId: string });
 
 export type LiveMessageType = LiveMessage["type"];
 

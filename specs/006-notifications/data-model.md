@@ -74,7 +74,8 @@ once read, the next event always starts a new one (spec Clarifications).
 
 ### `change_event`
 
-- No schema change. `delivered_at` now means "processed by the in-core subscribers" (research R2).
+- New column `claim_id text`: the drain that claimed the event; effects are guarded by it (research
+  R2). `delivered_at` now means "processed by the in-core subscribers".
 - Migration `0005` runs `update change_event set delivered_at = created_at where delivered_at is
   null` (research R3).
 - New actions in `CHANGE_ACTIONS` (`packages/shared/src/projects.ts`): `task.followed`,

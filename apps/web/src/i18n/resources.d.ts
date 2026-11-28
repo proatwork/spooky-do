@@ -684,6 +684,7 @@ export default interface Resources {
       "earlier": "Show earlier activity",
       "empty": "Nothing has happened here yet.",
       "filterLabel": "Show",
+      "followed": "{{person}} followed this task",
       "loadFailed": "We couldn't load the activity. Try again.",
       "moved": "{{person}} moved this from {{from}} to {{to}}",
       "movedTo": "{{person}} moved this to {{to}}",
@@ -704,6 +705,7 @@ export default interface Resources {
       "title": "Activity",
       "topLevel": "{{person}} moved this to the top level",
       "unassigned": "{{person}} unassigned {{people}}",
+      "unfollowed": "{{person}} unfollowed this task",
       "unknownColumn": "a column that no longer exists",
       "via": {
         "api": "via the API",

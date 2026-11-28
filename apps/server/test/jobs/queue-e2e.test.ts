@@ -1,0 +1,42 @@
+/**
+ * Change → outbox → Queue → consumer, through the real `EVENTS` binding (constitution XI,
+ * feature 006 research R9). Nothing here drains by hand.
+ */
+import { describe, expect, it, vi } from "vitest";
+import wrangler from "../../wrangler.jsonc?raw";
+import { comment, mention } from "../support/comments";
+import { notificationsOf } from "../support/notifications";
+import { createProject, createTask, team } from "../support/projects";
+
+describe("the outbox Queue", () => {
+  it("turns a posted mention into a notification within 5 seconds", async () => {
+    const t = await team();
+    const { project } = await createProject(t);
+    const task = await createTask(t, project.key, { title: "Queue e2e" });
+    await comment(t, task.ref, `Look ${mention(t.admin)}`);
+    await vi.waitFor(
+      async () =>
+        expect((await notificationsOf(t.admin.id)).map((n) => n.reasons)).toEqual([["mention"]]),
+      { timeout: 5000, interval: 100 },
+    );
+  });
+
+  it("is configured for latency, retries and a dead-letter queue", () => {
+    const config = JSON.parse(wrangler.replace(/^\s*\/\/.*$/gm, "")) as {
+      queues: {
+        producers: { binding: string; queue: string }[];
+        consumers: Record<string, unknown>[];
+      };
+      triggers: { crons: string[] };
+    };
+    expect(config.queues.producers).toEqual([{ binding: "EVENTS", queue: "ppm-events" }]);
+    expect(config.queues.consumers[0]).toMatchObject({
+      queue: "ppm-events",
+      max_batch_timeout: 0,
+      max_retries: 5,
+      max_concurrency: 1,
+      dead_letter_queue: "ppm-events-dlq",
+    });
+    expect(config.triggers.crons).toEqual(["* * * * *", "17 3 * * *"]);
+  });
+});

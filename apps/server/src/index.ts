@@ -14,11 +14,16 @@ import { getDomainSettings } from "./repositories/settings";
 const CALLBACK_PREFIX = "/api/auth/callback/";
 
 import { readConfig } from "./env";
+import { afterCommit } from "./http/after-commit";
 import { isPublicAuthRoute } from "./http/auth-routes";
 import { type AppEnv, ensureAuth } from "./http/context";
 import { AppError, onError, validationHook } from "./http/errors";
 import { servePage } from "./http/page";
 import { authRateLimit, sensitiveRateLimit } from "./http/rate-limit";
+import { drainOutbox } from "./jobs/outbox-drain";
+import { runRetention } from "./jobs/retention";
+import { type OutboxMessage, wakeOutbox } from "./ports/jobs";
+import { hasStaleUndelivered } from "./repositories/outbox";
 import { adminAuditRoutes } from "./routes/admin/audit";
 import { adminDomainRoutes } from "./routes/admin/domains";
 import { adminProviderRoutes } from "./routes/admin/providers";
@@ -54,6 +59,9 @@ app.use("/api/*", async (c, next) => {
   if (c.req.path.startsWith("/api/auth/")) return next();
   return csrf()(c, next);
 });
+
+// Feature 006 research R1: every successful workspace write wakes the outbox drain.
+app.use("/api/workspaces/*", afterCommit);
 
 app.post("/api/setup/claim", sensitiveRateLimit);
 app.post("/api/me/password", sensitiveRateLimit);
@@ -107,9 +115,32 @@ app.all("*", (c) => servePage(c.req.raw, c.env.ASSETS, c.var.config.appName));
 
 export type AppType = typeof routes;
 
+/** Cron expressions in wrangler.jsonc (research R9). */
+export const SWEEP_CRON = "* * * * *";
+export const RETENTION_CRON = "17 3 * * *";
+/** The sweep re-wakes the drain once an event has waited this long (research R1). */
+export const SWEEP_AGE_MS = 30_000;
+
+/** Outbox consumer: wake-ups are idempotent, so one drain serves the whole batch. */
+export async function queue(batch: MessageBatch<OutboxMessage>, workerEnv: Env): Promise<void> {
+  await drainOutbox(workerEnv);
+  batch.ackAll();
+}
+
+export async function scheduled(controller: ScheduledController, workerEnv: Env): Promise<void> {
+  if (controller.cron === RETENTION_CRON) {
+    await runRetention(workerEnv);
+    return;
+  }
+  // Cron only enqueues work (constitution I, IV).
+  if (await hasStaleUndelivered(workerEnv.DB, SWEEP_AGE_MS)) await wakeOutbox(workerEnv.EVENTS);
+}
+
 export default {
   fetch: app.fetch,
-} satisfies ExportedHandler<AppEnv["Bindings"]>;
+  queue,
+  scheduled,
+} satisfies ExportedHandler<AppEnv["Bindings"], OutboxMessage>;
 
 export { ProjectHub } from "./live/ProjectHub";
 export { UserChannel } from "./live/UserChannel";

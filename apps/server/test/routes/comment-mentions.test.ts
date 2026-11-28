@@ -11,7 +11,7 @@ import {
   postComment,
 } from "../support/comments";
 import { json, signedInUser } from "../support/fixtures";
-import { createProject, createTask, team } from "../support/projects";
+import { changeEvents, createProject, createTask, team } from "../support/projects";
 
 async function setup() {
   const t = await team();
@@ -125,5 +125,27 @@ describe("mentions", () => {
     const da = await signedInUser({ role: "deployment_admin" });
     const c = await comment(t, task.ref, `Escalating to ${mention(da)}`);
     expect(c.mentions).toEqual([da.id]);
+  });
+});
+
+describe("mention IDs in change records (feature 006 research R4)", () => {
+  it("records who a new comment mentions, and only the people an edit adds", async () => {
+    const { t, task } = await setup();
+    const c = await comment(t, task.ref, `${mention(t.admin)} and ${mention(t.viewer)}`);
+    const created = (await changeEvents(task.id)).at(-1);
+    expect(created?.action).toBe("comment.created");
+    expect(JSON.parse(created?.changes as string).mentionIds.sort()).toEqual(
+      [t.admin.id, t.viewer.id].sort(),
+    );
+
+    expect(
+      (await editComment(t, c.id, `${mention(t.viewer)} and ${mention(t.member)}`)).status,
+    ).toBe(200);
+    const edited = (await changeEvents(task.id)).at(-1);
+    expect(edited?.action).toBe("comment.edited");
+    expect(JSON.parse(edited?.changes as string)).toEqual({
+      commentId: c.id,
+      addedMentionIds: [t.member.id],
+    });
   });
 });

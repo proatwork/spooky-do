@@ -42,6 +42,7 @@ export interface ChangeEvent {
   action: string;
   actor_id: string;
   changes: string;
+  claim_id: string | null;
   created_at: number;
   delivered_at: number | null;
   id: string;
@@ -120,6 +121,33 @@ export interface Member {
   organizationId: string;
   role: "admin" | "member" | "viewer";
   userId: string;
+}
+
+export interface Notification {
+  created_at: number;
+  event_count: number;
+  ever_read: Generated<0 | 1>;
+  first_event_at: number;
+  id: string;
+  kind: "direct" | "update";
+  last_event_at: number;
+  read_at: number | null;
+  task_id: string;
+  user_id: string;
+  workspace_id: string;
+}
+
+export interface NotificationEvent {
+  at: number;
+  change_event_id: string;
+  notification_id: string;
+  reason: "mention" | "assigned" | "unassigned" | "comment" | "status" | "priority" | "due_date" | "archived" | "restored";
+}
+
+export interface NotificationSetting {
+  type: "comment" | "status" | "priority" | "due_date" | "archived";
+  updated_at: number;
+  user_id: string;
 }
 
 export interface Organization {
@@ -213,6 +241,15 @@ export interface TaskAssignee {
   user_id: string;
 }
 
+export interface TaskFollow {
+  created_at: number;
+  state: "following" | "unfollowed";
+  task_id: string;
+  updated_at: number;
+  user_id: string;
+  workspace_id: string;
+}
+
 export interface User {
   accent: Generated<"blue" | "indigo" | "violet" | "rose" | "orange" | "green" | "teal" | "graphite">;
   banExpires: string | null;
@@ -269,12 +306,16 @@ export interface DB {
   invitation: Invitation;
   login_attempt: LoginAttempt;
   member: Member;
+  notification: Notification;
+  notification_event: NotificationEvent;
+  notification_setting: NotificationSetting;
   organization: Organization;
   project: Project;
   session: Session;
   sign_in_provider: SignInProvider;
   task: Task;
   task_assignee: TaskAssignee;
+  task_follow: TaskFollow;
   user: User;
   verification: Verification;
   workflow_column: WorkflowColumn;

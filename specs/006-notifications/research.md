@@ -46,13 +46,17 @@ event ID (impossible for SQL-generated subtree events without an extra read in t
 **Decision:** Each drain page is processed in one D1 `batch()` that starts with a **claim**:
 
 ```text
-update change_event set delivered_at = :now where id in (:page ids) and delivered_at is null
+update change_event set delivered_at = :now, claim_id = :claim
+  where id in (:page ids) and delivered_at is null
 ```
 
 Every following statement of the batch (notification upserts, follow inserts) is guarded by
-`exists (select 1 from change_event where id = :event and delivered_at = :now)`, the pattern
+`exists (select 1 from change_event where id = :event and claim_id = :claim)` (a fresh ID per
+drain, so two drains in the same millisecond can't both pass), the pattern
 `comments.ts` already uses for edits. If the batch fails, nothing is claimed and the Queue retries.
-If a second consumer claimed the page first, the guards make this batch a no-op.
+If a second consumer claimed the page first, the guards make this batch a no-op. The claim is
+all or nothing: it succeeds only if every event of the page is still unclaimed, so a drain whose
+view is stale claims nothing and re-reads; two drains never plan merges from the same stale view.
 
 The consumer is configured with `max_concurrency: 1` as well, but the docs describe that as a cap
 on autoscaling, not a guarantee of mutual exclusion, so correctness rests on the claim.

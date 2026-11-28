@@ -195,7 +195,8 @@ export async function createComment(
         action: "comment.created",
         actorId: scope.actor.userId,
         via,
-        changes: { commentId: id },
+        // Feature 006 research R4: who to notify, as IDs only.
+        changes: { commentId: id, mentionIds: mentions },
         at: now,
       },
       inserted,
@@ -330,7 +331,8 @@ export async function editComment(
         action: "comment.edited",
         actorId: scope.actor.userId,
         via,
-        changes: { commentId },
+        // Feature 006 research R4: only people mentioned by this edit are notified.
+        changes: { commentId, addedMentionIds: mentions.filter((m) => !current.includes(m)) },
         at: now,
       },
       edited,

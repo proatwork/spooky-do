@@ -55,9 +55,11 @@ export interface TimelinePage<E> {
 
 /**
  * What neither view lists (research R1, R9): comment edits and deletions, which the comment's own
- * entry shows, and reorders within one column, which aren't status changes.
+ * entry shows, reorders within one column, which aren't status changes, and following, which is
+ * personal (feature 006 research R11).
  */
-const LISTED = sql`e.action not in ('comment.edited', 'comment.deleted')
+const LISTED = sql`e.action not in ('comment.edited', 'comment.deleted', 'task.followed',
+    'task.unfollowed')
   and not (e.action = 'task.moved'
     and json_extract(e.changes, '$.fromColumnId') is json_extract(e.changes, '$.columnId'))`;
 

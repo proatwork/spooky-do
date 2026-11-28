@@ -26,7 +26,12 @@
       "task.priority": "Generated<\"none\" | \"low\" | \"medium\" | \"high\" | \"urgent\">",
       "project.show_subtasks_on_board": "Generated<0 | 1>",
       "change_event.subject_type": "\"project\" | \"task\"",
-      "change_event.via": "\"app\" | \"api\" | \"mcp\" | \"plugin\""
+      "change_event.via": "\"app\" | \"api\" | \"mcp\" | \"plugin\"",
+      "task_follow.state": "\"following\" | \"unfollowed\"",
+      "notification.kind": "\"direct\" | \"update\"",
+      "notification.ever_read": "Generated<0 | 1>",
+      "notification_event.reason": "\"mention\" | \"assigned\" | \"unassigned\" | \"comment\" | \"status\" | \"priority\" | \"due_date\" | \"archived\" | \"restored\"",
+      "notification_setting.type": "\"comment\" | \"status\" | \"priority\" | \"due_date\" | \"archived\""
     }
   }
 }

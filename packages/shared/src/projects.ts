@@ -39,6 +39,9 @@ export const CHANGE_ACTIONS = [
   "comment.created",
   "comment.edited",
   "comment.deleted",
+  // Feature 006: manual follow and unfollow (research R11). Not listed in timelines or activity.
+  "task.followed",
+  "task.unfollowed",
 ] as const;
 export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
 
