@@ -20,8 +20,15 @@ one company.
 | `USER_CHANNEL` | A Durable Object namespace for live access updates. It holds no data. |
 | `AUTH_RATE_LIMITER` | A Workers Rate Limiting binding: a coarse flood guard on sign-in routes. |
 | `ASSETS` | The web app, built into `apps/web/dist`. |
+| `PROJECT_HUB` | A Durable Object namespace for live project updates. It holds no data. |
+| `EVENTS` | The `ppm-events` Queue: after every change, it wakes the job that turns changes into notifications (feature 006). Failed runs go to the `ppm-events-dlq` dead-letter queue. |
 
-Wrangler creates missing resources on the first deploy. Before deploying, change `database_name`
+Two Cron Triggers run on the Worker: every minute, a sweep re-wakes the notification job if a
+change has waited more than 30 seconds; daily at 03:17 UTC, notifications older than 30 days are
+deleted. Queues and Cron Triggers are included in the Workers Paid plan.
+
+Wrangler creates missing resources on the first deploy, **except the two queues**: create them
+once, before the first deploy that includes feature 006 (see below). Before deploying, change `database_name`
 and `bucket_name` if those names are already taken in your account.
 
 ## Secrets
@@ -68,6 +75,8 @@ cd apps/server
 wrangler secret put AUTH_SECRET
 wrangler secret put SECRETS_KEY
 wrangler secret put SETUP_CODE
+wrangler queues create ppm-events                       # once per account
+wrangler queues create ppm-events-dlq                   # once per account
 wrangler d1 migrations apply DB --remote                # always before deploying
 wrangler deploy
 ```
@@ -79,6 +88,18 @@ with the migrations. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Upgrades
+
+**Upgrading to feature 006 (notifications):** create the queues once before deploying, or the
+deploy fails:
+
+```bash
+cd apps/server
+wrangler queues create ppm-events
+wrangler queues create ppm-events-dlq
+```
+
+Migration `0005` marks all existing history as already delivered, so nobody is notified about
+changes made before the upgrade, and makes creators and assignees of open tasks follow them.
 
 Apply migrations before deploying the new Worker, every time:
 
@@ -104,6 +125,11 @@ only when the person signs in from that tenant, because anyone can put a company
 account in their own tenant. Accounts from other tenants and personal accounts can still accept
 invitations, but they can't join automatically, be linked to an existing account automatically, or
 pass "Require company email domains".
+
+## Notification retention
+
+Notifications are kept for 30 days after their last update, read or not, then deleted by the daily
+Cron Trigger. Tasks, comments and their history are never deleted by it.
 
 ## Backups
 

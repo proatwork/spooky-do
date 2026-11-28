@@ -61,6 +61,18 @@ Server-only scripts, run with `pnpm --filter @ppm/server <script>`:
 | `test:coverage` | Server tests with coverage thresholds for `auth/` and `permissions/` |
 | `openapi:update` | Accepts an intended OpenAPI change by updating the snapshot |
 
+## Notifications locally (feature 006)
+
+`pnpm dev` runs the `ppm-events` Queue consumer inside `wrangler dev`, so notifications appear
+without extra processes. Cron Triggers don't fire on their own locally. To run them by hand, start
+the server with `--test-scheduled` and call:
+
+```bash
+cd apps/server && npx wrangler dev --test-scheduled
+curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"      # outbox sweep
+curl "http://localhost:8787/__scheduled?cron=17+3+*+*+*"     # 30-day retention
+```
+
 ## Before the first e2e run
 
 ```bash

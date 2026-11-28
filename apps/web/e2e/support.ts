@@ -339,3 +339,39 @@ export function seedHistory(opts: {
     FROM n;
     UPDATE task SET comment_count = ${Math.floor(opts.events / 5)} WHERE id = '${taskId}';`);
 }
+
+/**
+ * Feature 006 SC-004: `count` notifications for `userId` on `taskId`, every other one unread, each
+ * covering the change `changeEventId`, plus assignments to every open task of `projectId`.
+ */
+export function seedNotifications(opts: {
+  workspaceId: string;
+  projectId: string;
+  userId: string;
+  taskId: string;
+  changeEventId: string;
+  count: number;
+}) {
+  const { workspaceId, projectId, userId, taskId, changeEventId, count } = opts;
+  for (const id of [workspaceId, projectId, userId, taskId, changeEventId]) {
+    if (!/^[A-Za-z0-9]+$/.test(id)) throw new Error(`Unexpected id: ${id}`);
+  }
+  if (!Number.isInteger(count) || count < 1) throw new Error(`Unexpected count: ${count}`);
+  // Written after the person joined, so the membership filter shows them (research R6).
+  const now = Date.now() + 1_000;
+  runE2eSql(
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+     INSERT INTO notification (id, user_id, workspace_id, task_id, kind, first_event_at,
+       last_event_at, event_count, read_at, ever_read, created_at)
+     SELECT 'pn' || i || '${userId}', '${userId}', '${workspaceId}', '${taskId}', 'update',
+       ${now} - i * 1000, ${now} - i * 1000, 1,
+       CASE i % 2 WHEN 0 THEN ${now} ELSE NULL END, CASE i % 2 WHEN 0 THEN 1 ELSE 0 END, ${now}
+     FROM n;
+     INSERT INTO notification_event (notification_id, change_event_id, reason, at)
+     SELECT id, '${changeEventId}', 'status', last_event_at FROM notification
+     WHERE id LIKE 'pn%${userId}';
+     INSERT OR IGNORE INTO task_assignee (task_id, user_id, assigned_by, assigned_at)
+     SELECT id, '${userId}', '${userId}', 0 FROM task
+     WHERE project_id = '${projectId}' AND status_category NOT IN ('done', 'cancelled');`,
+  );
+}
