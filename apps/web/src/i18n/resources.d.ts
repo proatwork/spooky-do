@@ -255,6 +255,28 @@ export default interface Resources {
       "close": "Close task",
       "openFullPage": "Open full page"
     },
+    "follow": {
+      "follow": "Follow",
+      "following": "Following",
+      "hint": "Get notified when this task is commented on or changes status, priority or due date.",
+      "unfollowed": "You won't hear about this task unless someone mentions or assigns you."
+    },
+    "inbox": {
+      "empty": "You're all caught up. Mentions, assignments and changes to tasks you follow appear here.",
+      "emptyUnread": "No unread notifications.",
+      "hideChanges": "Hide changes",
+      "loadFailed": "We couldn't load your notifications. Try again.",
+      "loadOlder": "Load older",
+      "markAllRead": "Mark all as read",
+      "markRead": "Mark as read",
+      "markUnread": "Mark as unread",
+      "retention": "Notifications are kept for 30 days.",
+      "showChanges": "Show {{length}} changes",
+      "title": "Inbox",
+      "unreadDot": "Unread",
+      "unreadHeading": "{{unread}} unread",
+      "unreadOnly": "Unread only"
+    },
     "invitation": {
       "accept": "Accept invitation",
       "acceptedBody": "Sign in to open {{workspace}}.",
@@ -311,6 +333,12 @@ export default interface Resources {
       "roleChanged": "{{name}} is now {{role}}.",
       "roleOf": "Role of {{name}}"
     },
+    "myTasks": {
+      "empty": "Nothing open is assigned to you in this workspace. Tasks assigned to you appear here.",
+      "loadFailed": "We couldn't load your tasks. Try again.",
+      "overdue": "Overdue, due {{date}}",
+      "title": "My tasks"
+    },
     "newTask": {
       "create": "Create task",
       "createMore": "Create more",
@@ -323,6 +351,36 @@ export default interface Resources {
       "titleLabel": "Task title",
       "titleRequired": "Give the task a title.",
       "titleTooLong": "Titles can be up to {{max}} characters."
+    },
+    "notificationSettings": {
+      "alwaysOn": "Always on",
+      "archived": "Archived and restored",
+      "assignments": "Assignments",
+      "comment": "Comments",
+      "due_date": "Due-date changes",
+      "intro": "Choose what you hear about in the app. Mentions and assignments always notify you.",
+      "mentions": "Mentions",
+      "priority": "Priority changes",
+      "status": "Status changes",
+      "title": "Notifications"
+    },
+    "notifications": {
+      "assigned": "{{person}} assigned you",
+      "assignedThenUnassigned": "{{person}} assigned you and then unassigned you",
+      "bell": "Notifications",
+      "bellUnread": "Notifications, {{unread}} unread",
+      "changesOthers_one": "{{person}} and {{others}} made {{count}} change",
+      "changesOthers_other": "{{person}} and {{others}} made {{count}} changes",
+      "changes_one": "{{person}} made {{count}} change",
+      "changes_other": "{{person}} made {{count}} changes",
+      "commentDeleted": "Comment deleted",
+      "mentioned": "{{person}} mentioned you in a comment",
+      "mentionedTimes_one": "{{person}} mentioned you {{count}} time",
+      "mentionedTimes_other": "{{person}} mentioned you {{count}} times",
+      "others_one": "{{count}} other",
+      "others_other": "{{count}} others",
+      "saveFailed": "We couldn't save that. Check your connection and try again.",
+      "unassigned": "{{person}} unassigned you"
     },
     "onboarding": {
       "create": "Create workspace",

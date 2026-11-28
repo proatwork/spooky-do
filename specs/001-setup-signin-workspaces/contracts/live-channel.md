@@ -96,3 +96,18 @@ ProjectHub.publish(message: ProjectLiveMessage, opts: { excludeSessionId: string
 
 Called in `waitUntil` after the D1 batch has committed. Target: on other screens within 5 seconds
 (FR-032), verified by a two-context Playwright test.
+
+## Notification messages (feature 006)
+
+Per-person messages on `/ws/user`, added by feature 006 ([../../006-notifications/contracts/live-channel.md](../../006-notifications/contracts/live-channel.md)).
+
+| Type | Payload | Sent by | When | Client reaction |
+|---|---|---|---|---|
+| `NOTIFICATIONS_CHANGED` | `{ unreadCount }` | the outbox consumer | after a batch that created or extended a notification for this person commits | set the bell count; invalidate the inbox query |
+| `NOTIFICATIONS_CHANGED` | `{ unreadCount }` | read, unread and read-all endpoints | after the write commits, to the caller's other sessions (`excludeSessionId`) | as above |
+| `MY_TASKS_CHANGED` | `{ workspaceId }` | the outbox consumer | a task's status, assignees, priority, due date or archive state changed; sent to current and removed assignees, the actor included | invalidate My tasks for that workspace |
+
+- **Reconnecting:** as in 001, the client refetches the unread count (and an open inbox or My tasks)
+  after every reconnect, so a missed message costs at most one reconnect's delay.
+- **Delivery is best-effort:** the consumer pushes after its batch commits; a failed push is logged,
+  never retried, and never fails the drain.

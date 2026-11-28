@@ -207,7 +207,7 @@ chunks ran. It also deletes `task_follow` rows of people no longer in the worksp
 `0005` adds an index on `notification (last_event_at)`.
 
 The constitution's `TODO(RETENTION_PERIODS)` becomes "notifications: 30 days; delivery logs: set
-by feature 007" through a PATCH amendment (2.0.0 → 2.0.1) with a Sync Impact Report, per the
+by feature 007" through a MINOR amendment (2.0.0 → 2.1.0) with a Sync Impact Report, per the
 Governance section.
 
 **Rationale:** the owner chose 30 days (spec Clarifications); chunking keeps each statement well

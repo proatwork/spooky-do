@@ -36,3 +36,7 @@ The UI, API, docs and plugin reference use these terms word for word (constituti
 | **Mention** | A reference to a workspace member inside a comment, written by typing "@" and picking the person. It shows their current name. | `comment_mention`; `@[name](mention:userId)` in the text |
 | **Timeline** | A task's story on its page: its comments and recorded changes, oldest first. | `change_event` rows of the task |
 | **Activity** (of a project) | The project's recent changes and comments across its tasks, newest first. | `change_event` rows of the project |
+| **Follow** (a task) | To hear about a task's comments and changes to its status, priority, due date or archive state. Creators, assignees, commenters and people mentioned follow automatically; anyone who can see the task can follow or unfollow it. | `task_follow` |
+| **Notification** | What one person is told about one task: a mention, an assignment, or changes to a task they follow. Changes close together merge into one. Kept for 30 days. | `notification`, `notification_event` |
+| **Inbox** | A person's list of notifications across their workspaces, grouped by task, newest first. The bell shows how many are unread. | `/inbox` |
+| **My tasks** | A workspace's open tasks and subtasks assigned to you, grouped by project. | `/workspace/{id}/my-tasks` |

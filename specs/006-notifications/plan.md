@@ -33,7 +33,7 @@ settings, and a "My tasks" view.
 - **004 payloads extended:** `comment.created` gains `mentionIds`, `comment.edited` gains
   `addedMentionIds`, `task.created` gains `assigneeIds` (R4).
 - **Deep links** use a new timeline parameter `through=<sequence>` (R7).
-- **Constitution PATCH 2.0.1:** `TODO(RETENTION_PERIODS)` becomes 30 days for notifications;
+- **Constitution MINOR 2.1.0:** `TODO(RETENTION_PERIODS)` becomes 30 days for notifications;
   delivery logs are left to 007 (R10).
 
 ## Technical Context
@@ -171,7 +171,7 @@ apps/web/src/
 ├── i18n/en.json                        # Communication rows
 └── test/, e2e/notifications.spec.ts, e2e/my-tasks.spec.ts
 
-docs/self-hosting.md, MANUAL.md, GLOSSARY.md, .specify/memory/constitution.md (2.0.1)
+docs/self-hosting.md, MANUAL.md, GLOSSARY.md, .specify/memory/constitution.md (2.1.0)
 ```
 
 **Structure Decision**: the same monorepo and Worker; no new packages or Workers.
@@ -179,7 +179,7 @@ docs/self-hosting.md, MANUAL.md, GLOSSARY.md, .specify/memory/constitution.md (2
 ## Phases (handed to `/speckit-tasks`)
 
 1. **Setup:** contracts copied into 001's living docs; wrangler queues and crons; constitution
-   2.0.1; glossary terms.
+   2.1.0; glossary terms.
 2. **Foundation (blocks all stories):**
    - shared constants and live messages;
    - migration `0005` with the delivered-mark and follow backfill, regenerated types;

@@ -669,5 +669,63 @@
     "collapse": "Collapse {{group}}",
     "expand": "Expand {{group}}",
     "addProject": "Add project"
+  },
+  "notifications": {
+    "mentioned": "{{person}} mentioned you in a comment",
+    "mentionedTimes_one": "{{person}} mentioned you {{count}} time",
+    "mentionedTimes_other": "{{person}} mentioned you {{count}} times",
+    "assigned": "{{person}} assigned you",
+    "unassigned": "{{person}} unassigned you",
+    "assignedThenUnassigned": "{{person}} assigned you and then unassigned you",
+    "changes_one": "{{person}} made {{count}} change",
+    "changes_other": "{{person}} made {{count}} changes",
+    "changesOthers_one": "{{person}} and {{others}} made {{count}} change",
+    "changesOthers_other": "{{person}} and {{others}} made {{count}} changes",
+    "others_one": "{{count}} other",
+    "others_other": "{{count}} others",
+    "commentDeleted": "Comment deleted",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {{unread}} unread",
+    "saveFailed": "We couldn't save that. Check your connection and try again."
+  },
+  "inbox": {
+    "title": "Inbox",
+    "unreadHeading": "{{unread}} unread",
+    "unreadOnly": "Unread only",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "showChanges": "Show {{length}} changes",
+    "hideChanges": "Hide changes",
+    "loadOlder": "Load older",
+    "empty": "You're all caught up. Mentions, assignments and changes to tasks you follow appear here.",
+    "emptyUnread": "No unread notifications.",
+    "retention": "Notifications are kept for 30 days.",
+    "loadFailed": "We couldn't load your notifications. Try again.",
+    "unreadDot": "Unread"
+  },
+  "follow": {
+    "follow": "Follow",
+    "following": "Following",
+    "hint": "Get notified when this task is commented on or changes status, priority or due date.",
+    "unfollowed": "You won't hear about this task unless someone mentions or assigns you."
+  },
+  "myTasks": {
+    "title": "My tasks",
+    "empty": "Nothing open is assigned to you in this workspace. Tasks assigned to you appear here.",
+    "overdue": "Overdue, due {{date}}",
+    "loadFailed": "We couldn't load your tasks. Try again."
+  },
+  "notificationSettings": {
+    "title": "Notifications",
+    "intro": "Choose what you hear about in the app. Mentions and assignments always notify you.",
+    "alwaysOn": "Always on",
+    "mentions": "Mentions",
+    "assignments": "Assignments",
+    "comment": "Comments",
+    "status": "Status changes",
+    "priority": "Priority changes",
+    "due_date": "Due-date changes",
+    "archived": "Archived and restored"
   }
 }

@@ -1,3 +1,12 @@
+<!--
+Sync Impact Report (2026-11-28)
+- Version: 2.0.0 → 2.1.0 (MINOR: a deferred rule now has a concrete value)
+- Modified: XIII "Retention": TODO(RETENTION_PERIODS) resolved for notifications (30 days);
+  delivery logs deferred to feature 007, which introduces them
+- Added / removed sections: none
+- Templates: plan, spec and tasks templates need no change
+- Follow-up: feature 007 sets the delivery-log retention period
+-->
 # PPM Constitution
 
 ## Product Context
@@ -374,7 +383,8 @@ a subtask sits.
   - Every task and comment has a stable link that survives the login redirect.
   - Public sharing is off by default. An admin can enable it per project.
   - Tasks offer "Copy as Markdown" and "Copy branch name".
-- **Retention:** notifications and delivery logs follow TODO(RETENTION_PERIODS). Comments are
+- **Retention:** notifications are kept for 30 days after their last update, then deleted by a
+  scheduled cleanup. Delivery logs get their period with the feature that introduces them (007). Comments are
   kept forever.
 - **Enforcement:** every spec MUST include a Communication section that answers:
   - who needs to know
@@ -583,4 +593,4 @@ modules carry fewer bugs and free effort for the product itself.
   `cloudflare-platform-facts.md`. The platform limits cited here MUST be re-verified against
   Cloudflare's docs before any plan relies on a specific number.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 2.1.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-28
