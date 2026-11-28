@@ -46,7 +46,7 @@ function ProjectLayout() {
   }
   if (!project.data) return <Skeleton rows={4} />;
   const { project: p } = project.data;
-  const view = (to: "board" | "list" | "archive" | "settings", label: string) => (
+  const view = (to: "board" | "list" | "activity" | "archive" | "settings", label: string) => (
     <Link
       to={`/workspace/$id/p/$key/${to}`}
       params={{ id, key: p.key }}
@@ -72,6 +72,7 @@ function ProjectLayout() {
         <div className="flex flex-wrap gap-1">
           {view("board", t("projects.board"))}
           {view("list", t("projects.list"))}
+          {view("activity", t("activity.view"))}
           {view("archive", t("projects.archiveView"))}
           {view("settings", t("projects.settings"))}
         </div>

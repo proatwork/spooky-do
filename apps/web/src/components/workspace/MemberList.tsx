@@ -5,7 +5,7 @@
  */
 import type { WorkspaceRole } from "@ppm/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import { meQuery } from "../../lib/me";
@@ -46,6 +46,16 @@ export function MemberList({
   const [removing, setRemoving] = useState<Member | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // A mention links to `#member-{userId}` (feature 004 research R6); the rows load after the
+  // page, so scroll to the person once they're there.
+  useEffect(() => {
+    if (!members) return;
+    const target = window.location.hash.slice(1);
+    if (target.startsWith("member-")) {
+      document.getElementById(target)?.scrollIntoView?.({ block: "center" });
+    }
+  }, [members]);
 
   const refresh = () =>
     Promise.all([
@@ -97,7 +107,11 @@ export function MemberList({
         {members.map((m) => {
           const isMe = m.userId === me?.user.id;
           return (
-            <li key={m.userId} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <li
+              key={m.userId}
+              id={`member-${m.userId}`}
+              className="flex scroll-mt-20 flex-wrap items-center gap-3 px-4 py-3 target:bg-accent-soft"
+            >
               <UserAvatar name={m.name} image={m.image} />
               <div className="flex min-w-0 flex-1 basis-40 flex-col">
                 <span className="text-sm font-medium break-words text-ink">

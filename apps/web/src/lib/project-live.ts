@@ -60,7 +60,11 @@ export function projectLiveUrl(origin: string, workspaceId: string, projectId: s
   return url.toString();
 }
 
-/** Applies one hub message: refetch what it names. */
+/**
+ * Applies one hub message: refetch what it names. A task's timeline sits under its task key and a
+ * project's activity under the project's task key (feature 004 `timelineKeys`), so comment
+ * messages and 003's task messages refresh them with everything else.
+ */
 export function applyProjectMessage(
   queryClient: QueryClient,
   workspaceId: string,

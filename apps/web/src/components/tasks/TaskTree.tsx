@@ -15,7 +15,7 @@ import { PriorityBadge } from "../ui/priority";
 import { Progress } from "../ui/progress";
 import { Select } from "../ui/select";
 import { ErrorState, Skeleton } from "../ui/states";
-import { DueDate } from "./TaskCard";
+import { CommentCount, DueDate } from "./TaskCard";
 
 const SORTS: ListSort[] = ["number", "title", "status", "priority", "dueDate"];
 const AVATAR_PX = 20;
@@ -212,6 +212,7 @@ function Row({
         <PriorityBadge priority={task.priority} compact />
         <DueDate task={task} />
         <Progress done={task.progress.done} total={task.progress.total} />
+        <CommentCount count={task.commentCount} />
         {task.assignees.length > 0 ? (
           <span className="flex -space-x-1.5">
             {task.assignees.slice(0, 3).map((a) => (

@@ -1,6 +1,7 @@
 /**
  * A task on the board (feature 003 FR-012): number and title as one link, then assignees,
- * priority, due date ("Overdue" in text) and, for parents, subtask progress.
+ * priority, due date ("Overdue" in text), for parents subtask progress, and the comment count
+ * (feature 004 FR-007).
  */
 import { isDoneCategory } from "@ppm/shared";
 import { Link } from "@tanstack/react-router";
@@ -8,7 +9,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDueDate, isOverdue } from "../../lib/due-date";
 import type { Task } from "../../lib/tasks";
-import { CalendarIcon } from "../icons";
+import { CalendarIcon, CommentIcon } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { PriorityBadge } from "../ui/priority";
 import { Progress } from "../ui/progress";
@@ -27,6 +28,23 @@ export function DueDate({ task }: { task: Pick<Task, "dueDate" | "statusCategory
       <CalendarIcon className="shrink-0" />
       <time dateTime={task.dueDate}>{formatDueDate(task.dueDate, i18n.language)}</time>
       {overdue ? <span>{t("tasks.overdue")}</span> : null}
+    </span>
+  );
+}
+
+/** A task's live comments, when it has any (feature 004 FR-007). Named "{count} comments". */
+export function CommentCount({ count }: { count: number }) {
+  const { t } = useTranslation();
+  if (count <= 0) return null;
+  return (
+    <span
+      role="img"
+      aria-label={t("comments.count", { count })}
+      title={t("comments.count", { count })}
+      className="inline-flex items-center gap-1 text-xs text-muted"
+    >
+      <CommentIcon className="shrink-0" />
+      <span aria-hidden="true">{count}</span>
     </span>
   );
 }
@@ -88,6 +106,7 @@ export function TaskCard({
         <PriorityBadge priority={task.priority} compact />
         <DueDate task={task} />
         <Progress done={task.progress.done} total={task.progress.total} />
+        <CommentCount count={task.commentCount} />
         {shown.length > 0 ? (
           <span className="ml-auto flex -space-x-1.5">
             {shown.map((a) => (

@@ -2,6 +2,7 @@
  * One task, every field edited in place (feature 003 User Story 2; contracts/ui-contract.md "Task
  * detail"): the path of ancestors, the title as the page's `h1`, the description, and status,
  * assignees, priority and due date. Each change saves on its own and goes back if it fails.
+ * Below them, the task's Activity: its comments and history (feature 004).
  */
 import type { Priority } from "@ppm/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +10,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
+import { useWorkspace } from "../../lib/me";
 import { useArchivedBy } from "../../lib/project-live";
 import { type Column, type Project, projectKeys } from "../../lib/projects";
 import {
@@ -21,6 +23,7 @@ import {
   type TaskPatch,
   taskKeys,
 } from "../../lib/tasks";
+import { timelineKeys } from "../../lib/timeline";
 import { membersQuery } from "../../lib/workspaces";
 import { Button } from "../ui/button";
 import { DatePicker } from "../ui/date-picker";
@@ -35,6 +38,7 @@ import { useCompleteParentGuard } from "./CompleteParent";
 import { MoveToParentDialog } from "./MoveToParentDialog";
 import { Subtasks } from "./Subtasks";
 import { DueDate } from "./TaskCard";
+import { type ClosedReason, Timeline } from "./Timeline";
 
 export function TaskDetail({
   workspaceId,
@@ -42,12 +46,15 @@ export function TaskDetail({
   columns,
   data,
   canEdit,
+  isAdmin = false,
 }: {
   workspaceId: string;
   project: Project;
   columns: Column[];
   data: TaskDetailData;
   canEdit: boolean;
+  /** A workspace or deployment admin, who may delete anyone's comment (feature 004 FR-004). */
+  isAdmin?: boolean;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -65,9 +72,24 @@ export function TaskDetail({
     ...task.ancestors.map((a) => a.ref),
   ]);
   const editable = canEdit && !data.projectArchived && task.archivedAt === null;
+  const { workspace } = useWorkspace(workspaceId);
+  // Why comments are closed, if they are (feature 004 FR-006).
+  const closed: ClosedReason = workspace?.archived
+    ? "workspace"
+    : workspace?.role === "viewer" || !canEdit
+      ? "viewer"
+      : data.projectArchived
+        ? "project"
+        : task.archivedAt !== null
+          ? "task"
+          : null;
 
   const reason = (e: unknown) => (e instanceof ApiError ? e.message : t("tasks.saveFailed"));
-  const store = (saved: Task) => cacheTask(queryClient, workspaceId, project.key, saved);
+  const store = (saved: Task) => {
+    cacheTask(queryClient, workspaceId, project.key, saved);
+    // The change is now part of the task's history (feature 004).
+    void queryClient.invalidateQueries({ queryKey: timelineKeys.task(workspaceId, saved.ref) });
+  };
 
   async function save(patch: TaskPatch) {
     const { task: saved } = await patchTask(workspaceId, task.ref, patch).catch((e: unknown) => {
@@ -159,7 +181,8 @@ export function TaskDetail({
         />
       </header>
 
-      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      {/* On narrow screens the task's fields come before its Activity, which can be long. */}
+      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr]">
         <div className="flex min-w-0 flex-col gap-8">
           <InlineMarkdown
             label={t("tasks.descriptionLabel")}
@@ -176,7 +199,7 @@ export function TaskDetail({
             editable={editable}
           />
         </div>
-        <aside className="flex flex-col gap-4">
+        <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <Select
             label={t("tasks.statusLabel")}
             value={task.columnId}
@@ -243,6 +266,18 @@ export function TaskDetail({
           ) : null}
           {fieldError ? <ErrorText>{fieldError}</ErrorText> : null}
         </aside>
+        <div className="min-w-0 lg:col-start-1">
+          <Timeline
+            // A fresh composer per task: a draft never follows the person to another task.
+            key={task.ref}
+            workspaceId={workspaceId}
+            projectKey={project.key}
+            taskRef={task.ref}
+            columns={columns}
+            closed={closed}
+            isAdmin={isAdmin}
+          />
+        </div>
       </div>
       {complete.dialog}
       {archive.dialog}

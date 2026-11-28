@@ -2,14 +2,21 @@
  * A Markdown description shown rendered and edited in place (feature 003 research R14): Write and
  * Preview tabs, saved when focus leaves the editor or with Ctrl+Enter, Escape cancels. Rendered
  * with raw HTML off and link validation (research R12), so a description can't inject markup.
+ * Comments render through the same `MarkdownView` (feature 004 research R11), which also turns
+ * mention tokens into links to the person's row on the member list (research R6).
  */
+import { MENTION_PATTERN } from "@ppm/shared";
+import { useRouter } from "@tanstack/react-router";
 import MarkdownIt from "markdown-it";
-import { useEffect, useId, useMemo, useState } from "react";
+import { type MouseEvent, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "./button";
 import { CONTROL_CLASS, ErrorText, LABEL_CLASS } from "./field";
 
 const markdown = new MarkdownIt({ html: false, linkify: true, breaks: true });
+// `mention:` is only ever a mention token (below); a malformed one stays text, not a link.
+const defaultValidateLink = markdown.validateLink.bind(markdown);
+markdown.validateLink = (url) => !/^\s*mention:/i.test(url) && defaultValidateLink(url);
 // Links open in a new tab, without giving the opened page access to this one.
 const defaultLink = markdown.renderer.rules.link_open;
 markdown.renderer.rules.link_open = (tokens, idx, options, env, self) => {
@@ -20,15 +27,86 @@ markdown.renderer.rules.link_open = (tokens, idx, options, env, self) => {
     : self.renderToken(tokens, idx, options);
 };
 
-export function renderMarkdown(source: string): string {
-  return markdown.render(source);
+/** A person a mention can name: the current name, and whether they're still in the workspace. */
+export interface MentionPerson {
+  name: string;
+  inWorkspace: boolean;
 }
 
-export function MarkdownView({ source }: { source: string }) {
-  const html = useMemo(() => renderMarkdown(source), [source]);
+/** What the mention rule needs to render a token (passed as markdown-it's `env`). */
+export interface MentionContext {
+  workspaceId: string;
+  people: Readonly<Record<string, MentionPerson>>;
+  /** "No longer in this workspace", from the catalogue. */
+  formerMember: string;
+}
+
+/**
+ * `@[label](mention:ID)` at the current position (shared MENTION_PATTERN, anchored). Only IDs of
+ * `newId()`'s shape: anything else is left to the other rules, so it stays plain text.
+ */
+const MENTION_AT = new RegExp(`^${MENTION_PATTERN.source}`);
+const AT = 0x40;
+
+// Before the link rule, which would otherwise read the token as a link to "mention:…".
+markdown.inline.ruler.before("link", "mention", (state, silent) => {
+  if (state.src.charCodeAt(state.pos) !== AT) return false;
+  const match = MENTION_AT.exec(state.src.slice(state.pos));
+  if (!match) return false;
+  if (!silent) {
+    const token = state.push("mention", "", 0);
+    token.meta = { label: match[1], userId: match[2] };
+  }
+  state.pos += match[0].length;
+  return true;
+});
+
+markdown.renderer.rules.mention = (tokens, idx, _options, rawEnv) => {
+  const env = (rawEnv ?? {}) as Partial<MentionContext>;
+  const meta = tokens[idx]?.meta as { label: string; userId: string } | undefined;
+  if (!meta) return "";
+  const { label, userId } = meta;
+  const person = env.people?.[userId];
+  const name = markdown.utils.escapeHtml(`@${person?.name ?? label}`);
+  const link = env.workspaceId
+    ? `<a href="/workspace/${encodeURIComponent(env.workspaceId)}/members#member-${userId}" data-mention="${userId}" class="font-medium">${name}</a>`
+    : `<span class="font-medium">${name}</span>`;
+  const former =
+    person && !person.inWorkspace && env.formerMember
+      ? ` <span class="text-muted">(${markdown.utils.escapeHtml(env.formerMember)})</span>`
+      : "";
+  return link + former;
+};
+
+export function renderMarkdown(source: string, mentions?: MentionContext): string {
+  return markdown.render(source, { ...mentions } as Record<string, unknown>);
+}
+
+export function MarkdownView({
+  source,
+  mentions,
+}: {
+  source: string;
+  /** Renders mention tokens as links with the people's current names. */
+  mentions?: MentionContext;
+}) {
+  const html = useMemo(() => renderMarkdown(source, mentions), [source, mentions]);
+  const router = useRouter({ warn: false });
+  // Mention links stay inside the app instead of reloading the page.
+  function onClick(e: MouseEvent<HTMLDivElement>) {
+    const link = (e.target as HTMLElement).closest?.("a[data-mention]");
+    if (!link || !router || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+    e.preventDefault();
+    void router.navigate({ href: link.getAttribute("href") ?? "/" });
+  }
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: delegates clicks on the links inside.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: links already work from the keyboard.
     <div
-      className="markdown text-sm leading-relaxed text-ink [&_a]:underline [&_code]:rounded-sm [&_code]:bg-hover [&_code]:px-1 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-hover [&_pre]:p-3 [&_ul]:list-disc"
+      onClick={onClick}
+      className="markdown text-sm leading-relaxed break-words text-ink [&_a]:underline [&_code]:rounded-sm [&_code]:bg-hover [&_code]:px-1 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-hover [&_pre]:p-3 [&_ul]:list-disc"
       // markdown-it with `html: false` escapes raw HTML and validates link targets.
       // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitised by markdown-it as above.
       dangerouslySetInnerHTML={{ __html: html }}

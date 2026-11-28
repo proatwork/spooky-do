@@ -51,6 +51,7 @@ export function task(overrides: Record<string, unknown> = {}) {
     ancestors: [],
     progress: { done: 0, total: 0 },
     assignees: [],
+    commentCount: 0,
     createdBy: "u1",
     createdAt: 1,
     updatedBy: "u1",
@@ -60,6 +61,9 @@ export function task(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+/** An empty page of a timeline or activity (feature 004). */
+export const EMPTY_TIMELINE = { items: [], nextCursor: null, people: {}, tasks: {} };
 
 /** A signed-in member (or `role`) with the ONB project and `tasks` spread over its columns. */
 export function projectHandlers(
@@ -81,6 +85,14 @@ export function projectHandlers(
         () => json({ items: tasks.filter((x) => x.columnId === c.id), nextCursor: null }),
       ]),
     ),
+    // Each task's timeline and the project's activity start empty (feature 004).
+    ...Object.fromEntries(
+      tasks.map((x) => [
+        `GET /api/workspaces/eng/tasks/${x.ref}/timeline`,
+        () => json(EMPTY_TIMELINE),
+      ]),
+    ),
+    [`GET ${base}/activity`]: () => json(EMPTY_TIMELINE),
     "GET /api/workspaces/eng/members": () =>
       json([
         {

@@ -105,6 +105,13 @@ export const PriorityIcon = ({ level, ...p }: IconProps & { level: 0 | 1 | 2 | 3
     </Icon>
   );
 
+/** A speech bubble, for comment counts (feature 004 contracts/ui-contract.md). */
+export const CommentIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M2.5 3.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H7l-3 2.5v-2.5h-.5a1 1 0 0 1-1-1z" />
+  </Icon>
+);
+
 export const CalendarIcon = (p: IconProps) => (
   <Icon {...p}>
     <rect x="2" y="3" width="12" height="11" rx="1.5" />

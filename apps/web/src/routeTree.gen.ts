@@ -35,6 +35,7 @@ import { Route as AppWorkspaceIdProjectsArchivedRouteImport } from './routes/_ap
 import { Route as AppWorkspaceIdPKeyRouteRouteImport } from './routes/_app/workspace/$id_/p/$key/route'
 import { Route as AppWorkspaceIdTRefRouteImport } from './routes/_app/workspace/$id_/t/$ref'
 import { Route as AppWorkspaceIdPKeyIndexRouteImport } from './routes/_app/workspace/$id_/p/$key/index'
+import { Route as AppWorkspaceIdPKeyActivityRouteImport } from './routes/_app/workspace/$id_/p/$key/activity'
 import { Route as AppWorkspaceIdPKeyArchiveRouteImport } from './routes/_app/workspace/$id_/p/$key/archive'
 import { Route as AppWorkspaceIdPKeyBoardRouteImport } from './routes/_app/workspace/$id_/p/$key/board'
 import { Route as AppWorkspaceIdPKeyListRouteImport } from './routes/_app/workspace/$id_/p/$key/list'
@@ -170,6 +171,12 @@ const AppWorkspaceIdPKeyIndexRoute = AppWorkspaceIdPKeyIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppWorkspaceIdPKeyRouteRoute,
 } as any)
+const AppWorkspaceIdPKeyActivityRoute =
+  AppWorkspaceIdPKeyActivityRouteImport.update({
+    id: '/activity',
+    path: '/activity',
+    getParentRoute: () => AppWorkspaceIdPKeyRouteRoute,
+  } as any)
 const AppWorkspaceIdPKeyArchiveRoute =
   AppWorkspaceIdPKeyArchiveRouteImport.update({
     id: '/archive',
@@ -218,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/workspace/$id/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
   '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
   '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/workspace/$id/p/$key/activity': typeof AppWorkspaceIdPKeyActivityRoute
   '/workspace/$id/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
   '/workspace/$id/p/$key/list': typeof AppWorkspaceIdPKeyListRoute
@@ -246,6 +254,7 @@ export interface FileRoutesByTo {
   '/workspace/$id': typeof AppWorkspaceIdIndexRoute
   '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
   '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/workspace/$id/p/$key/activity': typeof AppWorkspaceIdPKeyActivityRoute
   '/workspace/$id/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
   '/workspace/$id/p/$key/list': typeof AppWorkspaceIdPKeyListRoute
@@ -279,6 +288,7 @@ export interface FileRoutesById {
   '/_app/workspace/$id_/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
   '/_app/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
   '/_app/workspace/$id_/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/_app/workspace/$id_/p/$key/activity': typeof AppWorkspaceIdPKeyActivityRoute
   '/_app/workspace/$id_/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/_app/workspace/$id_/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
   '/_app/workspace/$id_/p/$key/list': typeof AppWorkspaceIdPKeyListRoute
@@ -312,6 +322,7 @@ export interface FileRouteTypes {
     | '/workspace/$id/p/$key'
     | '/workspace/$id/projects/archived'
     | '/workspace/$id/t/$ref'
+    | '/workspace/$id/p/$key/activity'
     | '/workspace/$id/p/$key/archive'
     | '/workspace/$id/p/$key/board'
     | '/workspace/$id/p/$key/list'
@@ -340,6 +351,7 @@ export interface FileRouteTypes {
     | '/workspace/$id'
     | '/workspace/$id/projects/archived'
     | '/workspace/$id/t/$ref'
+    | '/workspace/$id/p/$key/activity'
     | '/workspace/$id/p/$key/archive'
     | '/workspace/$id/p/$key/board'
     | '/workspace/$id/p/$key/list'
@@ -372,6 +384,7 @@ export interface FileRouteTypes {
     | '/_app/workspace/$id_/p/$key'
     | '/_app/workspace/$id/projects/archived'
     | '/_app/workspace/$id_/t/$ref'
+    | '/_app/workspace/$id_/p/$key/activity'
     | '/_app/workspace/$id_/p/$key/archive'
     | '/_app/workspace/$id_/p/$key/board'
     | '/_app/workspace/$id_/p/$key/list'
@@ -572,6 +585,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdPKeyIndexRouteImport
       parentRoute: typeof AppWorkspaceIdPKeyRouteRoute
     }
+    '/_app/workspace/$id_/p/$key/activity': {
+      id: '/_app/workspace/$id_/p/$key/activity'
+      path: '/activity'
+      fullPath: '/workspace/$id/p/$key/activity'
+      preLoaderRoute: typeof AppWorkspaceIdPKeyActivityRouteImport
+      parentRoute: typeof AppWorkspaceIdPKeyRouteRoute
+    }
     '/_app/workspace/$id_/p/$key/archive': {
       id: '/_app/workspace/$id_/p/$key/archive'
       path: '/archive'
@@ -645,6 +665,7 @@ const AppWorkspaceIdRouteRouteWithChildren =
   AppWorkspaceIdRouteRoute._addFileChildren(AppWorkspaceIdRouteRouteChildren)
 
 interface AppWorkspaceIdPKeyRouteRouteChildren {
+  AppWorkspaceIdPKeyActivityRoute: typeof AppWorkspaceIdPKeyActivityRoute
   AppWorkspaceIdPKeyArchiveRoute: typeof AppWorkspaceIdPKeyArchiveRoute
   AppWorkspaceIdPKeyBoardRoute: typeof AppWorkspaceIdPKeyBoardRoute
   AppWorkspaceIdPKeyListRoute: typeof AppWorkspaceIdPKeyListRoute
@@ -654,6 +675,7 @@ interface AppWorkspaceIdPKeyRouteRouteChildren {
 
 const AppWorkspaceIdPKeyRouteRouteChildren: AppWorkspaceIdPKeyRouteRouteChildren =
   {
+    AppWorkspaceIdPKeyActivityRoute: AppWorkspaceIdPKeyActivityRoute,
     AppWorkspaceIdPKeyArchiveRoute: AppWorkspaceIdPKeyArchiveRoute,
     AppWorkspaceIdPKeyBoardRoute: AppWorkspaceIdPKeyBoardRoute,
     AppWorkspaceIdPKeyListRoute: AppWorkspaceIdPKeyListRoute,

@@ -24,7 +24,7 @@ function TaskPage() {
   const key = parseTaskRef(ref)?.key ?? "";
   const task = useQuery({ ...taskQuery(id, ref), enabled: key !== "" });
   const project = useQuery({ ...projectQuery(id, key), enabled: key !== "" });
-  const { canEdit, isViewer } = useProjectAccess(id);
+  const { canEdit, isAdmin, isViewer } = useProjectAccess(id);
   useProjectLive(id, project.data?.project.id);
 
   const notFound =
@@ -63,6 +63,7 @@ function TaskPage() {
         columns={project.data.columns}
         data={task.data}
         canEdit={canEdit}
+        isAdmin={isAdmin}
       />
     </div>
   );
