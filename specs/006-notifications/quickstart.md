@@ -49,6 +49,27 @@ Use three people in one workspace: Ana (Admin), Bo (Member), Cy (Viewer), in sep
 | 12 | Keyboard only: bell → inbox → entry → mark unread → task | Every step reachable and visible focus throughout |
 | 13 | After deploying 0005 on a copy of real data | No notifications for history; creators and assignees of open tasks follow them |
 
+### Results (2026-11-29, T060)
+
+Every scenario is covered by an automated test that passed in the final gate run, so none needed a
+manual pass:
+
+| # | Covered by |
+|---|---|
+| 1 | e2e `notifications.spec` "a mention reaches the bell live…"; server `jobs/queue-e2e` |
+| 2 | server `notifications/direct` (assigned, unassigned, merged); web `notifications-sentences` |
+| 3 | server `notifications/updates` "merges changes by two people…", `notifications/merge` |
+| 4 | server `notifications/updates` "titles, descriptions… notify nobody", `fan-out` |
+| 5 | server `routes/follows` (every role), `notifications/updates` "tells followers about comments…" |
+| 6 | server `notifications/updates` "an unfollowed person isn't followed again…", `fan-out` |
+| 7 | server `routes/notification-settings` "stops only the types turned off…"; e2e `notifications.spec` "settings silence a type" |
+| 8 | e2e `notifications-live.spec`; server `live/two-tabs`, `live/notifications-live` |
+| 9 | server `routes/notifications` "hides a workspace's notifications on removal…", `notifications/direct` "…before they rejoined" |
+| 10 | server `routes/notifications` "shows a deleted comment as deleted…"; e2e `notifications.spec` "read states…" |
+| 11 | server `routes/my-tasks`; e2e `my-tasks.spec` |
+| 12 | e2e `keyboard.spec` "the inbox works from the keyboard alone"; `a11y.spec` inbox and My tasks |
+| 13 | server `repositories/migration-0005` (on a seeded copy, not real data) |
+
 ## Deployment check
 
 ```sh

@@ -168,9 +168,9 @@ Polish phase.
 - [X] T055 Retention job `apps/server/src/jobs/retention.ts` (research R10): delete notifications with `last_event_at` older than `NOTIFICATION_RETENTION_MS` with their events, in chunks of 500, at most 50 chunks; delete `task_follow` rows of non-members; tests in `apps/server/test/jobs/retention.test.ts` (boundary at 30 days, read and unread alike, chunking stops)
 - [X] T056 Plugin-reference notes: document `task.followed`, `task.unfollowed` and the new payload fields in the event-catalogue section of `specs/001-setup-signin-workspaces/contracts/http-api.md` (constitution V). *The event catalogue lives in each feature's data-model.md (as 004's does); documented in `specs/006-notifications/data-model.md` "Changed".*
 - [X] T057 Wire `retention` into the `17 3 * * *` branch of `scheduled()` in `apps/server/src/index.ts` and assert it in `apps/server/test/jobs/handlers.test.ts`
-- [ ] T058 Full gates: `pnpm check`, `pnpm typecheck`, `pnpm build`, `pnpm openapi:check`, `pnpm i18n:check`, `pnpm test`, then the full `pnpm test:e2e` in three browsers; fix failures
-- [ ] T059 Reviewers: group the changed files by reviewer (per the owner's CLAUDE.md), run them in parallel with each file's diff and the requirements it touches, fix real issues and list skipped ones
-- [ ] T060 Walk through quickstart.md scenarios 1–13 that automation doesn't already cover; record results
+- [X] T058 Full gates: `pnpm check`, `pnpm typecheck`, `pnpm build`, `pnpm openapi:check`, `pnpm i18n:check`, `pnpm test`, then the full `pnpm test:e2e` in three browsers; fix failures
+- [X] T059 Reviewers: group the changed files by reviewer (per the owner's CLAUDE.md), run them in parallel with each file's diff and the requirements it touches, fix real issues and list skipped ones
+- [X] T060 Walk through quickstart.md scenarios 1–13 that automation doesn't already cover; record results
 
 ---
 

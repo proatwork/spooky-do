@@ -15,6 +15,8 @@ import { createProject, createTask, type Team, team } from "../support/projects"
 afterEach(() => vi.restoreAllMocks());
 
 let seq = 1000;
+/** After everyone in each test's team joined: changes from before someone joined never reach them. */
+const AFTER_JOIN = Date.now() + 60_000;
 async function event(
   t: Team,
   task: { id: string },
@@ -56,7 +58,7 @@ const markAllRead = (userId: string) =>
 describe("merging in the database", () => {
   it("joins within the quiet window and starts anew after it", async () => {
     const { t, task, projectId } = await setup();
-    const base = 1_000_000;
+    const base = AFTER_JOIN;
     await event(t, task, projectId, base, [t.admin.id]);
     await settle();
     await event(t, task, projectId, base + MERGE_QUIET_MS - 1, [t.admin.id]);
@@ -69,7 +71,7 @@ describe("merging in the database", () => {
 
   it("stops growing an hour after its first event", async () => {
     const { t, task, projectId } = await setup();
-    const base = 5_000_000;
+    const base = AFTER_JOIN;
     for (let at = base; at <= base + MERGE_MAX_MS + MERGE_QUIET_MS; at += MERGE_QUIET_MS - 1000) {
       await event(t, task, projectId, at, [t.admin.id]);
       await settle();
@@ -80,22 +82,22 @@ describe("merging in the database", () => {
 
   it("never merges into a notification that was read, even if marked unread again", async () => {
     const { t, task, projectId } = await setup();
-    await event(t, task, projectId, 9_000_000, [t.admin.id]);
+    await event(t, task, projectId, AFTER_JOIN + 9_000_000, [t.admin.id]);
     await settle();
     await markAllRead(t.admin.id);
     await env.DB.prepare("update notification set read_at = null where user_id = ?")
       .bind(t.admin.id)
       .run();
-    await event(t, task, projectId, 9_000_001, [t.admin.id]);
+    await event(t, task, projectId, AFTER_JOIN + 9_000_001, [t.admin.id]);
     await settle();
     expect((await notificationsOf(t.admin.id)).map((n) => n.event_count)).toEqual([1, 1]);
   });
 
   it("starts a new notification when the open one is read between the drain's read and write", async () => {
     const { t, task, projectId } = await setup();
-    await event(t, task, projectId, 12_000_000, [t.admin.id]);
+    await event(t, task, projectId, AFTER_JOIN + 12_000_000, [t.admin.id]);
     await settle();
-    await event(t, task, projectId, 12_000_001, [t.admin.id]);
+    await event(t, task, projectId, AFTER_JOIN + 12_000_001, [t.admin.id]);
     const original = delivery.planDeliveries;
     vi.spyOn(delivery, "planDeliveries").mockImplementationOnce(async (...args) => {
       const plan = await original(...args);
