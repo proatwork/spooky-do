@@ -70,7 +70,12 @@ export const TaskSchema = z
   .openapi("Task");
 
 export const TaskPageSchema = z
-  .object({ items: z.array(TaskSchema), nextCursor: z.string().nullable() })
+  .object({
+    items: z.array(TaskSchema),
+    nextCursor: z.string().nullable(),
+    /** A board column's first page only: its live tasks as the board shows them (feature 005). */
+    total: z.number().optional(),
+  })
   .openapi("TaskPage");
 
 export const ArchivePageSchema = z

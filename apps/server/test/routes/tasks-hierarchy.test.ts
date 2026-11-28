@@ -9,6 +9,7 @@ import {
   columnTasks,
   createProject,
   createTask,
+  setShowSubtasksOnBoard,
   team,
 } from "../support/projects";
 import { countingD1, expectBudget } from "../support/query-budget";
@@ -315,22 +316,15 @@ describe("moving to another parent", () => {
 });
 
 describe("the board setting", () => {
-  it("shows subtasks as cards only when the project asks for it", async () => {
+  it("shows subtasks as cards in new projects, and only top-level tasks once turned off", async () => {
     const s = await setup();
     const top = await createTask(s.t, s.key, { title: "Top" });
     await sub(s, top, "Child");
-    expect((await columnTasks(s.t, s.key, s.todo)).map((x) => x.title)).toEqual(["Top"]);
-    const res = await call(
-      req(`/api/workspaces/${s.t.workspaceId}/projects/${s.key}`, {
-        method: "PATCH",
-        cookie: s.t.member.cookie,
-        body: { showSubtasksOnBoard: true },
-      }),
-    );
-    expect(res.status).toBe(200);
     const cards = await columnTasks(s.t, s.key, s.todo);
     expect(cards.map((x) => x.title)).toEqual(["Top", "Child"]);
     expect(cards[1]?.ancestors.map((a) => a.ref)).toEqual([top.ref]);
+    await setShowSubtasksOnBoard(s.t, s.key, false);
+    expect((await columnTasks(s.t, s.key, s.todo)).map((x) => x.title)).toEqual(["Top"]);
   });
 });
 

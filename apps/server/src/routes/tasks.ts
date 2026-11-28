@@ -32,8 +32,12 @@ import {
   moveTask,
   patchTask,
   setAssignees,
+  TASK_POSITIONS,
 } from "../repositories/tasks";
 import { requestVia } from "./via";
+
+/** Assignees one task can have (contracts/http-api.md `PUT …/assignees`, feature 005 create). */
+const MAX_ASSIGNEES = 50;
 
 const neighbours = {
   before: taskRefSchema.nullable().optional(),
@@ -54,6 +58,16 @@ const createTaskRoute = createRoute({
             columnId: z.string().optional(),
             parent: taskRefSchema.optional(),
             ...neighbours,
+            // Feature 005 research R6, R10: the new-task dialog's values, in the same write.
+            description: taskDescriptionSchema.optional(),
+            priority: prioritySchema.optional(),
+            dueDate: dueDateSchema.nullable().optional(),
+            // The limit counts people, not entries: duplicates are dropped on write.
+            assigneeIds: z
+              .array(z.string())
+              .refine((ids) => new Set(ids).size <= MAX_ASSIGNEES)
+              .optional(),
+            position: z.enum(TASK_POSITIONS).optional(),
           }),
         },
       },
@@ -141,7 +155,9 @@ const assigneesRoute = createRoute({
     params: taskParams,
     body: {
       content: {
-        "application/json": { schema: z.object({ userIds: z.array(z.string()).max(50) }) },
+        "application/json": {
+          schema: z.object({ userIds: z.array(z.string()).max(MAX_ASSIGNEES) }),
+        },
       },
       required: true,
     },
@@ -225,6 +241,11 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
         parentNumber: numberInProject(body.parent, key),
         beforeNumber: numberInProject(body.before, key),
         afterNumber: numberInProject(body.after, key),
+        description: body.description,
+        priority: body.priority,
+        dueDate: body.dueDate,
+        assigneeIds: body.assigneeIds,
+        position: body.position,
       },
       requestVia(c),
     );

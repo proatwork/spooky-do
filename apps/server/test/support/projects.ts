@@ -89,6 +89,22 @@ export async function createProject(
   return json(res);
 }
 
+/** Sets the project's board setting with `PATCH` (new projects show subtasks, feature 005 R13). */
+export async function setShowSubtasksOnBoard(
+  t: Team,
+  key: string,
+  showSubtasksOnBoard: boolean,
+): Promise<void> {
+  const res = await call(
+    req(`/api/workspaces/${t.workspaceId}/projects/${key}`, {
+      method: "PATCH",
+      cookie: t.member.cookie,
+      body: { showSubtasksOnBoard },
+    }),
+  );
+  expect(res.status, await res.clone().text()).toBe(200);
+}
+
 export async function createTask(
   t: Team,
   key: string,

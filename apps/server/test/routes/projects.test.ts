@@ -3,7 +3,15 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../../src/repositories/db";
 import { call, callWith, json, req } from "../support/fixtures";
-import { changeEvents, createProject, createTask, nextKey, team } from "../support/projects";
+import {
+  type ApiProject,
+  changeEvents,
+  createProject,
+  createTask,
+  nextKey,
+  setShowSubtasksOnBoard,
+  team,
+} from "../support/projects";
 import { countingD1, expectBudget } from "../support/query-budget";
 
 const post = (workspaceId: string, cookie: string, body: unknown) =>
@@ -29,6 +37,48 @@ describe("creating projects", () => {
     expect(events).toMatchObject([
       { action: "project.created", sequence: 1, actor_id: t.member.id, via: "app" },
     ]);
+  });
+
+  it("shows subtasks on the board in new projects, recorded in the change (feature 005)", async () => {
+    const t = await team();
+    const key = nextKey();
+    const { project } = await createProject(t, t.member, { name: "Hiring", key });
+    expect(project.showSubtasksOnBoard).toBe(true);
+    const row = await getDb(env.DB)
+      .k.selectFrom("project")
+      .select("show_subtasks_on_board")
+      .where("id", "=", project.id)
+      .executeTakeFirstOrThrow();
+    expect(row.show_subtasks_on_board).toBe(1);
+    const [created] = await changeEvents(project.id);
+    expect(JSON.parse(created?.changes as string)).toEqual({
+      key,
+      name: "Hiring",
+      description: null,
+      showSubtasksOnBoard: true,
+    });
+
+    await setShowSubtasksOnBoard(t, key, false);
+    const res = await call(
+      req(`/api/workspaces/${t.workspaceId}/projects/${key}`, { cookie: t.member.cookie }),
+    );
+    expect((await json<{ project: ApiProject }>(res)).project.showSubtasksOnBoard).toBe(false);
+  });
+
+  it("leaves an existing project's board setting as it is", async () => {
+    const t = await team();
+    const { project: older } = await createProject(t);
+    // A project from before feature 005, created with the old default.
+    await getDb(env.DB)
+      .k.updateTable("project")
+      .set({ show_subtasks_on_board: 0 })
+      .where("id", "=", older.id)
+      .execute();
+    await createProject(t);
+    const res = await call(
+      req(`/api/workspaces/${t.workspaceId}/projects/${older.key}`, { cookie: t.member.cookie }),
+    );
+    expect((await json<{ project: ApiProject }>(res)).project.showSubtasksOnBoard).toBe(false);
   });
 
   it.each(["o", "1AB", "TOOLONG1", "on-b"])("refuses the key %j", async (key) => {

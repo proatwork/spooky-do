@@ -216,7 +216,8 @@ export async function createProject(
     name: input.name,
     description: input.description,
     template_id: STARTER_TEMPLATE_ID,
-    show_subtasks_on_board: 0,
+    // Feature 005 research R13: new projects show subtasks; the column's SQL default stays 0.
+    show_subtasks_on_board: 1,
     next_task_number: 1,
     created_by: scope.actor.userId,
     created_at: now,
@@ -235,7 +236,12 @@ export async function createProject(
         action: "project.created",
         actorId: scope.actor.userId,
         via,
-        changes: { key: row.key, name: row.name, description: row.description },
+        changes: {
+          key: row.key,
+          name: row.name,
+          description: row.description,
+          showSubtasksOnBoard: row.show_subtasks_on_board === 1,
+        },
         at: now,
       }),
       columnsQuery(d1, STARTER_TEMPLATE_ID),

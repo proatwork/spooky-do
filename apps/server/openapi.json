@@ -827,6 +827,9 @@
               "string",
               "null"
             ]
+          },
+          "total": {
+            "type": "number"
           }
         },
         "required": [
@@ -5275,6 +5278,40 @@
                     "type": [
                       "string",
                       "null"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 50000
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "low",
+                      "medium",
+                      "high",
+                      "urgent"
+                    ]
+                  },
+                  "dueDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "assigneeIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "position": {
+                    "type": "string",
+                    "enum": [
+                      "top",
+                      "bottom"
                     ]
                   }
                 },

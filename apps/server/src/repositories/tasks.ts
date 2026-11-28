@@ -273,12 +273,23 @@ async function placeInColumn(
 // ---------------------------------------------------------------------------------------------
 // Create
 
+/** Where a task created without neighbours goes in its column (feature 005 research R10). */
+export const TASK_POSITIONS = ["top", "bottom"] as const;
+export type TaskPosition = (typeof TASK_POSITIONS)[number];
+
 export interface CreateTaskInput {
   title: string;
   columnId?: string | undefined;
   parentNumber?: number | undefined;
   beforeNumber?: number | undefined;
   afterNumber?: number | undefined;
+  /** Feature 005 research R6: set in the same write as the task. */
+  description?: string | undefined;
+  priority?: Priority | undefined;
+  dueDate?: string | null | undefined;
+  assigneeIds?: string[] | undefined;
+  /** `"bottom"` (the default) as in 003; neighbours, when given, win. */
+  position?: TaskPosition | undefined;
 }
 
 interface CreateContext {
@@ -289,6 +300,7 @@ interface CreateContext {
   category: StatusCategory | null;
   last_rank: string | null;
   last_id: string | null;
+  first_rank: string | null;
   before_rank: string | null;
   before_id: string | null;
   after_rank: string | null;
@@ -296,12 +308,17 @@ interface CreateContext {
   parent_depth: number | null;
   parent_archived_at: number | null;
   parent_ref_number: number | null;
+  /** JSON array of the wanted assignees who are members or deployment admins (`setAssignees`). */
+  eligible: string;
 }
 
 /**
  * Creates a task (spec FR-007) or a subtask (FR-013): numbered from the project's counter in the
  * same batch (research R4), ranked into its column, with ancestors' progress counters and the
  * change record. Depth and the parent's state are re-checked inside the write (research R5).
+ * Feature 005 (research R6): its description, priority, due date and assignees are written in the
+ * same batch and recorded in the one `task.created`; assignees must be eligible as for
+ * `setAssignees`, checked in the context read.
  */
 export async function createTask(
   d1: D1Database,
@@ -311,6 +328,8 @@ export async function createTask(
   via: ChangeVia,
 ): Promise<Task> {
   const db = getDb(d1);
+  const assigneeIds = [...new Set(input.assigneeIds ?? [])];
+  const wanted = JSON.stringify(assigneeIds);
   const ctx = (
     await db.k.executeQuery(
       sql<CreateContext>`select p.id as project_id, p.key as project_key,
@@ -320,6 +339,13 @@ export async function createTask(
              and t.archived_at is null order by t.rank desc, t.id desc limit 1) as last_rank,
           (select t.id from task t where t.project_id = p.id and t.column_id = c.id
              and t.archived_at is null order by t.rank desc, t.id desc limit 1) as last_id,
+          (select t.rank from task t where t.project_id = p.id and t.column_id = c.id
+             and t.archived_at is null order by t.rank, t.id limit 1) as first_rank,
+          (select json_group_array(u.id) from "user" u
+             where u.id in (select value from json_each(${wanted}))
+               and (u.role = 'deployment_admin' or exists (select 1 from member m
+                 where m.organizationId = ${scope.workspaceId} and m.userId = u.id)))
+            as eligible,
           bt.rank as before_rank, bt.id as before_id, at.rank as after_rank,
           pt.id as parent_id, pt.depth as parent_depth, pt.archived_at as parent_archived_at,
           pt.number as parent_ref_number
@@ -351,11 +377,16 @@ export async function createTask(
       throw new AppError("HIERARCHY_TOO_DEEP", { atRef: parentRef }, { task: parentRef });
     }
   }
+  const eligible = new Set(JSON.parse(ctx.eligible) as string[]);
+  const notMembers = assigneeIds.filter((userId) => !eligible.has(userId));
+  if (notMembers.length > 0) throw new AppError("NOT_A_MEMBER", { userIds: notMembers });
 
   const neighbours =
     input.beforeNumber !== undefined || input.afterNumber !== undefined
       ? { before: ctx.before_rank, after: ctx.after_rank, beforeId: ctx.before_id }
-      : { before: ctx.last_rank, after: null, beforeId: ctx.last_id };
+      : input.position === "top"
+        ? { before: null, after: ctx.first_rank, beforeId: null }
+        : { before: ctx.last_rank, after: null, beforeId: ctx.last_id };
   const { rank, renumber } = await placeInColumn(d1, db, ctx.project_id, ctx.column_id, neighbours);
 
   const id = newId();
@@ -364,15 +395,26 @@ export async function createTask(
   const parentId = ctx.parent_id;
   const done = isDoneCategory(ctx.category) ? 1 : 0;
   const inserted = sql`exists (select 1 from task where id = ${id})`;
+  // Only what differs from a bare task is written to the record (data-model.md "Change records").
+  const description = input.description ?? "";
+  const priority = input.priority ?? "none";
+  const dueDate = input.dueDate ?? null;
+  const given = {
+    ...(priority !== "none" ? { priority } : {}),
+    ...(dueDate !== null ? { dueDate } : {}),
+    ...(assigneeIds.length > 0 ? { assigneeIds } : {}),
+    ...(description !== "" ? { descriptionSet: true } : {}),
+  };
   const results = await db.batch([
     ...renumber,
     // The parent must still be live and shallow enough at write time (research R5).
     raw(
       db,
-      sql`insert into task (id, workspace_id, project_id, number, title, column_id,
-          status_category, rank, parent_id, depth, created_by, updated_by, created_at, updated_at)
-        select ${id}, p.workspace_id, p.id, p.next_task_number, ${input.title}, ${ctx.column_id},
-          ${ctx.category}, ${rank}, ${parentId},
+      sql`insert into task (id, workspace_id, project_id, number, title, description, column_id,
+          status_category, rank, priority, due_date, parent_id, depth, created_by, updated_by,
+          created_at, updated_at)
+        select ${id}, p.workspace_id, p.id, p.next_task_number, ${input.title}, ${description},
+          ${ctx.column_id}, ${ctx.category}, ${rank}, ${priority}, ${dueDate}, ${parentId},
           coalesce((select depth + 1 from task where id = ${parentId}), 1),
           ${actor}, ${actor}, ${now}, ${now}
         from project p
@@ -388,6 +430,15 @@ export async function createTask(
     ...[ancestorCounters(db, parentId, { count: 1, done }, inserted)].filter(
       (q): q is Compilable => q !== null,
     ),
+    ...(assigneeIds.length > 0
+      ? [
+          raw(
+            db,
+            sql`insert into task_assignee (task_id, user_id, assigned_by, assigned_at)
+              select ${id}, value, ${actor}, ${now} from json_each(${wanted}) where ${inserted}`,
+          ),
+        ]
+      : []),
     guardedChange(db, inserted, {
       workspaceId: scope.workspaceId,
       projectId: ctx.project_id,
@@ -395,7 +446,7 @@ export async function createTask(
       action: "task.created",
       actorId: actor,
       via,
-      changes: { title: input.title, columnId: ctx.column_id, parentId, rank },
+      changes: { title: input.title, columnId: ctx.column_id, parentId, rank, ...given },
       at: now,
     }),
     raw(
@@ -403,8 +454,9 @@ export async function createTask(
       sql`select ${TASK_SELECT} from task t join project p on p.id = t.project_id
         where t.id = ${id}`,
     ),
+    assigneesQuery(db, scope, sql`select ${id}`),
   ]);
-  const row = results.at(-1)?.rows[0] as TaskRow | undefined;
+  const row = results.at(-2)?.rows[0] as TaskRow | undefined;
   if (!row) {
     // The guard refused it: something changed since the read. Report what.
     if (parentId) {
@@ -413,7 +465,7 @@ export async function createTask(
     }
     throw new AppError("PROJECT_ARCHIVED");
   }
-  return toTask(row);
+  return toTask(row, [], groupAssignees(results.at(-1)?.rows ?? []).get(id) ?? []);
 }
 
 /** A change record written only when `guard` holds, i.e. when its change happened. */
@@ -604,7 +656,8 @@ export async function loadPage(
 /**
  * One page of a board column, ordered by `(rank, id)` (research R10). Top-level tasks only unless
  * the project shows subtasks on the board (spec FR-021). NOT_FOUND for an unknown project or a
- * column outside its template.
+ * column outside its template. A first page (no cursor) also carries the column's `total` under
+ * the same filter, counted in the same batch over `task_board_idx` (feature 005 research R7).
  */
 export async function columnPage(
   d1: D1Database,
@@ -612,12 +665,13 @@ export async function columnPage(
   projectKey: string,
   columnId: string,
   cursor: string | undefined,
-): Promise<Page<Task>> {
+): Promise<Page<Task> & { total?: number }> {
   const after = decodeCursor(cursor);
   const key = projectKey.toUpperCase();
-  const filter = sql`from task t join project p on p.id = t.project_id
+  const onBoard = sql`from task t join project p on p.id = t.project_id
     where p.workspace_id = ${scope.workspaceId} and p.key = ${key} and t.column_id = ${columnId}
-      and t.archived_at is null and (p.show_subtasks_on_board = 1 or t.depth = 1)
+      and t.archived_at is null and (p.show_subtasks_on_board = 1 or t.depth = 1)`;
+  const filter = sql`${onBoard}
       and (${after === null ? 1 : 0} or t.rank > ${after?.[0] ?? ""}
         or (t.rank = ${after?.[0] ?? ""} and t.id > ${after?.[1] ?? ""}))`;
   const page = sql`select ${TASK_SELECT} ${filter} order by t.rank, t.id limit ${PAGE_SIZE + 1}`;
@@ -628,9 +682,11 @@ export async function columnPage(
     sql`select c.id from project p join workflow_column c on c.template_id = p.template_id
       where p.workspace_id = ${scope.workspaceId} and p.key = ${key} and c.id = ${columnId}`,
   );
-  const loaded = await loadPage(d1, scope, page, ids, [check]);
+  const count = after === null ? [raw(db, sql`select count(*) as n ${onBoard}`)] : [];
+  const loaded = await loadPage(d1, scope, page, ids, [check, ...count]);
   if ((loaded.extra[0] ?? []).length === 0) throw new AppError("NOT_FOUND");
-  return toPage(loaded, (row) => [row.rank, row.id]);
+  const result = toPage(loaded, (row) => [row.rank, row.id]);
+  return after === null ? { ...result, total: Number(loaded.extra[1]?.[0]?.n ?? 0) } : result;
 }
 
 export function toPage(

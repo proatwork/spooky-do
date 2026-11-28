@@ -1,14 +1,16 @@
 /** Feature 003 User Story 1: creating and moving tasks on the board (FR-007, FR-011, FR-023). */
 import { env } from "cloudflare:workers";
+import { MAX_TASK_DESCRIPTION_LENGTH } from "@ppm/shared";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../../src/repositories/db";
-import { call, callWith, json, req } from "../support/fixtures";
+import { call, callWith, createUser, json, req } from "../support/fixtures";
 import {
   type ApiTask,
   changeEvents,
   columnTasks,
   createProject,
   createTask,
+  setShowSubtasksOnBoard,
   team,
 } from "../support/projects";
 import { countingD1, expectBudget } from "../support/query-budget";
@@ -81,6 +83,276 @@ describe("creating tasks", () => {
       }),
     );
     expect(res.status).toBe(422);
+  });
+});
+
+const postTask = (
+  t: Awaited<ReturnType<typeof team>>,
+  key: string,
+  body: Record<string, unknown>,
+  cookie = t.member.cookie,
+) =>
+  call(
+    req(`/api/workspaces/${t.workspaceId}/projects/${key}/tasks`, { method: "POST", cookie, body }),
+  );
+
+/** What a project has written, to show a refused create wrote nothing. */
+async function written(projectId: string) {
+  const db = getDb(env.DB).k;
+  const [tasks, events, project] = await Promise.all([
+    db
+      .selectFrom("task")
+      .select((eb) => eb.fn.countAll<number>().as("n"))
+      .where("project_id", "=", projectId)
+      .executeTakeFirstOrThrow(),
+    db
+      .selectFrom("change_event")
+      .select((eb) => eb.fn.countAll<number>().as("n"))
+      .where("project_id", "=", projectId)
+      .executeTakeFirstOrThrow(),
+    db
+      .selectFrom("project")
+      .select("next_task_number")
+      .where("id", "=", projectId)
+      .executeTakeFirstOrThrow(),
+  ]);
+  return { tasks: Number(tasks.n), events: Number(events.n), next: project.next_task_number };
+}
+
+describe("creating tasks with properties", () => {
+  it("applies the description, priority, due date and assignees in the same write", async () => {
+    const { t, key, todo } = await board();
+    const res = await postTask(t, key, {
+      title: "Order a laptop",
+      description: "**Before** day one",
+      priority: "high",
+      dueDate: "2026-12-01",
+      assigneeIds: [t.member.id, t.admin.id, t.member.id],
+    });
+    expect(res.status).toBe(201);
+    const task = (await json<{ task: ApiTask }>(res)).task;
+    expect(task).toMatchObject({
+      title: "Order a laptop",
+      columnId: todo,
+      priority: "high",
+      dueDate: "2026-12-01",
+    });
+    expect(task.assignees.map((a) => a.userId).sort()).toEqual([t.member.id, t.admin.id].sort());
+
+    const detail = await call(
+      req(`/api/workspaces/${t.workspaceId}/tasks/${task.ref}`, { cookie: t.viewer.cookie }),
+    );
+    const stored = (await json<{ task: ApiTask }>(detail)).task;
+    expect(stored).toMatchObject({
+      description: "**Before** day one",
+      priority: "high",
+      dueDate: "2026-12-01",
+    });
+    expect(stored.assignees.map((a) => a.userId).sort()).toEqual([t.member.id, t.admin.id].sort());
+
+    // One record for the whole creation, without the description's text.
+    const events = await changeEvents(task.id);
+    expect(events.map((e) => e.action)).toEqual(["task.created"]);
+    expect(JSON.parse(events[0]?.changes as string)).toEqual({
+      title: "Order a laptop",
+      columnId: todo,
+      parentId: null,
+      rank: task.rank,
+      priority: "high",
+      dueDate: "2026-12-01",
+      assigneeIds: [t.member.id, t.admin.id],
+      descriptionSet: true,
+    });
+  });
+
+  it("records only the properties given", async () => {
+    const { t, key, todo } = await board();
+    const plain = await createTask(t, key, { title: "Plain" });
+    const empty = await createTask(t, key, {
+      title: "Empty",
+      description: "",
+      dueDate: null,
+      assigneeIds: [],
+    });
+    expect(empty).toMatchObject({ priority: "none", dueDate: null, assignees: [] });
+    for (const task of [plain, empty]) {
+      const [created] = await changeEvents(task.id);
+      expect(JSON.parse(created?.changes as string)).toEqual({
+        title: task.title,
+        columnId: todo,
+        parentId: null,
+        rank: task.rank,
+      });
+    }
+    const urgent = await createTask(t, key, { title: "Urgent", priority: "urgent" });
+    const [created] = await changeEvents(urgent.id);
+    expect(JSON.parse(created?.changes as string)).toEqual({
+      title: "Urgent",
+      columnId: todo,
+      parentId: null,
+      rank: urgent.rank,
+      priority: "urgent",
+    });
+  });
+
+  it("refuses assignees outside the workspace with NOT_A_MEMBER, writing nothing", async () => {
+    const { t, key, projectId } = await board();
+    await createTask(t, key, { title: "Existing" });
+    const before = await written(projectId);
+    const res = await postTask(t, key, {
+      title: "Hire",
+      assigneeIds: [t.member.id, t.outsider.id],
+      priority: "low",
+    });
+    expect(res.status).toBe(422);
+    const body = await json<{ code: string; details: { userIds: string[] } }>(res);
+    expect(body.code).toBe("NOT_A_MEMBER");
+    expect(body.details.userIds).toEqual([t.outsider.id]);
+    expect(await written(projectId)).toEqual(before);
+  });
+
+  it("counts distinct people toward the 50-assignee limit", async () => {
+    const { t, key } = await board();
+    const ids = [t.member.id, t.admin.id];
+    const res = await postTask(t, key, {
+      title: "Repeated",
+      assigneeIds: Array.from({ length: 51 }, (_, i) => ids[i % 2] as string),
+    });
+    expect(res.status).toBe(201);
+    const task = (await json<{ task: ApiTask }>(res)).task;
+    expect(task.assignees.map((a) => a.userId).sort()).toEqual([...ids].sort());
+  });
+
+  it("accepts a deployment admin who isn't in the workspace as an assignee", async () => {
+    const { t, key } = await board();
+    const admin = await createUser({ role: "deployment_admin" });
+    const res = await postTask(t, key, { title: "Audit", assigneeIds: [admin.id] });
+    expect(res.status).toBe(201);
+    const task = (await json<{ task: ApiTask }>(res)).task;
+    expect(task.assignees.map((a) => a.userId)).toEqual([admin.id]);
+  });
+
+  it.each([
+    ["over 50 assignees", { assigneeIds: Array.from({ length: 51 }, (_, i) => `usr_${i}`) }],
+    ["a date that doesn't exist", { dueDate: "2026-02-30" }],
+    ["a date in another format", { dueDate: "01/12/2026" }],
+    ["a description too long", { description: "x".repeat(MAX_TASK_DESCRIPTION_LENGTH + 1) }],
+    ["an unknown priority", { priority: "critical" }],
+    ["an unknown position", { position: "middle" }],
+  ])("refuses %s with VALIDATION_FAILED", async (_, extra) => {
+    const { t, key, projectId } = await board();
+    const before = await written(projectId);
+    const res = await postTask(t, key, { title: "X", ...extra });
+    expect(res.status).toBe(422);
+    expect((await json(res)).code).toBe("VALIDATION_FAILED");
+    expect(await written(projectId)).toEqual(before);
+  });
+
+  it("takes a description of exactly the limit", async () => {
+    const { t, key } = await board();
+    const res = await postTask(t, key, {
+      title: "Long",
+      description: "x".repeat(MAX_TASK_DESCRIPTION_LENGTH),
+    });
+    expect(res.status).toBe(201);
+  });
+
+  it('puts a task with position "top" first; before/after still win; no position stays last', async () => {
+    const { t, key, todo, doing } = await board();
+    const a = await createTask(t, key, { title: "A" });
+    const b = await createTask(t, key, { title: "B" });
+    await createTask(t, key, { title: "C", position: "top" });
+    expect((await columnTasks(t, key, todo)).map((x) => x.title)).toEqual(["C", "A", "B"]);
+    await createTask(t, key, { title: "D", position: "top", before: a.ref, after: b.ref });
+    await createTask(t, key, { title: "E" });
+    await createTask(t, key, { title: "F", position: "bottom" });
+    expect((await columnTasks(t, key, todo)).map((x) => x.title)).toEqual([
+      "C",
+      "A",
+      "D",
+      "B",
+      "E",
+      "F",
+    ]);
+    // An empty column, and a subtask on a board that shows them.
+    await createTask(t, key, { title: "First", columnId: doing, position: "top" });
+    await createTask(t, key, { title: "Sub", columnId: doing, parent: a.ref, position: "top" });
+    expect((await columnTasks(t, key, doing)).map((x) => x.title)).toEqual(["Sub", "First"]);
+  });
+
+  it("ranks before the first live task, past archived ones", async () => {
+    const { t, key, todo } = await board();
+    const a = await createTask(t, key, { title: "A" });
+    await createTask(t, key, { title: "B" });
+    const archived = await call(
+      req(`/api/workspaces/${t.workspaceId}/tasks/${a.ref}/archive`, {
+        method: "POST",
+        cookie: t.member.cookie,
+        body: {},
+      }),
+    );
+    expect(archived.status).toBe(200);
+    await createTask(t, key, { title: "Top", position: "top" });
+    expect((await columnTasks(t, key, todo)).map((x) => x.title)).toEqual(["Top", "B"]);
+  });
+
+  it("ranks a task in a column whose tasks are all archived", async () => {
+    const { t, key, todo } = await board();
+    const a = await createTask(t, key, { title: "A" });
+    const archived = await call(
+      req(`/api/workspaces/${t.workspaceId}/tasks/${a.ref}/archive`, {
+        method: "POST",
+        cookie: t.member.cookie,
+        body: {},
+      }),
+    );
+    expect(archived.status).toBe(200);
+    const top = await createTask(t, key, { title: "Top", position: "top" });
+    expect((await columnTasks(t, key, todo)).map((x) => x.title)).toEqual(["Top"]);
+    expect(top.rank).not.toBe("");
+  });
+
+  it("refuses Viewers and archived projects", async () => {
+    const { t, key, projectId } = await board();
+    const body = { title: "X", priority: "high", assigneeIds: [t.member.id], position: "top" };
+    const viewer = await postTask(t, key, body, t.viewer.cookie);
+    expect(viewer.status).toBe(403);
+    expect((await json(viewer)).code).toBe("FORBIDDEN");
+    await getDb(env.DB)
+      .k.updateTable("project")
+      .set({ archived_at: Date.now(), archived_by: t.admin.id })
+      .where("id", "=", projectId)
+      .execute();
+    const before = await written(projectId);
+    const archived = await postTask(t, key, body);
+    expect(archived.status).toBe(409);
+    expect((await json(archived)).code).toBe("PROJECT_ARCHIVED");
+    expect(await written(projectId)).toEqual(before);
+  });
+
+  it("stays within its query budget with every property set (4)", async () => {
+    const { t, key, doing } = await board();
+    await createTask(t, key, { title: "A", columnId: doing });
+    const counter = countingD1(env.DB);
+    const run = (r: Request) => callWith(r, { DB: counter.db });
+    await run(req(`/api/workspaces/${t.workspaceId}/projects`, { cookie: t.member.cookie }));
+    await expectBudget(counter, 4, () =>
+      run(
+        req(`/api/workspaces/${t.workspaceId}/projects/${key}/tasks`, {
+          method: "POST",
+          cookie: t.member.cookie,
+          body: {
+            title: "Budget",
+            columnId: doing,
+            description: "Notes",
+            priority: "medium",
+            dueDate: "2026-12-24",
+            assigneeIds: [t.member.id, t.admin.id],
+            position: "top",
+          },
+        }),
+      ),
+    );
   });
 });
 
@@ -183,6 +455,46 @@ describe("column pages", () => {
     expect(all.map((x) => x.title)).toEqual(Array.from({ length: 53 }, (_, i) => `T${i}`));
   });
 
+  it("gives a first page the column's total, as the board shows it; later pages leave it out", async () => {
+    const { t, key, todo, doing } = await board();
+    const tasks: ApiTask[] = [];
+    for (let i = 0; i < 52; i++) tasks.push(await createTask(t, key, { title: `T${i}` }));
+    const top = tasks[0] as ApiTask;
+    await createTask(t, key, { title: "Sub", parent: top.ref });
+    await createTask(t, key, { title: "Elsewhere", columnId: doing });
+    const archived = await call(
+      req(`/api/workspaces/${t.workspaceId}/tasks/${(tasks[1] as ApiTask).ref}/archive`, {
+        method: "POST",
+        cookie: t.member.cookie,
+        body: {},
+      }),
+    );
+    expect(archived.status).toBe(200);
+    type ColumnPage = { items: ApiTask[]; nextCursor: string | null; total?: number };
+    const page = async (cursor?: string) =>
+      json<ColumnPage>(
+        await call(
+          req(
+            `/api/workspaces/${t.workspaceId}/projects/${key}/columns/${todo}/tasks${
+              cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""
+            }`,
+            { cookie: t.viewer.cookie },
+          ),
+        ),
+      );
+
+    // 52 top-level tasks, one archived, plus a subtask: new projects show subtasks.
+    const first = await page();
+    expect(first.items).toHaveLength(50);
+    expect(first.total).toBe(52);
+    const second = await page(first.nextCursor as string);
+    expect(second.items).toHaveLength(2);
+    expect(second).not.toHaveProperty("total");
+
+    await setShowSubtasksOnBoard(t, key, false);
+    expect((await page()).total).toBe(51);
+  });
+
   it("answers not-found for a column outside the project, or another workspace", async () => {
     const { t, key } = await board();
     const res = await call(
@@ -224,6 +536,7 @@ describe("column pages", () => {
         }),
       ),
     );
+    // The first page counts the column's total in the same batch.
     await expectBudget(counter, 3, () =>
       run(
         req(`/api/workspaces/${t.workspaceId}/projects/${key}/columns/${todo}/tasks`, {
