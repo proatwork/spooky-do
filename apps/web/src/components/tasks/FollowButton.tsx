@@ -4,12 +4,15 @@
  * outcome is said next to the button, as other inline saves in the task surface do.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "../../lib/api";
 import { type TaskDetail, taskKeys } from "../../lib/tasks";
 import { BellIcon, BellOffIcon } from "../icons";
 import { buttonClass } from "../ui/button";
+
+/** How long "You won't hear about this task…" stays. */
+const MESSAGE_MS = 6_000;
 
 export function FollowButton({
   workspaceId,
@@ -26,10 +29,18 @@ export function FollowButton({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<{ kind: "status" | "alert"; text: string } | null>(null);
+  // A confirmation fades after a while; an error stays until the next try.
+  useEffect(() => {
+    if (message?.kind !== "status") return;
+    const timer = window.setTimeout(() => setMessage(null), MESSAGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [message]);
 
   async function toggle() {
     const next = !following;
     const key = taskKeys.one(workspaceId, taskRef);
+    // A refetch already on its way would put back the old state over the optimistic one.
+    await queryClient.cancelQueries({ queryKey: key, exact: true });
     const before = queryClient.getQueryData<TaskDetail>(key);
     queryClient.setQueryData<TaskDetail>(key, (old) => (old ? { ...old, following: next } : old));
     setMessage(null);
@@ -47,11 +58,12 @@ export function FollowButton({
   const Icon = following ? BellIcon : BellOffIcon;
   return (
     <span className="flex items-center gap-2">
-      {message ? (
-        <span
-          role={message.kind}
-          className={`max-w-56 text-xs ${message.kind === "alert" ? "text-danger" : "text-muted"}`}
-        >
+      {/* Always in the page, so screen readers announce what's put in it. */}
+      <span role="status" className="max-w-56 text-xs text-muted">
+        {message?.kind === "status" ? message.text : null}
+      </span>
+      {message?.kind === "alert" ? (
+        <span role="alert" className="max-w-56 text-xs text-danger">
           {message.text}
         </span>
       ) : null}

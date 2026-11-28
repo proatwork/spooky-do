@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { notificationSettingsQuery, updateSettingOptimistically } from "../../lib/notifications";
 import { SettingsSection } from "../ui/settings-section";
-import { Skeleton } from "../ui/states";
+import { ErrorState, Skeleton } from "../ui/states";
 import { Switch } from "../ui/switch";
 
 export function NotificationSettings() {
@@ -19,8 +19,9 @@ export function NotificationSettings() {
 
   const toggle = (type: NotificationSettingType, on: boolean) => {
     setError(null);
-    updateSettingOptimistically(queryClient, type, on).catch(() =>
-      setError(t("notifications.saveFailed")),
+    updateSettingOptimistically(queryClient, type, on).then(
+      () => setError(null),
+      () => setError(t("notifications.saveFailed")),
     );
   };
 
@@ -47,6 +48,12 @@ export function NotificationSettings() {
             </li>
           ))}
         </ul>
+      ) : settings.isError ? (
+        <ErrorState
+          message={t("notificationSettings.loadFailed")}
+          onRetry={() => settings.refetch()}
+          retrying={settings.isFetching}
+        />
       ) : (
         <Skeleton rows={3} />
       )}

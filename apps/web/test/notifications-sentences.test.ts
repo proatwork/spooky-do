@@ -115,5 +115,7 @@ describe("notification sentences", () => {
     const now = Date.UTC(2026, 10, 28, 12);
     expect(relativeTime(now - 5 * 60_000, now, "en")).toBe("5 min. ago");
     expect(relativeTime(now - 2 * 86_400_000, now, "en")).toBe("2 days ago");
+    // A client clock behind the server's never says "in …".
+    expect(relativeTime(now + 4_000, now, "en")).toBe("now");
   });
 });

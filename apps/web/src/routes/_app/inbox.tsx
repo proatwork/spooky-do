@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { InboxList } from "../../components/notifications/InboxList";
 import { Button } from "../../components/ui/button";
@@ -36,6 +36,7 @@ function InboxPage() {
     search.unread === "1" || (search.unread === undefined && rememberedUnreadOnly());
   const { data: unread = 0 } = useQuery(unreadCountQuery);
   const [error, setError] = useState<string | null>(null);
+  const headingId = useId();
 
   const setUnreadOnly = (on: boolean) => {
     rememberUnreadOnly(on);
@@ -45,14 +46,19 @@ function InboxPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <PageHeader
-        title={t("inbox.title")}
-        description={unread > 0 ? t("inbox.unreadHeading", { unread }) : undefined}
+        title={
+          <span id={headingId} tabIndex={-1} className="outline-none">
+            {t("inbox.title")}
+          </span>
+        }
         action={
           <Button
             variant="secondary"
             size="sm"
-            disabled={unread === 0}
+            // Stays focusable at 0 unread, so focus isn't lost after "Mark all as read".
+            aria-disabled={unread === 0 || undefined}
             onClick={() => {
+              if (unread === 0) return;
               setError(null);
               readAllOptimistically(queryClient).catch(() =>
                 setError(t("notifications.saveFailed")),
@@ -63,6 +69,10 @@ function InboxPage() {
           </Button>
         }
       >
+        {/* Said when the page opens and when the count changes (contracts/ui-contract.md). */}
+        <p role="status" className="text-sm text-muted">
+          {unread > 0 ? t("inbox.unreadHeading", { unread }) : null}
+        </p>
         <Switch
           label={t("inbox.unreadOnly")}
           checked={unreadOnly}
@@ -74,7 +84,7 @@ function InboxPage() {
           {error}
         </p>
       ) : null}
-      <InboxList unreadOnly={unreadOnly} />
+      <InboxList unreadOnly={unreadOnly} headingId={headingId} />
     </div>
   );
 }

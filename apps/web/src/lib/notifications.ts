@@ -115,6 +115,7 @@ export async function setReadOptimistically(
   read: boolean,
 ): Promise<void> {
   if ((notification.readAt !== null) === read) return;
+  await queryClient.cancelQueries({ queryKey: notificationKeys.all });
   const undo = snapshot(queryClient);
   const at = Date.now();
   patchInboxes(queryClient, (n) =>
@@ -136,6 +137,7 @@ export async function setReadOptimistically(
 }
 
 export async function readAllOptimistically(queryClient: QueryClient): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: notificationKeys.all });
   const undo = snapshot(queryClient);
   const at = Date.now();
   patchInboxes(queryClient, (n) => (n.readAt === null ? { ...n, readAt: at } : n));
@@ -150,20 +152,27 @@ export async function readAllOptimistically(queryClient: QueryClient): Promise<v
   void queryClient.invalidateQueries({ queryKey: notificationKeys.inbox(true) });
 }
 
+/** The latest settings write, so an older answer arriving late doesn't overwrite a newer toggle. */
+let settingsWrite = 0;
+
 export async function updateSettingOptimistically(
   queryClient: QueryClient,
   type: NotificationSettingType,
   on: boolean,
 ): Promise<void> {
+  const write = ++settingsWrite;
+  await queryClient.cancelQueries({ queryKey: notificationKeys.settings });
   const before = queryClient.getQueryData<NotificationSettings>(notificationKeys.settings);
   if (before) queryClient.setQueryData(notificationKeys.settings, { ...before, [type]: on });
   try {
     const next = await unwrap<NotificationSettings>(
       api.api.me["notification-settings"].$put({ json: { [type]: on } }),
     );
-    queryClient.setQueryData(notificationKeys.settings, next);
+    if (write === settingsWrite) queryClient.setQueryData(notificationKeys.settings, next);
   } catch (error) {
-    if (before) queryClient.setQueryData(notificationKeys.settings, before);
+    if (before && write === settingsWrite) {
+      queryClient.setQueryData(notificationKeys.settings, before);
+    }
     throw error;
   }
 }
@@ -283,7 +292,8 @@ export function describeNotification(
 /** "5 min ago" and the like, in the person's language (spec Edge Cases "Clock in the inbox"). */
 export function relativeTime(at: number, now: number, language: string): string {
   const rtf = new Intl.RelativeTimeFormat(language, { numeric: "auto", style: "short" });
-  const seconds = Math.round((at - now) / 1000);
+  // A client clock a little behind the server's must not say "in 4 sec.".
+  const seconds = Math.round((Math.min(at, now) - now) / 1000);
   const abs = Math.abs(seconds);
   if (abs < 60) return rtf.format(seconds, "second");
   if (abs < 3600) return rtf.format(Math.round(seconds / 60), "minute");

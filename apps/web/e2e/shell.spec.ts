@@ -34,7 +34,7 @@ test("a member finds every page from the sidebar, with no Admin entry", async ({
   const member = await newMemberInNewWorkspace(browser, page, testInfo, "Shell");
   const live = member.page;
 
-  await expect(nav(live).getByRole("link")).toHaveText(["Home", "Members"]);
+  await expect(nav(live).getByRole("link")).toHaveText(["Home", "My tasks", "Members"]);
   await expect(nav(live).getByRole("link", { name: "Home" })).toHaveAttribute(
     "aria-current",
     "page",

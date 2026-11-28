@@ -43,6 +43,21 @@ const MY_TASKS_ACTIONS = new Set([
 
 const json = (value: unknown) => JSON.stringify(value);
 
+/**
+ * Rows per JSON parameter. D1 caps a bound value at 2 MB; a planned row is under 500 bytes, so 500
+ * rows stay far below it however many followers a page reaches. Chunks share the page's batch, so
+ * the claim still makes the page all or nothing.
+ */
+export const ROWS_PER_STATEMENT = 500;
+
+function chunks<T>(rows: readonly T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < rows.length; i += ROWS_PER_STATEMENT) {
+    out.push(rows.slice(i, i + ROWS_PER_STATEMENT));
+  }
+  return out;
+}
+
 async function loadContext(
   db: Db,
   events: readonly FanOutEvent[],
@@ -85,7 +100,7 @@ async function loadContext(
     db.k
       .selectFrom("member as m")
       .innerJoin("user as u", "u.id", "m.userId")
-      .select(["m.organizationId as workspace_id", "m.userId as user_id"])
+      .select(["m.organizationId as workspace_id", "m.userId as user_id", "m.createdAt as joined"])
       .where("u.banned", "=", 0)
       .where("m.userId", "in", sql<string>`(select value from json_each(${peopleJson}))`)
       .where(
@@ -100,7 +115,10 @@ async function loadContext(
       .where("user_id", "in", sql<string>`(select value from json_each(${peopleJson}))`)
       .execute(),
   ]);
-  const allowed = new Set(members.map((m) => `${m.workspace_id}|${m.user_id}`));
+  // When each person joined each workspace: nobody hears about changes from before they (re)joined.
+  const joined = new Map(
+    members.map((m) => [`${m.workspace_id}|${m.user_id}`, Date.parse(m.joined)] as const),
+  );
   const disabled = new Map<string, Set<NotificationSettingType>>();
   for (const s of settings)
     disabled.set(s.user_id, (disabled.get(s.user_id) ?? new Set()).add(s.type));
@@ -110,7 +128,10 @@ async function loadContext(
       followers,
       unfollowed,
       disabled,
-      canNotify: (userId, workspaceId) => allowed.has(`${workspaceId}|${userId}`),
+      canNotify: (userId, workspaceId, at) => {
+        const since = joined.get(`${workspaceId}|${userId}`);
+        return since !== undefined && (at === undefined || at >= since);
+      },
     },
     assignees,
   };
@@ -188,7 +209,7 @@ export async function planDeliveries(
   const now = clock().now();
   const statements: Compilable[] = [];
 
-  if (follows.length > 0) {
+  for (const rows of chunks(follows)) {
     statements.push(
       raw(
         db,
@@ -196,14 +217,14 @@ export async function planDeliveries(
           select json_extract(j.value, '$.taskId'), json_extract(j.value, '$.userId'),
             json_extract(j.value, '$.workspaceId'), 'following', json_extract(j.value, '$.at'),
             json_extract(j.value, '$.at')
-          from json_each(${json(follows)}) j
+          from json_each(${json(rows)}) j
           where ${claimSql(sql`json_extract(j.value, '$.eventId')`)}
           on conflict (task_id, user_id) do nothing`,
       ),
     );
   }
-  if (plan.extended.length > 0) {
-    const rows = json(plan.extended);
+  for (const chunk of chunks(plan.extended)) {
+    const rows = json(chunk);
     // Read in between: the events start a new notification instead (research R5).
     statements.push(
       raw(
@@ -230,7 +251,7 @@ export async function planDeliveries(
       ),
     );
   }
-  if (plan.created.length > 0) {
+  for (const rows of chunks(plan.created)) {
     statements.push(
       raw(
         db,
@@ -240,12 +261,12 @@ export async function planDeliveries(
             json_extract(j.value, '$.workspaceId'), json_extract(j.value, '$.taskId'),
             json_extract(j.value, '$.kind'), json_extract(j.value, '$.firstEventAt'),
             json_extract(j.value, '$.lastEventAt'), json_extract(j.value, '$.eventCount'), ${now}
-          from json_each(${json(plan.created)}) j
+          from json_each(${json(rows)}) j
           where ${claimSql(sql`json_extract(j.value, '$.firstEventId')`)}`,
       ),
     );
   }
-  if (plan.events.length > 0) {
+  for (const rows of chunks(plan.events)) {
     statements.push(
       raw(
         db,
@@ -255,7 +276,7 @@ export async function planDeliveries(
               json_extract(j.value, '$.targetId')),
             json_extract(j.value, '$.eventId'), json_extract(j.value, '$.reason'),
             json_extract(j.value, '$.at')
-          from json_each(${json(plan.events)}) j
+          from json_each(${json(rows)}) j
           where ${claimSql(sql`json_extract(j.value, '$.eventId')`)}
             and exists (select 1 from notification n where n.id in (
               json_extract(j.value, '$.targetId'), json_extract(j.value, '$.fallbackId')))`,

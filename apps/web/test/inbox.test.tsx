@@ -115,6 +115,41 @@ describe("inbox", () => {
   });
 });
 
+describe("review fixes", () => {
+  it("links to the entry the server names, and lists capped events with the rest counted", async () => {
+    const base = notification();
+    const event = base.events[0] as (typeof base.events)[number];
+    const n = notification({
+      id: "n-merged",
+      kind: "update",
+      eventCount: 22,
+      moreEvents: 2,
+      events: Array.from({ length: 20 }, (_, i) => ({
+        ...event,
+        changeEventId: `edit${i}`,
+        reason: "comment" as const,
+        target: { eventId: "created1", sequence: 3 },
+      })),
+    });
+    open([n]);
+    const link = await screen.findByRole("link", { name: "Ana Pop made 22 changes" });
+    expect(link.getAttribute("href")).toContain("highlight=created1");
+    expect(link.getAttribute("href")).toContain("through=3");
+    fireEvent.click(screen.getByRole("button", { name: "Show 20 changes" }));
+    expect(screen.getByText("and 2 more")).toBeTruthy();
+  });
+
+  it("keeps Mark all as read focusable at zero and says the count in a status region", async () => {
+    open([notification({ id: "n-read" })]);
+    const status = await screen.findByText("1 unread");
+    expect(status.getAttribute("role")).toBe("status");
+    const all = screen.getByRole("button", { name: "Mark all as read" });
+    fireEvent.click(all);
+    await waitFor(() => expect(all.getAttribute("aria-disabled")).toBe("true"));
+    expect((all as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
 describe("bell", () => {
   it("states the unread count and links to the inbox", async () => {
     open([notification(), notification()], {}, "/workspace/eng");

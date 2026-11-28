@@ -64,6 +64,15 @@ on autoscaling, not a guarantee of mutual exclusion, so correctness rests on the
 **Rationale:** the claim and its effects commit together, so an event is processed exactly once
 even with at-least-once delivery, concurrent consumers and the sweep. No separate dedupe table.
 
+**Accepted gap (review 2026-11-28):** followers and settings are read just before the batch, not
+inside it, so someone who unfollows or turns a type off in the few milliseconds before a drain
+commits can still get that one notification. Guarding every insert on `task_follow` and
+`notification_setting` would cost more than the gap is worth.
+
+**Large pages (review 2026-11-28):** each JSON parameter carries at most 500 planned rows
+(`ROWS_PER_STATEMENT`), so a page of 100 events × 50 followers stays far under D1's 2 MB bound value;
+the chunks share the page's batch, so the claim stays all or nothing.
+
 **Alternatives considered:** a `processed_event` table per subscriber (another write per event;
 worth it in 011 when plugins need per-plugin state, not now); relying on `max_concurrency: 1`
 alone (not documented as exclusive).
@@ -139,6 +148,8 @@ so the old ones don't come back. The fan-out checks membership too (FR-010). Ret
 (R10) deletes the hidden rows in time.
 
 **Rationale:** no change to 001's removal path or its budgets; correct for every way of leaving.
+The fan-out also checks that the person was a member when the change happened, so a drain delayed
+past a rejoin doesn't tell them about changes from while they were away (review 2026-11-28).
 
 **Alternatives considered:** deleting notifications in the removal batch (touches 001's member
 removal, leave, deactivation and auto-join paths; easy to miss one).

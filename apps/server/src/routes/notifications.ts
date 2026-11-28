@@ -41,6 +41,7 @@ const NotificationSchema = z
       z.object({
         changeEventId: z.string(),
         sequence: z.number(),
+        target: z.object({ eventId: z.string(), sequence: z.number() }),
         reason: z.enum(NOTIFICATION_REASONS),
         at: z.number(),
         action: z.string(),

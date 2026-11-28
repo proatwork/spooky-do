@@ -27,8 +27,11 @@ export interface FanOutContext {
   followers: Map<string, Set<string>>;
   /** People who unfollowed each task; automatic following never brings them back. */
   unfollowed: Map<string, Set<string>>;
-  /** Whether the person may be notified in the workspace: a member, and not deactivated. */
-  canNotify(userId: string, workspaceId: string): boolean;
+  /**
+   * Whether the person may be notified in the workspace: a member, not deactivated, and (given
+   * the change's time) a member already when it happened.
+   */
+  canNotify(userId: string, workspaceId: string, at?: number): boolean;
   /** Update types each person turned off. */
   disabled: Map<string, ReadonlySet<NotificationSettingType>>;
 }
@@ -124,7 +127,7 @@ export function fanOut(event: FanOutEvent, ctx: FanOutContext): FanOutResult {
   const deliver = (userId: string, reason: NotificationReason) => {
     deliveries.push({ userId, taskId, workspaceId: ws, eventId: event.id, reason, at: event.at });
   };
-  const eligible = (u: string) => u !== event.actorId && ctx.canNotify(u, ws);
+  const eligible = (u: string) => u !== event.actorId && ctx.canNotify(u, ws, event.at);
 
   for (const [userId, reasons] of direct) {
     if (!eligible(userId)) continue;

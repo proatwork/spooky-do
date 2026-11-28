@@ -60,16 +60,12 @@ export function MyTasksList({ workspaceId, items }: { workspaceId: string; items
                         className={`flex shrink-0 items-center gap-1 text-xs ${overdue ? "font-semibold text-danger" : "text-muted"}`}
                       >
                         <CalendarIcon size={14} />
-                        <span aria-hidden={overdue}>
-                          {formatDueDate(task.dueDate, i18n.language)}
-                        </span>
-                        {overdue ? (
-                          <span className="sr-only">
-                            {t("myTasks.overdue", {
+                        {/* The word too, not only the colour (WCAG 1.4.1). */}
+                        {overdue
+                          ? t("myTasks.overdue", {
                               date: formatDueDate(task.dueDate, i18n.language),
-                            })}
-                          </span>
-                        ) : null}
+                            })
+                          : formatDueDate(task.dueDate, i18n.language)}
                       </span>
                     ) : null}
                   </Link>

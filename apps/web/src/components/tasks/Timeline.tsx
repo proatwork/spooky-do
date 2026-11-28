@@ -44,6 +44,7 @@ export function Timeline({
   isAdmin,
   headingLevel = 2,
   highlight,
+  through,
   onHighlightShown,
 }: {
   workspaceId: string;
@@ -54,8 +55,13 @@ export function Timeline({
   isAdmin: boolean;
   /** One level below the task's title: 2 on the full page, 3 in the drawer. */
   headingLevel?: 2 | 3;
-  /** Feature 006 research R7: the entry a notification links to, and its sequence. */
-  highlight?: { eventId: string; sequence?: number };
+  /** Feature 006 research R7: the entry a notification links to. */
+  highlight?: { eventId: string };
+  /**
+   * Its sequence: the first page reaches down to it. Kept after the highlight is shown, so the
+   * loaded list doesn't change under the person.
+   */
+  through?: number;
   /** Called once the highlight has been shown, so the address can drop it. */
   onHighlightShown?: () => void;
 }) {
@@ -63,12 +69,16 @@ export function Timeline({
   const headingId = useId();
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const queryClient = useQueryClient();
-  const [rememberedFilter, setFilter] = useTimelineFilter();
-  // A deep-linked change must be on screen, so a highlighted load shows everything.
-  const filter = highlight ? "all" : rememberedFilter;
-  const timeline = useInfiniteQuery(
-    timelineQuery(workspaceId, taskRef, filter, highlight?.sequence),
-  );
+  const [rememberedFilter, setRememberedFilter] = useTimelineFilter();
+  // A deep-linked change must be on screen, so a linked load shows everything until the person
+  // picks a filter themselves.
+  const [pinnedAll, setPinnedAll] = useState(through !== undefined || highlight !== undefined);
+  const filter = pinnedAll ? "all" : rememberedFilter;
+  const setFilter = (next: TimelineFilter) => {
+    setPinnedAll(false);
+    setRememberedFilter(next);
+  };
+  const timeline = useInfiniteQuery(timelineQuery(workspaceId, taskRef, filter, through));
   const { data: me } = useQuery(meQuery);
   const canComment = closed === null;
   const members = useQuery({ ...membersQuery(workspaceId), enabled: canComment });

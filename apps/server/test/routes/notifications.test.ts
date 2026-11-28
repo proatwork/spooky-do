@@ -1,10 +1,10 @@
 /** Feature 006 User Story 3: the inbox API (FR-014–FR-019, FR-029, research R6). */
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { comment, deleteComment, mention } from "../support/comments";
+import { comment, deleteComment, editComment, mention } from "../support/comments";
 import { addMember, call, callWith, json, req, type TestUser } from "../support/fixtures";
 import { assign, notificationsOf, settle } from "../support/notifications";
-import { createProject, createTask, team } from "../support/projects";
+import { changeEvents, createProject, createTask, team } from "../support/projects";
 import { countingD1, expectBudget } from "../support/query-budget";
 
 interface Page {
@@ -157,6 +157,41 @@ describe("inbox", () => {
     const page = await inbox(t.admin);
     expect(page.multipleWorkspaces).toBe(true);
     expect(page.items[0]?.workspace.id).toBe(t.workspaceId);
+  });
+});
+
+describe("review fixes", () => {
+  it("links a mention added by an edit to the comment, with its excerpt", async () => {
+    const { t, a } = await setup();
+    const c = await comment(t, a.ref, "First draft");
+    await settle();
+    expect((await editComment(t, c.id, `First draft, ${mention(t.admin)}`)).status).toBe(200);
+    await settle();
+    const [n] = (await inbox(t.admin)).items as (Page["items"][number] & {
+      events: { target: { eventId: string }; changeEventId: string }[];
+    })[];
+    expect(n?.excerpt).toContain("First draft");
+    const created = (await changeEvents(a.id)).find((e) => e.action === "comment.created");
+    expect(created).toBeDefined();
+    const ids = await env.DB.prepare(
+      "select id from change_event where subject_id = ? and action = 'comment.created'",
+    )
+      .bind(a.id)
+      .first<{ id: string }>();
+    expect(n?.events[0]?.target.eventId).toBe(ids?.id);
+    expect(n?.events[0]?.changeEventId).not.toBe(ids?.id);
+  });
+
+  it("reads a cursor it didn't make as the first page", async () => {
+    const { t, a } = await setup();
+    await comment(t, a.ref, `Hi ${mention(t.admin)}`);
+    await settle();
+    for (const cursor of ["W10=", "W3t9XQ==", "not-base64"]) {
+      const res = await call(
+        req(`/api/me/notifications?cursor=${cursor}`, { cookie: t.admin.cookie }),
+      );
+      expect(res.status, cursor).toBeLessThan(500);
+    }
   });
 });
 

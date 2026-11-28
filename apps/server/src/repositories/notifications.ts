@@ -98,6 +98,8 @@ export async function purgeExpired(
 export interface InboxEvent {
   changeEventId: string;
   sequence: number;
+  /** The timeline entry a link to this change opens (research R7). */
+  target: { eventId: string; sequence: number };
   reason: NotificationReason;
   at: number;
   action: string;
@@ -168,7 +170,10 @@ export async function inboxPage(
   opts: { cursor?: string; unreadOnly?: boolean },
 ): Promise<InboxPage> {
   const db = getDb(d1);
-  const after = decodeCursor(opts.cursor);
+  const decoded = decodeCursor(opts.cursor);
+  // A cursor this endpoint didn't make reads as the first page, not as a server error.
+  const after =
+    decoded && typeof decoded[0] === "number" && typeof decoded[1] === "string" ? decoded : null;
   const keyset = after
     ? sql`and (n.last_event_at < ${after[0] as number}
         or (n.last_event_at = ${after[0] as number} and n.id < ${after[1] as string}))`
@@ -181,6 +186,14 @@ export async function inboxPage(
           n.task_id, n.workspace_id, t.number, t.title, t.archived_at as task_archived_at,
           p.key as project_key, p.name as project_name, o.name as workspace_name,
           (select json_group_array(json_object('changeEventId', e.id, 'sequence', e.sequence,
+              -- Where a deep link lands (research R7): a comment's own timeline entry is its
+              -- comment.created event, also for a mention added by an edit.
+              'target', json(coalesce((select json_object('eventId', ce.id, 'sequence', ce.sequence)
+                from change_event ce where e.action = 'comment.edited'
+                  and ce.subject_type = 'task' and ce.subject_id = e.subject_id
+                  and ce.action = 'comment.created'
+                  and json_extract(ce.changes, '$.commentId') = json_extract(e.changes, '$.commentId')),
+                json_object('eventId', e.id, 'sequence', e.sequence))),
               'reason', ne.reason, 'at', ne.at, 'action', e.action, 'actorId', e.actor_id,
               'via', e.via, 'changes', json(e.changes),
               'commentDeleted', (select c.deleted_at is not null from comment c
@@ -197,7 +210,8 @@ export async function inboxPage(
           (select substr(c.body, 1, ${ACTIVITY_EXCERPT_LENGTH}) from notification_event x
               join change_event e on e.id = x.change_event_id
               join comment c on c.id = json_extract(e.changes, '$.commentId')
-              where x.notification_id = n.id and e.action = 'comment.created'
+              where x.notification_id = n.id
+                and e.action in ('comment.created', 'comment.edited')
                 and c.deleted_at is null
               order by x.at desc limit 1) as excerpt,
           (select count(*) from notification n where n.user_id = ${userId}
@@ -351,7 +365,7 @@ export async function readAll(d1: D1Database, userId: string): Promise<void> {
     raw(
       db,
       sql`update notification set read_at = ${Date.now()}, ever_read = 1
-        where user_id = ${userId} and read_at is null`,
+        where user_id = ${userId} and read_at is null and ${visible("notification")}`,
     ),
   ]);
 }

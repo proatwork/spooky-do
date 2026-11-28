@@ -82,3 +82,19 @@ describe("direct notifications", () => {
     expect((await notificationsOf(t.viewer.id))[0]?.reasons).toEqual(["mention", "assigned"]);
   });
 });
+
+describe("membership at the time of the change (research R6)", () => {
+  it("doesn't tell someone about a change made before they rejoined", async () => {
+    const { t, task } = await setup();
+    const { env } = await import("cloudflare:workers");
+    await comment(t, task.ref, `Before ${mention(t.viewer)}`);
+    // The viewer leaves and rejoins before the drain runs (a retry or a stalled queue).
+    await env.DB.prepare(
+      `update member set "createdAt" = ? where "userId" = ? and "organizationId" = ?`,
+    )
+      .bind(new Date(Date.now() + 60_000).toISOString(), t.viewer.id, t.workspaceId)
+      .run();
+    await settle();
+    expect(await notificationsOf(t.viewer.id)).toEqual([]);
+  });
+});

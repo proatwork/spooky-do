@@ -704,7 +704,8 @@
     "emptyUnread": "No unread notifications.",
     "retention": "Notifications are kept for 30 days.",
     "loadFailed": "We couldn't load your notifications. Try again.",
-    "unreadDot": "Unread"
+    "unreadDot": "Unread",
+    "moreChanges": "and {{length}} more"
   },
   "follow": {
     "follow": "Follow",
@@ -728,6 +729,7 @@
     "status": "Status changes",
     "priority": "Priority changes",
     "due_date": "Due-date changes",
-    "archived": "Archived and restored"
+    "archived": "Archived and restored",
+    "loadFailed": "We couldn't load your notification settings. Try again."
   }
 }

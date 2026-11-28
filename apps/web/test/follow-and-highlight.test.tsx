@@ -83,4 +83,27 @@ describe("deep links", () => {
     const timelineCalls = callsTo(calls, "GET", `${TASK}/timeline`);
     expect(timelineCalls.some((c) => c.search.includes("through=7"))).toBe(true);
   });
+
+  it("keeps the loaded list and the All filter when the highlight goes", async () => {
+    localStorage.setItem("ppm.timeline.filter", "comments");
+    const entry = changeEntry("task.moved", { columnId: "wfc_doing" }, { id: "ce43", sequence: 8 });
+    const calls = open("/workspace/eng/t/ONB-1", {
+      timeline: { items: [entry], nextCursor: null, people: PEOPLE, tasks: {} },
+    });
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { router } = renderApp("/workspace/eng/t/ONB-1?highlight=ce43&through=8");
+    await waitFor(() => expect(document.getElementById("timeline-entry-ce43")).not.toBeNull());
+    await vi.advanceTimersByTimeAsync(2_500);
+    await waitFor(() => expect(router.state.location.search).toEqual({ through: 8 }));
+    vi.useRealTimers();
+    expect(document.getElementById("timeline-entry-ce43")).not.toBeNull();
+    expect(screen.getByRole("radio", { name: "All activity" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    // Every timeline read was the linked one: nothing refetched without `through`.
+    expect(
+      callsTo(calls, "GET", `${TASK}/timeline`).every((c) => c.search.includes("through=8")),
+    ).toBe(true);
+  });
 });

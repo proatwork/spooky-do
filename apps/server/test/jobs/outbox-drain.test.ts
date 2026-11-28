@@ -112,3 +112,50 @@ describe("merging under concurrent drains (research R5)", () => {
     expect(notes[0]).toMatchObject({ event_count: 2, reasons: ["mention", "mention"] });
   });
 });
+
+describe("large pages (review: D1's 2 MB bound value)", () => {
+  it("drains 100 events on 100 tasks with 50 followers each in one page", async () => {
+    const t = await team();
+    const { project } = await createProject(t);
+    const { addMember, signedInUser } = await import("../support/fixtures");
+    const followers = await Promise.all(Array.from({ length: 50 }, () => signedInUser()));
+    for (const f of followers) await addMember(t.workspaceId, f.id, "viewer");
+    const tasks = [];
+    for (let i = 0; i < 100; i++)
+      tasks.push(await createTask(t, project.key, { title: `Bulk ${i}` }));
+    await settle();
+    const now = Date.now();
+    const follows = tasks.flatMap((task) =>
+      followers.map((f) =>
+        env.DB.prepare(
+          "insert into task_follow (task_id, user_id, workspace_id, state, created_at, updated_at) values (?, ?, ?, 'following', ?, ?)",
+        ).bind(task.id, f.id, t.workspaceId, now, now),
+      ),
+    );
+    for (let i = 0; i < follows.length; i += 500) await env.DB.batch(follows.slice(i, i + 500));
+    await env.DB.batch(
+      tasks.map((task, i) =>
+        env.DB.prepare(
+          `insert into change_event (id, workspace_id, project_id, subject_type, subject_id, sequence,
+            action, actor_id, via, changes, created_at)
+           values (?, ?, ?, 'task', ?, 99, 'task.restored', ?, 'app', '{}', ?)`,
+        ).bind(
+          `bulk${String(i).padStart(28, "0")}`,
+          t.workspaceId,
+          project.id,
+          task.id,
+          t.member.id,
+          now + i,
+        ),
+      ),
+    );
+    const result = await drainPage(env.DB);
+    expect(result.claimed).toBe(100);
+    const count = await env.DB.prepare(
+      "select count(*) as n from notification where workspace_id = ?",
+    )
+      .bind(t.workspaceId)
+      .first<{ n: number }>();
+    expect(count?.n).toBe(5_000);
+  }, 120_000);
+});

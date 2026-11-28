@@ -18,7 +18,7 @@ listed as new.
 - **Bell button** at the top of the sidebar, next to the workspace switcher: lucide `Bell` icon,
   unread badge (hidden at 0, "99+" above 99). Accessible name "Notifications, {count} unread" or
   "Notifications". Links to `/inbox`; `aria-current="page"` there.
-- **My tasks** link with lucide `CircleUserRound`, in each workspace's section.
+- **My tasks** link, text only like the other workspace pages, in each workspace's Overview group.
 
 ## Inbox (`/inbox`)
 
@@ -38,14 +38,16 @@ listed as new.
 ## Task drawer and full page
 
 - **Follow button** in the header actions, before the expand button: lucide `Bell` / `BellOff`,
-  labels "Follow" / "Following", `aria-pressed`. Hint as its tooltip. Optimistic; reverts with
-  the toast on failure. Shown to every role, also on archived tasks.
+  labels "Follow" / "Following", `aria-pressed`. Hint as its tooltip. Optimistic; reverts on
+  failure. The app has no toasts, so the unfollow confirmation and the failure show inline next to
+  the button (`role="status"`, cleared after 6 s; `role="alert"`). Shown to every role, also on
+  archived tasks.
 
 ## My tasks (`/workspace/$id/my-tasks`)
 
 - Groups per project (project name heading, count), rows reuse the 005 list row: number, title,
   status pill, priority icon, due date (overdue in the danger token, with the "Overdue, due
-  {date}" accessible name), ancestor chain for subtasks. Row opens the task drawer over the
+  {date}" shown as text, not colour alone), ancestor chain for subtasks. Row opens the task drawer over the
   project board, as task links do in 005.
 - Empty state from the Communication table.
 

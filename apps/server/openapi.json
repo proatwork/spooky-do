@@ -185,6 +185,21 @@
                 "sequence": {
                   "type": "number"
                 },
+                "target": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string"
+                    },
+                    "sequence": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "sequence"
+                  ]
+                },
                 "reason": {
                   "type": "string",
                   "enum": [
@@ -231,6 +246,7 @@
               "required": [
                 "changeEventId",
                 "sequence",
+                "target",
                 "reason",
                 "at",
                 "action",

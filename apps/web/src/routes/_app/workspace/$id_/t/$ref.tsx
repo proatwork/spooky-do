@@ -42,7 +42,8 @@ function TaskPage() {
   const { id, ref } = Route.useParams();
   const search = Route.useSearch();
   const navigate = useNavigate();
-  // Shown once: the address keeps `through`, so the loaded timeline stays the same.
+  // Shown once. The address keeps `through`, and the timeline keeps using it, so the list that
+  // loaded doesn't change when the highlight goes.
   const dropHighlight = useCallback(() => {
     void navigate({
       to: "/workspace/$id/t/$ref",
@@ -117,14 +118,9 @@ function TaskPage() {
         headingLevel={1}
         layout="page"
         {...(search.highlight
-          ? {
-              highlight: {
-                eventId: search.highlight,
-                ...(search.through ? { sequence: search.through } : {}),
-              },
-              onHighlightShown: dropHighlight,
-            }
+          ? { highlight: { eventId: search.highlight }, onHighlightShown: dropHighlight }
           : {})}
+        {...(search.through ? { through: search.through } : {})}
         properties={
           <PropertiesPanel>
             <TaskProperties

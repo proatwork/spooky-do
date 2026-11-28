@@ -18,6 +18,7 @@ export function notification(overrides: Record<string, unknown> = {}) {
       {
         changeEventId: `ce${seq}`,
         sequence: seq + 10,
+        target: { eventId: `ce${seq}`, sequence: seq + 10 },
         reason: "mention" as const,
         at,
         action: "comment.created",

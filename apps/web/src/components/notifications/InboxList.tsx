@@ -4,7 +4,7 @@
  */
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { groupByTask, inboxQuery } from "../../lib/notifications";
 import type { SentenceContext } from "../../lib/timeline";
@@ -12,7 +12,26 @@ import { Button } from "../ui/button";
 import { EmptyState, ErrorState, Skeleton } from "../ui/states";
 import { InboxEntry } from "./InboxEntry";
 
-export function InboxList({ unreadOnly }: { unreadOnly: boolean }) {
+/** How often relative times ("5 min. ago") are refreshed on an open inbox. */
+const CLOCK_TICK_MS = 60_000;
+
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+export function InboxList({
+  unreadOnly,
+  headingId,
+}: {
+  unreadOnly: boolean;
+  /** The page's heading, where focus goes when the focused entry leaves an "Unread only" list. */
+  headingId: string;
+}) {
   const { t, i18n } = useTranslation();
   const inbox = useInfiniteQuery(inboxQuery(unreadOnly));
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +51,12 @@ export function InboxList({ unreadOnly }: { unreadOnly: boolean }) {
     [pages, t, i18n.language],
   );
   const multiple = pages?.[0]?.multipleWorkspaces ?? false;
-  const now = Date.now();
+  const now = useNow();
+  const onResult = (failure: string | null, read: boolean) => {
+    setError(failure);
+    // Read in "Unread only": the entry leaves the list, so focus mustn't fall to the page body.
+    if (!failure && read && unreadOnly) document.getElementById(headingId)?.focus();
+  };
 
   if (!inbox.data && inbox.isError) {
     return (
@@ -77,7 +101,7 @@ export function InboxList({ unreadOnly }: { unreadOnly: boolean }) {
           </h2>
           <ul className="flex flex-col">
             {g.items.map((n) => (
-              <InboxEntry key={n.id} notification={n} ctx={ctx} now={now} onError={setError} />
+              <InboxEntry key={n.id} notification={n} ctx={ctx} now={now} onResult={onResult} />
             ))}
           </ul>
         </section>
