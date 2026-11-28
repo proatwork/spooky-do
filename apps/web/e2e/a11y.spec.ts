@@ -108,6 +108,20 @@ for (const scheme of SCHEMES) {
           },
           headers,
         });
+        // Feature 004: a timeline with comments, one with a mention, and one deleted.
+        const me = (await (await page.request.get("/api/me")).json()) as { user: { id: string } };
+        const comments = `/api/workspaces/${id}/tasks/A11Y-1/comments`;
+        await page.request.post(comments, {
+          data: { body: `Thanks @[Ana Pop](mention:${me.user.id}), see **this**` },
+          headers,
+        });
+        const gone = await page.request.post(comments, { data: { body: "Gone" }, headers });
+        const goneId = ((await gone.json()) as { comment: { id: string } }).comment.id;
+        await page.request.delete(`/api/workspaces/${id}/comments/${goneId}`, { headers });
+        await page.request.patch(`/api/workspaces/${id}/tasks/A11Y-1`, {
+          data: { title: "Prepare the laptop" },
+          headers,
+        });
       }
       for (const [path, screen] of [
         ["/onboarding", "onboarding"],
@@ -127,12 +141,29 @@ for (const scheme of SCHEMES) {
         [`/workspace/${id}/p/A11Y/archive`, "project archive"],
         [`/workspace/${id}/p/A11Y/settings`, "project settings"],
         [`/workspace/${id}/t/A11Y-1`, "task detail"],
+        // Feature 004.
+        [`/workspace/${id}/p/A11Y/activity`, "project activity"],
         [`/workspace/${id}/projects/archived`, "archived projects"],
       ] as const) {
         await settledGoto(page, path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
         await expectNoViolations(page, screen);
       }
+      // Feature 004: the mention suggestions, open, and the comment actions menu.
+      await settledGoto(page, `/workspace/${id}/t/A11Y-1`);
+      await page.getByRole("combobox", { name: "Add a comment" }).click();
+      await page.keyboard.type("@An");
+      await expect(page.getByRole("listbox", { name: "People" })).toBeVisible();
+      await expectNoViolations(page, "mention suggestions");
+      await page.keyboard.press("Escape");
+      await page.getByRole("combobox", { name: "Add a comment" }).fill("");
+      await page
+        .getByRole("button", { name: /Comment actions/ })
+        .first()
+        .click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await expectNoViolations(page, "comment actions");
+      await page.keyboard.press("Escape");
       // The account menu and the workspace switcher, open.
       await settledGoto(page, `/workspace/${id}`);
       await page.getByRole("button", { name: "Account menu" }).click();

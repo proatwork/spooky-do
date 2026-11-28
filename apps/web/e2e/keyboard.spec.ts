@@ -44,8 +44,24 @@ let TAB = "Tab";
 /** Presses Tab until `target` has focus, checking the ring when it arrives. */
 async function tabTo(page: Page, target: Locator, backwards = false) {
   const isFocused = () => target.evaluate((el) => el === document.activeElement).catch(() => false);
+  // Head the way the target lies from the current focus: long pages (the admin's workspace list
+  // grows with every run) can hold more than MAX_TABS controls between them the other way.
+  // With nothing focused (say, the focused link left the page on navigation), Firefox starts Tab
+  // from where that element was, which may be anywhere: take one step to find out.
+  const nothingFocused = await page.evaluate(
+    () => !document.activeElement || document.activeElement === document.body,
+  );
+  if (nothingFocused) await page.keyboard.press(backwards ? `Shift+${TAB}` : TAB);
+  const precedes = await target
+    .evaluate((el) => {
+      const active = document.activeElement;
+      if (!active || active === document.body) return false;
+      return Boolean(el.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })
+    .catch(() => false);
+  const first = precedes ? true : backwards;
   // Firefox doesn't wrap from the end of the page back to its start, so try the other way too.
-  for (const reverse of [backwards, !backwards]) {
+  for (const reverse of [first, !first]) {
     const key = reverse ? `Shift+${TAB}` : TAB;
     for (let i = 0; i < MAX_TABS; i++) {
       if (await isFocused()) {
@@ -246,4 +262,69 @@ test("projects and tasks work from the keyboard alone (feature 003)", async ({
   await page.keyboard.type("A subtask");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: `${key}-3 A subtask` })).toBeVisible();
+});
+
+test("comments work from the keyboard alone (feature 004)", async ({
+  page,
+  browserName,
+}, testInfo) => {
+  TAB = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await signIn(page, ADMIN.email, ADMIN.password);
+  const id = await openWorkspace(page, FIRST_WORKSPACE);
+  const key = `C${unique(testInfo)
+    .replace(/[^A-Za-z0-9]/g, "")
+    .slice(-4)
+    .toUpperCase()}`;
+  const headers = { origin: new URL(page.url()).origin };
+  await page.request.post(`/api/workspaces/${id}/projects`, {
+    data: { name: "Keyboard comments", key },
+    headers,
+  });
+  await page.request.post(`/api/workspaces/${id}/projects/${key}/tasks`, {
+    data: { title: "Talk about it" },
+    headers,
+  });
+  await settledGoto(page, `/workspace/${id}/t/${key}-1`);
+  const activity = page.getByRole("list", { name: "Activity", exact: true });
+
+  // Post with a mention chosen by keyboard.
+  const box = page.getByRole("combobox", { name: "Add a comment" });
+  await tabTo(page, box);
+  await page.keyboard.type("Over to @Ana");
+  await expect(page.getByRole("option", { name: ADMIN.name })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("for review");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(activity.getByRole("link", { name: `@${ADMIN.name}` })).toBeVisible();
+  await expect(activity.getByText("Posting…")).toHaveCount(0);
+
+  // Edit it.
+  await tabTo(page, activity.getByRole("button", { name: /Comment actions/ }), true);
+  await page.keyboard.press("Enter");
+  await arrowTo(page, "Edit");
+  await page.keyboard.press("Enter");
+  const edit = page.getByRole("combobox", { name: "Edit comment" });
+  await expect(edit).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Over to the team");
+  await tabTo(page, page.getByRole("button", { name: "Save", exact: true }));
+  await page.keyboard.press("Enter");
+  await expect(activity.getByText("Over to the team")).toBeVisible();
+
+  // Delete it, confirming in the dialog.
+  await tabTo(page, activity.getByRole("button", { name: /Comment actions/ }), true);
+  await page.keyboard.press("Enter");
+  await arrowTo(page, "Delete");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await tabTo(page, dialog.getByRole("button", { name: "Delete" }));
+  await page.keyboard.press("Enter");
+  await expect(activity.getByText("Comment deleted")).toBeVisible();
+
+  // Filter with the arrow keys.
+  await tabTo(page, page.getByRole("radio", { name: "All activity" }), true);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Comments only" })).toBeChecked();
+  await expect(activity.getByRole("listitem")).toHaveCount(1);
 });

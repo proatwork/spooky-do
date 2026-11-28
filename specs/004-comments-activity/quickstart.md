@@ -41,3 +41,19 @@ Scenarios 1–7 and 9–15 also have automated tests. Record manual results belo
 
 | # | Date | Result | Notes |
 |---|---|---|---|
+| 1 | 2026-11-28 | Pass (automated) | e2e `comments.spec.ts` in Chromium, Firefox and WebKit: formatted, link in a new tab with `noopener noreferrer`, kept after reload |
+| 2 | 2026-11-28 | Pass (automated) | e2e `comments.spec.ts`; the text is also absent from the timeline and activity API responses; server `security/comment-deletion.test.ts` checks every endpoint and `change_event` |
+| 3 | 2026-11-28 | Pass (automated) | e2e: the admin gets Delete only; the member has no actions on the admin's comment |
+| 4 | 2026-11-28 | Pass (automated) | e2e: archived-task notice, then the Viewer notice with no composer. In an archived project the page banner explains it once (the thread doesn't repeat it) |
+| 5 | 2026-11-28 | Pass (automated) | e2e: "Write something before sending." and "… This one has 10,001."; text kept |
+| 6 | 2026-11-28 | Pass (automated) | e2e: "2 comments" on the card and the list row |
+| 7 | 2026-11-28 | Pass (automated) | e2e `timeline.spec.ts`: 14 entries in order, each sentence as in the spec, ONB-1 "archived ONB-2 … with its subtasks" |
+| 8 | 2026-11-28 | Pass (automated) | web `timeline-sentences.test.ts`: "moved this to {column}", "renamed this to …" for records without before-values |
+| 9 | 2026-11-28 | Pass (automated) | e2e: "Comments only" kept after a reload |
+| 10 | 2026-11-28 | Pass (automated) | e2e: "@Ano" picked with Enter; link to `#member-{id}`, scrolled into view; follows a rename; "(No longer in this workspace)" after removal |
+| 11 | 2026-11-28 | Pass (automated) | e2e: "No one in this workspace matches "zzz"."; posted as plain text |
+| 12 | 2026-11-28 | Pass (automated) | e2e: newest first, links to the task, excerpts, no deleted comment; server `project-activity.test.ts` covers the per-subtask archive rule |
+| 13 | 2026-11-28 | Pass (automated) | e2e `live-comments.spec.ts`: comment, edit, delete and rename arrive within 5 s; the other person's typed text and focus stay; board count and Activity view follow |
+| 14 | 2026-11-28 | Pass (automated) | server `isolation/workspace-matrix.test.ts`: every new endpoint `NOT_FOUND` for outsiders (including B's comment through A's URL), `FORBIDDEN` for Viewer writes |
+| 15 | 2026-11-28 | Pass (automated) | e2e `perf-timeline.spec.ts` (Chromium, local `wrangler dev`): timeline 127 ms, activity 126 ms; earlier pages under 1 s each |
+| 16 | — | Not run | Needs a person with VoiceOver or NVDA. axe passes in both themes on the task page (timeline, mention suggestions open, comment menu) and the Activity view |

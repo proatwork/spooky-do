@@ -245,3 +245,51 @@ export function seedTasks(workspaceId: string, projectId: string, userId: string
 export async function afterPickup(page: Page) {
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
 }
+
+/**
+ * Seeds a long history straight in the e2e database (feature 004 SC-002): on `taskId`, `events`
+ * change records of which every fifth is a comment (so 2,500 gives 2,000 changes and 500
+ * comments); and on `projectTaskId`, `projectEvents` more, for the project's activity. One
+ * recursive `INSERT … SELECT` each, with distinct per-task sequences after the task's creation.
+ */
+export function seedHistory(opts: {
+  workspaceId: string;
+  projectId: string;
+  userId: string;
+  taskId: string;
+  events: number;
+  projectTaskId: string;
+  projectEvents: number;
+}) {
+  const { workspaceId, projectId, userId, taskId, projectTaskId } = opts;
+  for (const id of [workspaceId, projectId, userId, taskId, projectTaskId]) {
+    if (!/^[A-Za-z0-9]+$/.test(id)) throw new Error(`Unexpected id: ${id}`);
+  }
+  for (const n of [opts.events, opts.projectEvents]) {
+    if (!Number.isInteger(n) || n < 1) throw new Error(`Unexpected count: ${n}`);
+  }
+  // Older than anything the test does next, newest last.
+  const base = Date.now() - opts.events - opts.projectEvents - 60_000;
+  const events = (subject: string, count: number, start: number, comments: boolean) => `
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count})
+    INSERT INTO change_event (id, workspace_id, project_id, subject_type, subject_id, sequence,
+      action, actor_id, via, changes, created_at)
+    SELECT lower(hex(randomblob(16))), '${workspaceId}', '${projectId}', 'task', '${subject}',
+      i + 1,
+      CASE WHEN ${comments ? 1 : 0} AND i % 5 = 0 THEN 'comment.created' ELSE 'task.updated' END,
+      '${userId}', 'app',
+      CASE WHEN ${comments ? 1 : 0} AND i % 5 = 0
+        THEN json_object('commentId', 'sc' || i || '${subject}')
+        ELSE json_object('priority', CASE i % 2 WHEN 0 THEN 'high' ELSE 'low' END) END,
+      ${start} + i
+    FROM n;`;
+  runE2eSql(`
+    ${events(projectTaskId, opts.projectEvents, base, false)}
+    ${events(taskId, opts.events, base + opts.projectEvents, true)}
+    WITH RECURSIVE n(i) AS (SELECT 5 UNION ALL SELECT i + 5 FROM n WHERE i + 5 <= ${opts.events})
+    INSERT INTO comment (id, workspace_id, project_id, task_id, author_id, body, created_at)
+    SELECT 'sc' || i || '${taskId}', '${workspaceId}', '${projectId}', '${taskId}', '${userId}',
+      'Seeded comment ' || i, ${base + opts.projectEvents} + i
+    FROM n;
+    UPDATE task SET comment_count = ${Math.floor(opts.events / 5)} WHERE id = '${taskId}';`);
+}
