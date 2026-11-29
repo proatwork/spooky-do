@@ -18,6 +18,8 @@ import {
 
 /** More than any page has focusable elements before the one we want. */
 const MAX_TABS = 80;
+/** For flows that Tab through more than one long page. */
+const LONG_FLOW_TIMEOUT_MS = 90_000;
 
 /** Fails unless the focused element shows a focus ring (an outline wider than 0). */
 async function expectFocusRing(page: Page) {
@@ -436,6 +438,8 @@ test("Admin → Email and the digest choice work from the keyboard alone (featur
   browserName,
 }) => {
   TAB = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  // Two long pages walked with Tab; WebKit's Option+Tab is slow per press.
+  test.setTimeout(LONG_FLOW_TIMEOUT_MS);
   await signIn(page, ADMIN.email, ADMIN.password);
   // email.spec.ts set email up earlier in this project; a test needs only a saved setup.
   await settledGoto(page, "/admin/email");
