@@ -97,6 +97,8 @@ function SendingSection({ setup }: { setup: EmailSetup }) {
     run("test", async () => {
       const result = await sendTestEmail();
       store(result.setup);
+      // The test is a delivery-log entry too.
+      void queryClient.invalidateQueries({ queryKey: [...emailKeys.setup, "deliveries"] });
       return result.ok
         ? { text: t("adminEmail.testSent", { email: result.recipient }), error: false }
         : {

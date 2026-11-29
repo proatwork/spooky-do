@@ -99,7 +99,7 @@ export const MAX_DELIVERY_ERROR_LENGTH = 500;
 /** An API key longer than this is a paste mistake, not a key. */
 export const MAX_API_KEY_LENGTH = 500;
 
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 /**
  * The deployment's address (data-model.md `email_setup.app_url`): an `https://` origin, or

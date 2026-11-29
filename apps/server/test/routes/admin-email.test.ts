@@ -4,6 +4,7 @@
  */
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { setProviderSender } from "../../src/ports/email";
 import { getDb } from "../../src/repositories/db";
 import type { EmailSetupView } from "../../src/repositories/email-setup";
 import { API_KEY, fakeProvider, permanent, temporary } from "../support/email";
@@ -180,7 +181,7 @@ describe("email setup (FR-001–FR-007)", () => {
     expect(changed).toMatchObject({ enabled: false, testNeeded: true });
     expect((await post(a, "enable")).status).toBe(409);
 
-    // A failed test of a running setup records the reason but keeps it on.
+    // A failed test of a running setup leaves it on and its record unchanged.
     await post(a, "test");
     await post(a, "enable");
     fake.next.push(temporary("Service unavailable"));
@@ -188,11 +189,35 @@ describe("email setup (FR-001–FR-007)", () => {
     expect(failed.ok).toBe(false);
     expect(failed.setup).toMatchObject({
       enabled: true,
-      lastTest: { message: "Service unavailable" },
+      // The setup keeps its passing test; the failure is in the answer and the log.
+      lastTest: { ok: true, message: null },
     });
 
     const off = await post(a, "disable");
     expect(await json(off)).toMatchObject({ enabled: false });
+  });
+
+  it("doesn't count a test for credentials saved while it was sending (FR-004)", async () => {
+    await clearSetup();
+    const a = await admin();
+    await put(a, FORM);
+    const { apiKey: _key, ...withoutKey } = FORM;
+    // The provider answers only after another save of a new key.
+    let saved = false;
+    const restore = setProviderSender(() => ({
+      send: async () => {
+        if (!saved) {
+          saved = true;
+          await put(a, { ...withoutKey, apiKey: "re_other_key" });
+        }
+        return { messageId: "late" };
+      },
+    }));
+    const res = await json<{ ok: boolean; setup: EmailSetupView }>(await post(a, "test"));
+    restore();
+    expect(res.ok).toBe(true);
+    expect(res.setup.testNeeded).toBe(true);
+    expect((await post(a, "enable")).status).toBe(409);
   });
 
   it("records every change in the audit log, never the key (FR-006)", async () => {

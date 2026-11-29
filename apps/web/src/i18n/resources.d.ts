@@ -808,6 +808,7 @@ export default interface Resources {
       "doneTitle": "You're unsubscribed",
       "invalid": "This unsubscribe link isn't valid. Sign in and change your digest in your profile.",
       "invalidTitle": "This link doesn't work",
+      "loadFailed": "We couldn't check this link. Check your connection and try again.",
       "question": "Stop digest emails from {{appName}}?",
       "signIn": "Sign in",
       "toProfile": "Go to your profile"

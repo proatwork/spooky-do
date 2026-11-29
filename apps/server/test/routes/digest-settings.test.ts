@@ -71,20 +71,23 @@ describe("digest settings", () => {
     expect(await dueAt(u.id)).toBeNull();
   });
 
-  it("look back a day when the time zone changes, so the day's digest isn't skipped (US3 scenario 3)", async () => {
+  it("keep a digest that's due when the time zone changes or nothing changes (US3 scenario 3)", async () => {
     const u = await signedInUser();
     await put(u, { frequency: "daily", timeZone: "UTC" });
-    const before = Date.now();
+    const soon = Date.now() + 60_000;
+    await env.DB.prepare(`update "user" set "digestDueAt" = ? where id = ?`).bind(soon, u.id).run();
+    // Nothing changes: the due time stays.
+    await put(u, { frequency: "daily" });
+    await put(u, {});
+    expect(await dueAt(u.id)).toBe(soon);
+    // A new zone whose 08:00 comes later keeps the digest already due, so no day is skipped.
     await put(u, { timeZone: "Pacific/Kiritimati" });
-    const expected = nextDigestDue(
-      "daily",
-      "Pacific/Kiritimati",
-      before - 24 * 3_600_000,
-    ) as number;
-    const due = (await dueAt(u.id)) as number;
-    expect(Math.abs(due - expected)).toBeLessThan(24 * 3_600_000);
-    expect(due).toBeLessThanOrEqual(
-      nextDigestDue("daily", "Pacific/Kiritimati", Date.now()) as number,
+    const later = nextDigestDue("daily", "Pacific/Kiritimati", Date.now()) as number;
+    expect(await dueAt(u.id)).toBe(Math.min(soon, later));
+    // A new frequency schedules afresh.
+    await put(u, { frequency: "weekly" });
+    expect(new Date((await dueAt(u.id)) as number).getTime()).toBe(
+      nextDigestDue("weekly", "Pacific/Kiritimati", Date.now()) as number,
     );
   });
 

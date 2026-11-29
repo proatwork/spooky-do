@@ -191,7 +191,15 @@ export const adminEmailRoutes = new OpenAPIHono<AppEnv>()
     const view = await recordTest(
       c.env.DB,
       actor,
-      { ok, reason, provider: setup.provider, recipient: actor.email, messageId, deliveryId },
+      {
+        ok,
+        reason,
+        provider: setup.provider,
+        recipient: actor.email,
+        messageId,
+        deliveryId,
+        credentialsUpdatedAt: setup.credentials_updated_at,
+      },
       clock().now(),
     );
     return c.json({ ok, message: reason, recipient: actor.email, setup: view }, 200);

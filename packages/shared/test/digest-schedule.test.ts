@@ -99,8 +99,25 @@ describe("zonedTime", () => {
 describe("periods", () => {
   it("covers the 24 hours or 7 days before the scheduled time", () => {
     const due = at("2026-11-30T06:00:00Z");
-    expect(periodFor("daily", due)).toEqual({ start: due - 24 * HOUR, end: due });
-    expect(periodFor("weekly", due)).toEqual({ start: due - 7 * 24 * HOUR, end: due });
+    expect(periodFor("daily", due, "UTC")).toEqual({ start: due - 24 * HOUR, end: due });
+    expect(periodFor("weekly", due, null)).toEqual({ start: due - 7 * 24 * HOUR, end: due });
+  });
+
+  it("meet exactly across clock changes, so nothing is missed or listed twice", () => {
+    const zone = "America/New_York";
+    // 08:00 on Sat 31 Oct (EDT) and Sun 1 Nov (EST) are 25 hours apart.
+    const sat = nextDigestDue("daily", zone, Date.parse("2026-10-31T00:00:00Z")) as number;
+    const sun = nextDigestDue("daily", zone, sat) as number;
+    expect(sun - sat).toBe(25 * HOUR);
+    expect(periodFor("daily", sun, zone)).toEqual({ start: sat, end: sun });
+    // Spring: a 23-hour day.
+    const before = nextDigestDue("daily", zone, Date.parse("2027-03-13T00:00:00Z")) as number;
+    const after = nextDigestDue("daily", zone, before) as number;
+    expect(periodFor("daily", after, zone)).toEqual({ start: before, end: after });
+    // Weekly across the change.
+    const mon1 = nextDigestDue("weekly", zone, Date.parse("2026-10-27T00:00:00Z")) as number;
+    const mon2 = nextDigestDue("weekly", zone, mon1) as number;
+    expect(periodFor("weekly", mon2, zone).start).toBe(mon1);
   });
 
   it("keys a period by frequency and the local date", () => {

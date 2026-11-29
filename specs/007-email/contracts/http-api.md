@@ -44,7 +44,8 @@ attempts, provider, providerMessageId, error, entryCount, createdAt, updatedAt }
 - `enable` without a passing test is `EMAIL_TEST_NEEDED` (409).
 - `test` sends to the acting admin's own address and logs a `test` delivery. A provider refusal
   is a 200 with `ok: false` and the provider's reason, not an error. A failed test of a setup that
-  is on records the reason but leaves it on (as 001's sign-in providers do).
+  is on leaves it on and its test record unchanged (as 001's sign-in providers do); a test whose
+  credentials changed while it was sending counts for nothing.
 - Every write records an audit entry (FR-006). Non-deployment-admins get `FORBIDDEN` (FR-007).
 
 ## Digest settings (each person)

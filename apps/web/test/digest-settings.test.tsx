@@ -90,6 +90,23 @@ describe("Profile → Email digest", () => {
     expect(await screen.findByText("Digests are off.")).toBeTruthy();
   });
 
+  it("shows the next digest at once, before the server answers (spec 0.1 s)", async () => {
+    let answer: (r: Response) => void = () => {};
+    profile(
+      { ...AVAILABLE, frequency: "off", nextDigestAt: null },
+      {
+        "PUT /api/me/digest": () =>
+          new Promise<Response>((r) => {
+            answer = r;
+          }),
+      },
+    );
+    expect(await screen.findByText("Digests are off.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Weekly" }));
+    expect(await screen.findByText("Next digest: Monday at 08:00")).toBeTruthy();
+    answer(json({ ...AVAILABLE, frequency: "weekly" }));
+  });
+
   it("puts the current time zone first and saves a new one", async () => {
     const calls = profile(AVAILABLE, {
       "PUT /api/me/digest": (body) => json({ ...AVAILABLE, ...(body as object) }),

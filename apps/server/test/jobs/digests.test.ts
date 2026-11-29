@@ -209,6 +209,62 @@ describe("the scan", () => {
   });
 });
 
+describe("the scan, when things go wrong (review findings)", () => {
+  it("sends no backlog for a due time more than a period old", async () => {
+    const { t, now } = await dueTeam();
+    await saveEmailSetup(t.admin.id);
+    await setDue(t.admin.id, now - 25 * HOUR);
+    const q = fakeQueue();
+    expect(await scanDigests(envWith(q), now)).toBe(0);
+    expect(await deliveries(t.admin.id)).toEqual([]);
+    expect(await dueAt(t.admin.id)).toBeGreaterThan(now);
+  });
+
+  it("claims nothing when a settings save moved the due time after the scan read it", async () => {
+    const { t, now } = await dueTeam();
+    await saveEmailSetup(t.admin.id);
+    const { advanceAndClaim, duePeople } = await import("../../src/repositories/digests");
+    const [person] = await duePeople(env.DB, now);
+    if (!person) throw new Error("not due");
+    await setDue(t.admin.id, now + HOUR);
+    const claimedIds = await advanceAndClaim(
+      env.DB,
+      [{ person, nextDueAt: now + 24 * HOUR }],
+      [
+        {
+          deliveryId: "movedclaim",
+          person,
+          periodKey: "daily:moved",
+          period: { start: 0, end: person.dueAt as number },
+        },
+      ],
+      now,
+    );
+    expect(claimedIds).toEqual([]);
+    expect(await deliveries(t.admin.id)).toEqual([]);
+    expect(await dueAt(t.admin.id)).toBe(now + HOUR);
+  });
+
+  it("puts claims back when their sends can't be enqueued, so a retry claims them again", async () => {
+    const { t, now } = await dueTeam();
+    await saveEmailSetup(t.admin.id);
+    const failing = {
+      ...env,
+      EMAIL_QUEUE: {
+        send: async () => {},
+        sendBatch: async () => {
+          throw new Error("queue down");
+        },
+      },
+    } as unknown as Env;
+    await expect(scanDigests(failing, now)).rejects.toThrow("queue down");
+    expect(await deliveries(t.admin.id)).toEqual([]);
+    expect(await dueAt(t.admin.id)).toBe(now - 60_000);
+    const q = fakeQueue();
+    expect(await scanDigests(envWith(q), now)).toBe(1);
+  });
+});
+
 /** Claims Bo's digest and returns its delivery ID. */
 async function claimed(now: number): Promise<string> {
   const q = fakeQueue();

@@ -78,7 +78,8 @@
         "queue": "ppm-email",
         "max_batch_size": 10,
         "max_batch_timeout": 1,
-        "max_retries": 5,
+        // Above the 5 send attempts, so the job records a failure itself (jobs/handlers.ts).
+        "max_retries": 10,
         "max_concurrency": 2,
         "dead_letter_queue": "ppm-email-dlq"
       }

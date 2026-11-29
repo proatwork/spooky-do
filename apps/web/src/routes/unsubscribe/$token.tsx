@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthLayout, AuthTitle } from "../../components/shell/AuthLayout";
 import { Button } from "../../components/ui/button";
 import { ErrorText } from "../../components/ui/field";
-import { Skeleton } from "../../components/ui/states";
+import { ErrorState, Skeleton } from "../../components/ui/states";
 import { ApiError } from "../../lib/api";
 import { confirmUnsubscribe, unsubscribeCheckQuery } from "../../lib/email";
 
@@ -42,13 +42,21 @@ function UnsubscribePage() {
     }
   }
 
-  const invalid = state === "invalid" || check.isError || check.data?.valid === false;
+  // Only the server's "not valid" is an invalid link; a dropped connection can be retried.
+  const invalid = state === "invalid" || check.data?.valid === false;
+  const doneHeading = useRef<HTMLHeadingElement>(null);
+  // The button is gone once it worked: focus moves to the answer (WCAG 2.4.3).
+  useEffect(() => {
+    if (state === "done") doneHeading.current?.focus();
+  }, [state]);
 
   return (
     <AuthLayout>
       {state === "done" ? (
         <>
-          <AuthTitle>{t("unsubscribe.doneTitle")}</AuthTitle>
+          <h1 ref={doneHeading} tabIndex={-1} className="text-xl font-semibold text-ink">
+            {t("unsubscribe.doneTitle")}
+          </h1>
           <p role="status" className="text-sm text-ink">
             {t("unsubscribe.done")}
           </p>
@@ -64,6 +72,12 @@ function UnsubscribePage() {
             {t("unsubscribe.signIn")}
           </Link>
         </>
+      ) : check.isError ? (
+        <ErrorState
+          message={t("unsubscribe.loadFailed")}
+          onRetry={() => check.refetch()}
+          retrying={check.isFetching}
+        />
       ) : !check.data ? (
         <Skeleton rows={2} />
       ) : (

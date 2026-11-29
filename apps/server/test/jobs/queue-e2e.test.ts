@@ -3,6 +3,7 @@
  * feature 006 research R9). Nothing here drains by hand.
  */
 import { describe, expect, it, vi } from "vitest";
+import { EMAIL_QUEUE_MAX_RETRIES } from "../../src/jobs/handlers";
 import wrangler from "../../wrangler.jsonc?raw";
 import { comment, mention } from "../support/comments";
 import { notificationsOf } from "../support/notifications";
@@ -44,7 +45,7 @@ describe("the outbox Queue", () => {
     expect(config.queues.consumers[1]).toMatchObject({
       queue: "ppm-email",
       max_batch_size: 10,
-      max_retries: 5,
+      max_retries: EMAIL_QUEUE_MAX_RETRIES,
       max_concurrency: 2,
       dead_letter_queue: "ppm-email-dlq",
     });

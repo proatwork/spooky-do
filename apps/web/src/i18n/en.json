@@ -827,6 +827,7 @@
     "toProfile": "Go to your profile",
     "invalidTitle": "This link doesn't work",
     "invalid": "This unsubscribe link isn't valid. Sign in and change your digest in your profile.",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "loadFailed": "We couldn't check this link. Check your connection and try again."
   }
 }

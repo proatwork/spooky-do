@@ -11,6 +11,7 @@ export function Switch({
   onCheckedChange,
   disabled = false,
   hideLabel = false,
+  describedBy,
 }: {
   label: string;
   checked: boolean;
@@ -18,6 +19,8 @@ export function Switch({
   disabled?: boolean;
   /** Keeps the label for screen readers only, e.g. in a table cell under a column heading. */
   hideLabel?: boolean;
+  /** The id of text that explains the switch, e.g. why it's unavailable. */
+  describedBy?: string | undefined;
 }) {
   return (
     <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink has-disabled:cursor-not-allowed has-disabled:opacity-50">
@@ -27,6 +30,7 @@ export function Switch({
           role="switch"
           // Native checkboxes expose their state already; stated for tools that read only ARIA.
           aria-checked={checked}
+          aria-describedby={describedBy}
           checked={checked}
           disabled={disabled}
           onChange={(e) => onCheckedChange(e.currentTarget.checked)}

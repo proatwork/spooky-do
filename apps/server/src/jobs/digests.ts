@@ -32,12 +32,19 @@ import {
   duePeople,
   markRun,
   recordAttempt,
+  releaseClaims,
   sendContext,
 } from "../repositories/digests";
 import { getSetup } from "../repositories/email-setup";
 import { peopleAndColumns } from "../repositories/notifications";
 
 export type EmailJob = { kind: "scan" } | { kind: "send"; deliveryId: string };
+
+const DAY_MS = 24 * 60 * 60_000;
+
+function periodLengthMs(frequency: "daily" | "weekly"): number {
+  return frequency === "weekly" ? 7 * DAY_MS : DAY_MS;
+}
 
 /** The digest scan (research R4, R5). Returns how many sends it enqueued. */
 export async function scanDigests(env: Env, now: number): Promise<number> {
@@ -54,20 +61,39 @@ export async function scanDigests(env: Env, now: number): Promise<number> {
   for (const person of batch) {
     advances.push({ person, nextDueAt: nextDigestDue(person.frequency, person.timeZone, now) });
     // Not scheduled yet: schedule without sending (research R3). Off, deactivated or in no
-    // workspace: move on without a digest (FR-012, FR-023).
+    // workspace: move on without a digest (FR-012, FR-023). Overdue by more than a period (scans
+    // stopped, or email was only now set up): no backlog goes out (spec Edge Cases).
     if (person.dueAt === null || person.skip || setup.enabled !== 1) continue;
+    if (now - person.dueAt > periodLengthMs(person.frequency)) continue;
     claims.push({
       deliveryId: newId(),
       person,
       periodKey: periodKey(person.frequency, person.dueAt, person.timeZone),
-      period: periodFor(person.frequency, person.dueAt),
+      period: periodFor(person.frequency, person.dueAt, person.timeZone),
     });
   }
   const claimed = await advanceAndClaim(env.DB, advances, claims, now);
   if (claimed.length > 0) {
-    await env.EMAIL_QUEUE.sendBatch(
-      claimed.map((deliveryId) => ({ body: { kind: "send", deliveryId } satisfies EmailJob })),
-    );
+    try {
+      await env.EMAIL_QUEUE.sendBatch(
+        claimed.map((deliveryId) => ({ body: { kind: "send", deliveryId } satisfies EmailJob })),
+      );
+    } catch (error) {
+      // Nothing was queued: put the claims back so the retried scan makes them again.
+      const next = new Map(advances.map((a) => [a.person.id, a.nextDueAt]));
+      await releaseClaims(
+        env.DB,
+        claims
+          .filter((c) => claimed.includes(c.deliveryId))
+          .map((c) => ({
+            deliveryId: c.deliveryId,
+            userId: c.person.id,
+            dueAt: c.person.dueAt as number,
+            nextDueAt: next.get(c.person.id) ?? null,
+          })),
+      );
+      throw error;
+    }
   }
   if (due.length > DIGEST_SCAN_CLAIM_LIMIT) {
     await env.EMAIL_QUEUE.send({ kind: "scan" } satisfies EmailJob);

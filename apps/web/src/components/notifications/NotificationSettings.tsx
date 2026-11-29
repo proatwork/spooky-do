@@ -112,12 +112,13 @@ export function NotificationSettings() {
                           hideLabel
                           checked={!offInApp && data.email[emailType]}
                           disabled={offInApp}
+                          describedBy={offInApp ? `email-off-${emailType}` : undefined}
                           onCheckedChange={(on) =>
                             done(updateEmailSettingOptimistically(queryClient, emailType, on))
                           }
                         />
                         {offInApp ? (
-                          <span className="text-xs text-muted">
+                          <span id={`email-off-${emailType}`} className="text-xs text-muted">
                             {t("notificationSettings.offInApp")}
                           </span>
                         ) : null}

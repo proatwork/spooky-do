@@ -22,9 +22,6 @@ export interface DigestPreference {
   timeZone: string | null;
 }
 
-/** A time-zone change looks back this far, so it never skips the day's digest (spec US3 scenario 3). */
-export const TIME_ZONE_LOOKBACK_MS = 24 * 60 * 60_000;
-
 const viewSql = (userId: string) =>
   sql`select u."digestDueAt" as due_at,
       exists (select 1 from email_setup s where s.id = ${SETUP_ID} and s.enabled = 1) as email_on
@@ -60,9 +57,12 @@ export async function getDigestSettings(
 }
 
 /**
- * Saves the frequency or time zone and the next due time in the same write (research R3). A new
- * time zone looks back a day: if its 08:00 today hasn't been sent, the next scan sends it, and
- * the unique period key stops a second one (FR-022).
+ * Saves the frequency or time zone and the next due time in the same write (research R3):
+ * - a new frequency schedules from now;
+ * - a new time zone keeps the digest already due if it comes before the new zone's next 08:00,
+ *   so the change never skips a day; the unique period key stops a second one (FR-022);
+ * - a save that changes neither leaves the due time alone, so it can't push back a digest that
+ *   is due now.
  */
 export async function updateDigestSettings(
   d1: D1Database,
@@ -75,14 +75,24 @@ export async function updateDigestSettings(
     frequency: patch.frequency ?? current.frequency,
     timeZone: patch.timeZone !== undefined ? patch.timeZone : current.timeZone,
   };
-  const zoneChanged = patch.timeZone !== undefined && patch.timeZone !== current.timeZone;
-  const after = zoneChanged && patch.frequency === undefined ? now - TIME_ZONE_LOOKBACK_MS : now;
-  const dueAt = nextDigestDue(next.frequency, next.timeZone, after);
+  const frequencyChanged = next.frequency !== current.frequency;
+  const zoneChanged = next.timeZone !== current.timeZone;
+  const newDue = nextDigestDue(next.frequency, next.timeZone, now);
+  const due = frequencyChanged
+    ? sql<number | null>`${newDue}`
+    : zoneChanged && newDue !== null
+      ? sql<number | null>`case when "digestDueAt" is not null and "digestDueAt" < ${newDue}
+          then "digestDueAt" else ${newDue} end`
+      : null;
   const db = getDb(d1);
   const [, view] = await db.batch([
     db.k
       .updateTable("user")
-      .set({ digestFrequency: next.frequency, timeZone: next.timeZone, digestDueAt: dueAt })
+      .set({
+        digestFrequency: next.frequency,
+        timeZone: next.timeZone,
+        ...(due ? { digestDueAt: due } : {}),
+      })
       .where("id", "=", userId),
     raw(db, viewSql(userId)),
   ]);

@@ -76,8 +76,8 @@ export interface Claim {
 /**
  * Advances everyone's due time and claims a pending delivery for each digest to send, in one
  * batch. The unique `(user_id, period_key)` makes a repeated or concurrent scan claim nothing
- * (FR-022); the due-time guard keeps a later save from being overwritten. Returns the IDs of the
- * deliveries this call claimed.
+ * (FR-022); the due-time guards on both the claim and the advance keep a settings save made in
+ * between from being overwritten or doubled. Returns the IDs of the deliveries this call claimed.
  */
 export async function advanceAndClaim(
   d1: D1Database,
@@ -88,24 +88,20 @@ export async function advanceAndClaim(
   if (advances.length === 0 && claims.length === 0) return [];
   const db = getDb(d1);
   const statements = [
+    // Only while the person's due time is still the one the scan read: a settings save in
+    // between moved it, and the next scan handles the new schedule instead.
     ...claims.map((c) =>
-      db.k
-        .insertInto("email_delivery")
-        .values({
-          id: c.deliveryId,
-          user_id: c.person.id,
-          recipient: c.person.email,
-          kind: "digest",
-          period_key: c.periodKey,
-          period_start: c.period.start,
-          period_end: c.period.end,
-          status: "pending",
-          attempts: 0,
-          created_at: now,
-          updated_at: now,
-        })
-        .onConflict((oc) => oc.doNothing())
-        .returning("id"),
+      raw(
+        db,
+        sql`insert into email_delivery (id, user_id, recipient, kind, period_key, period_start,
+            period_end, status, attempts, created_at, updated_at)
+          select ${c.deliveryId}, ${c.person.id}, ${c.person.email}, 'digest', ${c.periodKey},
+            ${c.period.start}, ${c.period.end}, 'pending', 0, ${now}, ${now}
+          where exists (select 1 from "user" u where u.id = ${c.person.id}
+            and u."digestDueAt" = ${c.person.dueAt})
+          on conflict do nothing
+          returning id`,
+      ),
     ),
     ...advances.map(({ person, nextDueAt }) =>
       db.k
@@ -124,6 +120,41 @@ export async function advanceAndClaim(
   return results
     .slice(0, claims.length)
     .flatMap((r) => (r.rows[0]?.id ? [r.rows[0].id as string] : []));
+}
+
+/**
+ * Undoes claims whose sends couldn't be enqueued: drops the pending rows and puts the due times
+ * back, so the retried scan claims them again instead of losing the period's digests.
+ */
+export async function releaseClaims(
+  d1: D1Database,
+  claims: readonly {
+    deliveryId: string;
+    userId: string;
+    dueAt: number;
+    nextDueAt: number | null;
+  }[],
+): Promise<void> {
+  if (claims.length === 0) return;
+  const db = getDb(d1);
+  await db.batch(
+    claims.flatMap((c) => [
+      db.k
+        .deleteFrom("email_delivery")
+        .where("id", "=", c.deliveryId)
+        .where("status", "=", "pending")
+        .where("attempts", "=", 0),
+      db.k
+        .updateTable("user")
+        .set({ digestDueAt: c.dueAt })
+        .where("id", "=", c.userId)
+        .where((eb) =>
+          c.nextDueAt === null
+            ? eb("digestDueAt", "is", null)
+            : eb("digestDueAt", "=", c.nextDueAt),
+        ),
+    ]),
+  );
 }
 
 /** Marks a scan that claimed nothing, so Admin → Email shows the run (FR-033). */
@@ -244,6 +275,24 @@ export async function recordAttempt(
   await getDb(d1)
     .k.updateTable("email_delivery")
     .set({ ...update, error, updated_at: now })
+    .where("id", "=", deliveryId)
+    .where("status", "=", "pending")
+    .execute();
+}
+
+/**
+ * Fails a pending digest whose job kept failing outside the provider (a database error, say),
+ * so the log shows it instead of a row pending forever (FR-030).
+ */
+export async function failPending(
+  d1: D1Database,
+  deliveryId: string,
+  reason: string,
+  now: number,
+): Promise<void> {
+  await getDb(d1)
+    .k.updateTable("email_delivery")
+    .set({ status: "failed", error: reason.slice(0, MAX_DELIVERY_ERROR_LENGTH), updated_at: now })
     .where("id", "=", deliveryId)
     .where("status", "=", "pending")
     .execute();

@@ -109,12 +109,32 @@ export function nextDigestDue(
   throw new Error("No digest time within 9 days");
 }
 
-/** The period a digest covers, from its scheduled time (research R4). */
+/**
+ * The period a digest covers (research R4): from the previous scheduled time in the person's zone
+ * to this one. Taken from the schedule, not a fixed 24 hours, so periods meet exactly across a
+ * clock change (a 23- or 25-hour day) and nothing is missed or listed twice.
+ */
 export function periodFor(
   frequency: Exclude<DigestFrequency, "off">,
   dueAt: number,
+  timeZone: string | null,
 ): { start: number; end: number } {
-  return { start: dueAt - (frequency === "weekly" ? 7 : 1) * DAY_MS, end: dueAt };
+  const zone = timeZone ?? UTC;
+  const p = localParts(dueAt, zone);
+  const back = frequency === "weekly" ? 7 : 1;
+  const previous = new Date(Date.UTC(p.year, p.month - 1, p.day - back));
+  // The same local time on the earlier day; minutes past the hour carry over unchanged.
+  const sameHourToday = zonedTime(p.year, p.month, p.day, p.hour, zone);
+  const start =
+    zonedTime(
+      previous.getUTCFullYear(),
+      previous.getUTCMonth() + 1,
+      previous.getUTCDate(),
+      p.hour,
+      zone,
+    ) +
+    (dueAt - sameHourToday);
+  return { start, end: dueAt };
 }
 
 /** One key per person and period, e.g. `daily:2026-11-30` (data-model.md `email_delivery.period_key`). */

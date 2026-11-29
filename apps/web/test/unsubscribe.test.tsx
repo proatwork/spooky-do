@@ -46,6 +46,8 @@ describe("/unsubscribe/$token", () => {
       ),
     ).toBeTruthy();
     expect(callsTo(calls, "POST", `/api/unsubscribe/${TOKEN}`)).toHaveLength(1);
+    // The button is gone, so focus moves to the answer.
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("You're unsubscribed"));
     expect(screen.getByRole("link", { name: "Go to your profile" }).getAttribute("href")).toBe(
       "/profile",
     );
@@ -60,6 +62,25 @@ describe("/unsubscribe/$token", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Unsubscribe from digests" })).toBeNull();
     expect(screen.getByRole("link", { name: "Sign in" })).toBeTruthy();
+  });
+
+  it("offers a retry, not an invalid-link message, when the check can't reach the server", async () => {
+    let fail = true;
+    page({
+      [`GET /api/unsubscribe/${TOKEN}`]: () =>
+        fail
+          ? json({ code: "INTERNAL_ERROR", message: "x" }, 500)
+          : json({ valid: true, appName: "Acme PM" }),
+    });
+    expect(
+      await screen.findByText("We couldn't check this link. Check your connection and try again."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/This unsubscribe link isn't valid/)).toBeNull();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
+    expect(
+      await screen.findByRole("heading", { name: "Stop digest emails from Acme PM?" }),
+    ).toBeTruthy();
   });
 
   it("says so when the server refuses the link at the button", async () => {

@@ -7,6 +7,7 @@
 import { DIGEST_SCAN_EVERY_MINUTES } from "@ppm/shared";
 import { clock } from "../ports/clock";
 import { type OutboxMessage, wakeOutbox } from "../ports/jobs";
+import { failPending } from "../repositories/digests";
 import { hasStaleUndelivered } from "../repositories/outbox";
 import { type EmailJob, scanDigests, sendDigest } from "./digests";
 import { drainOutbox } from "./outbox-drain";
@@ -21,6 +22,16 @@ export const SWEEP_AGE_MS = 30_000;
 export const EMAIL_QUEUE_NAME = "ppm-email";
 /** The wait before retrying a message that failed for a reason other than the provider's. */
 export const EMAIL_ERROR_RETRY_S = 60;
+/** Cloudflare Queues' longest retry delay; a provider's longer `Retry-After` is cut to it. */
+export const QUEUE_MAX_DELAY_S = 43_200;
+/**
+ * `max_retries` of `ppm-email` in wrangler.jsonc: above the provider's 5 attempts, so the last
+ * delivery is the job's own and can record the failure instead of going to the DLQ silently.
+ */
+export const EMAIL_QUEUE_MAX_RETRIES = 10;
+/** The log's reason when a send keeps failing for a reason that isn't the provider's. */
+export const INTERNAL_SEND_ERROR =
+  "The digest couldn't be built or recorded. Check the Worker's logs.";
 
 export type QueueMessage = OutboxMessage | EmailJob;
 
@@ -48,12 +59,19 @@ async function emailBatch(batch: MessageBatch<EmailJob>, workerEnv: Env): Promis
         continue;
       }
       const outcome = await sendDigest(workerEnv, job.deliveryId, clock().now());
-      if ("retryAfterS" in outcome) message.retry({ delaySeconds: outcome.retryAfterS });
-      else message.ack();
+      if ("retryAfterS" in outcome) {
+        message.retry({ delaySeconds: Math.min(outcome.retryAfterS, QUEUE_MAX_DELAY_S) });
+      } else message.ack();
     } catch (error) {
       // No addresses or contents in logs (FR-034): the error's name only.
       console.error("email job failed", error instanceof Error ? error.name : "unknown");
-      message.retry({ delaySeconds: EMAIL_ERROR_RETRY_S });
+      const job = message.body;
+      if (job.kind === "send" && message.attempts > EMAIL_QUEUE_MAX_RETRIES) {
+        await failPending(workerEnv.DB, job.deliveryId, INTERNAL_SEND_ERROR, clock().now()).catch(
+          () => {},
+        );
+        message.ack();
+      } else message.retry({ delaySeconds: EMAIL_ERROR_RETRY_S });
     }
   }
 }

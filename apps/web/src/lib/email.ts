@@ -2,7 +2,12 @@
  * Email digests in the web app (feature 007 contracts/http-api.md): Admin → Email for deployment
  * admins, and each person's digest settings.
  */
-import type { DeliveryStatus, DigestFrequency, EmailProvider } from "@ppm/shared";
+import {
+  type DeliveryStatus,
+  type DigestFrequency,
+  type EmailProvider,
+  nextDigestDue,
+} from "@ppm/shared";
 import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { useTranslation } from "react-i18next";
@@ -104,13 +109,24 @@ export async function saveDigestOptimistically(
   const write = ++digestWrite;
   await queryClient.cancelQueries({ queryKey: digestKeys.settings });
   const before = queryClient.getQueryData<DigestSettings>(digestKeys.settings);
-  if (before) queryClient.setQueryData(digestKeys.settings, { ...before, ...patch });
+  if (before) {
+    const shown = { ...before, ...patch };
+    // The "Next digest" line changes at once too (spec "0.1 seconds").
+    const nextDigestAt = shown.emailAvailable
+      ? nextDigestDue(shown.frequency, shown.timeZone, Date.now())
+      : null;
+    queryClient.setQueryData(digestKeys.settings, { ...shown, nextDigestAt });
+  }
   try {
     const next = await saveDigestSettings(patch);
     if (write === digestWrite) queryClient.setQueryData(digestKeys.settings, next);
     if (patch.timeZone !== undefined) void queryClient.invalidateQueries({ queryKey: ["me"] });
   } catch (error) {
-    if (before && write === digestWrite) queryClient.setQueryData(digestKeys.settings, before);
+    // `before` may itself be an unconfirmed choice when saves overlap: ask the server instead.
+    if (write === digestWrite) {
+      if (before) queryClient.setQueryData(digestKeys.settings, before);
+      void queryClient.invalidateQueries({ queryKey: digestKeys.settings });
+    }
     throw error;
   }
 }

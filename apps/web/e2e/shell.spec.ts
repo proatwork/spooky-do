@@ -12,7 +12,14 @@ import {
   signInAsAdmin,
 } from "./support";
 
-const ADMIN_PAGES = ["Workspaces", "Users", "Sign-in methods", "Company domains", "Audit log"];
+const ADMIN_PAGES = [
+  "Workspaces",
+  "Users",
+  "Sign-in methods",
+  "Email",
+  "Company domains",
+  "Audit log",
+];
 const PHONE = { width: 375, height: 800 };
 const NARROWEST = { width: 320, height: 720 };
 

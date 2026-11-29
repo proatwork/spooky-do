@@ -199,6 +199,8 @@ export interface TestOutcome {
   recipient: string;
   messageId: string | null;
   deliveryId: string;
+  /** The setup's credential time when the test started: a change since voids the result. */
+  credentialsUpdatedAt: number;
 }
 
 /** Records a test email: the setup's last test, a `test` delivery, and the audit entry. */
@@ -213,9 +215,14 @@ export async function recordTest(
     db.k
       .updateTable("email_setup")
       .set({
-        last_test_message: outcome.reason,
-        // A failed test of a setup that is on only records its reason, as 001's providers do:
-        // a passing test stays on record (the FR-004 CHECK), and a passing setup keeps sending.
+        // A failed test of a setup that is on changes nothing on the setup, as 001's providers
+        // do: a passing test stays on record (the FR-004 CHECK) and it keeps sending. The
+        // failure shows in the answer and the delivery log.
+        last_test_message: outcome.ok
+          ? null
+          : sql<
+              string | null
+            >`case when enabled = 1 then last_test_message else ${outcome.reason} end`,
         last_test_at: outcome.ok
           ? now
           : sql<number>`case when enabled = 1 then last_test_at else ${now} end`,
@@ -223,7 +230,9 @@ export async function recordTest(
           ? 1
           : sql<0 | 1>`case when enabled = 1 then last_test_ok else 0 end`,
       })
-      .where("id", "=", SETUP_ID),
+      .where("id", "=", SETUP_ID)
+      // Credentials saved while the test was sending weren't tested (FR-004).
+      .where("credentials_updated_at", "=", outcome.credentialsUpdatedAt),
     db.k.insertInto("email_delivery").values({
       id: outcome.deliveryId,
       user_id: actor.userId,

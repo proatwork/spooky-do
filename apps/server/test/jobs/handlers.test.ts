@@ -2,7 +2,11 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import {
+  EMAIL_ERROR_RETRY_S,
+  EMAIL_QUEUE_MAX_RETRIES,
   EMAIL_QUEUE_NAME,
+  INTERNAL_SEND_ERROR,
+  QUEUE_MAX_DELAY_S,
   type QueueMessage,
   queue,
   RETENTION_CRON,
@@ -147,5 +151,83 @@ describe("the email queue (feature 007 research R5)", () => {
     expect(q.sent).toEqual([{ kind: "scan" }]);
     await scheduled({ ...at("2026-11-30T03:15:00Z"), cron: RETENTION_CRON }, fakeEnv);
     expect(q.sent).toEqual([{ kind: "scan" }]);
+  });
+});
+
+describe("the email queue's limits", () => {
+  function message(body: unknown, attempts = 1) {
+    return { body, ack: vi.fn(), retry: vi.fn(), attempts, id: "m", timestamp: new Date() };
+  }
+  const batchOf = (m: ReturnType<typeof message>) =>
+    ({
+      queue: EMAIL_QUEUE_NAME,
+      messages: [m],
+      ackAll: vi.fn(),
+      retryAll: vi.fn(),
+    }) as unknown as MessageBatch<QueueMessage>;
+
+  async function pendingDelivery(userId: string, id: string) {
+    const now = Date.now();
+    await env.DB.prepare(
+      "insert into email_delivery (id, user_id, recipient, kind, period_key, period_start, period_end, status, created_at, updated_at) values (?, ?, 'x@example.com', 'digest', ?, 0, ?, 'pending', ?, ?)",
+    )
+      .bind(id, userId, `daily:${id}`, now + 3_600_000, now, now)
+      .run();
+  }
+
+  it("cuts a provider's Retry-After to the queue's longest delay", async () => {
+    const restore = setProviderSender(() => ({
+      send: async () => {
+        throw new EmailSendError(false, "Slow down", 172_800);
+      },
+    }));
+    const t = await team();
+    await saveEmailSetup(t.admin.id);
+    const { project } = await createProject(t);
+    const task = await createTask(t, project.key, { title: "Long wait" });
+    await comment(t, task.ref, `Hi ${mention(t.admin)}`);
+    await settle();
+    await pendingDelivery(t.admin.id, "longwaitdelivery");
+    const m = message({ kind: "send", deliveryId: "longwaitdelivery" });
+    await queue(batchOf(m), env);
+    expect(m.retry).toHaveBeenCalledWith({ delaySeconds: QUEUE_MAX_DELAY_S });
+    restore();
+  });
+
+  it("records a failure instead of retrying forever when the job itself keeps failing", async () => {
+    const t = await team();
+    await pendingDelivery(t.admin.id, "brokendelivery");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Batches fail (the send's reads), single statements work (the failure record).
+    const db = new Proxy(env.DB, {
+      get(target, prop, receiver) {
+        if (prop === "batch") return () => Promise.reject(new Error("D1 down"));
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const broken = { ...env, DB: db } as unknown as Env;
+    const status = async () =>
+      await env.DB.prepare(
+        "select status, error from email_delivery where id = 'brokendelivery'",
+      ).first<{
+        status: string;
+        error: string | null;
+      }>();
+
+    const early = message({ kind: "send", deliveryId: "brokendelivery" }, 2);
+    await queue(batchOf(early), broken);
+    expect(early.retry).toHaveBeenCalledWith({ delaySeconds: EMAIL_ERROR_RETRY_S });
+    expect((await status())?.status).toBe("pending");
+
+    const last = message(
+      { kind: "send", deliveryId: "brokendelivery" },
+      EMAIL_QUEUE_MAX_RETRIES + 1,
+    );
+    await queue(batchOf(last), broken);
+    expect(last.ack).toHaveBeenCalledOnce();
+    expect(last.retry).not.toHaveBeenCalled();
+    expect(await status()).toEqual({ status: "failed", error: INTERNAL_SEND_ERROR });
+    vi.restoreAllMocks();
   });
 });

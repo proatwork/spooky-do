@@ -14,12 +14,15 @@ export function SegmentedControl<V extends string>({
   onValueChange,
   options,
   disabled = false,
+  describedBy,
 }: {
   label: ReactNode;
   value: V;
   onValueChange: (value: V) => void;
   options: readonly RadioOption<V>[];
   disabled?: boolean;
+  /** The id of text that explains the choice, e.g. why it's unavailable. */
+  describedBy?: string | undefined;
 }) {
   const labelId = useId();
   return (
@@ -29,6 +32,7 @@ export function SegmentedControl<V extends string>({
       </span>
       <RadioGroup
         aria-labelledby={labelId}
+        aria-describedby={describedBy}
         value={value}
         onValueChange={(v) => onValueChange(v as V)}
         disabled={disabled}

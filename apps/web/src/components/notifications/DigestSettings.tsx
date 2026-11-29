@@ -39,7 +39,10 @@ export function DigestSettings() {
       {data ? (
         <div className="flex max-w-md flex-col gap-4">
           {!data.emailAvailable ? (
-            <p className="rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink">
+            <p
+              id="digest-not-set-up"
+              className="rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink"
+            >
               {t("digest.notSetUp")}
             </p>
           ) : null}
@@ -48,6 +51,7 @@ export function DigestSettings() {
             value={data.frequency}
             onValueChange={(frequency) => save({ frequency })}
             disabled={!data.emailAvailable}
+            describedBy={data.emailAvailable ? undefined : "digest-not-set-up"}
             options={[
               { value: "off", label: t("digest.off") },
               { value: "daily", label: t("digest.daily") },
