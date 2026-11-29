@@ -106,8 +106,18 @@ function createAuth(
 
 export type Auth = ReturnType<typeof createAuth>;
 
+/**
+ * Builds an instance with its context already resolved. better-auth creates `$context` lazily
+ * on first use; if that happened in a request that is then cancelled (a client navigating away),
+ * the cached promise could never settle, because Workers settles a promise only in the request
+ * that created it, and every later request would hang on it. Resolving it here, before the
+ * instance is cached, means a cancelled build is never cached and later requests only ever see
+ * a settled promise.
+ */
 async function buildAuth(d1: D1Database, config: AppConfig): Promise<Auth> {
-  return createAuth(d1, config, await buildSocialProviders(d1, config.secretsKey));
+  const auth = createAuth(d1, config, await buildSocialProviders(d1, config.secretsKey));
+  await auth.$context;
+  return auth;
 }
 
 interface CachedAuth {

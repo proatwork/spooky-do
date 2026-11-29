@@ -16,7 +16,24 @@ async function bump() {
     .execute();
 }
 
+/** "ready" when the promise has already settled, "pending" otherwise: a settled promise's
+ * callback is queued first. */
+function settled(promise: Promise<unknown>): Promise<"ready" | "pending"> {
+  // Both branches take one `.then` hop, so a settled promise's branch is queued first.
+  return Promise.race([
+    promise.then(() => "ready" as const),
+    Promise.resolve().then(() => "pending" as const),
+  ]);
+}
+
 describe("auth instance cache (R2, R3)", () => {
+  it("caches an instance whose context is already built, so a cancelled request can't strand it", async () => {
+    const counter = countingD1(env.DB);
+    const auth = await getAuth(counter.db, testConfig());
+    // Built in the request that cached it; a later request never awaits a pending promise.
+    expect(await settled(auth.$context)).toBe("ready");
+  });
+
   it("reuses the instance without touching D1 within the recheck window", async () => {
     const counter = countingD1(env.DB);
     const first = await getAuth(counter.db, testConfig());

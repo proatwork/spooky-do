@@ -9,6 +9,7 @@ import { FIRST_WORKSPACE, openWorkspace, sameOrigin, settledGoto, signInAsAdmin 
 
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const SCHEMES = ["light", "dark"] as const;
+const SIGNED_IN_SCREENS_TIMEOUT_MS = 90_000;
 
 /**
  * Base UI's focus guards: invisible spans that keep focus inside an open popup. In WebKit they
@@ -84,6 +85,9 @@ for (const scheme of SCHEMES) {
     });
 
     test("signed-in screens", async ({ page }) => {
+      // About 20 screens, each waiting for its animations; near the 30 s default in WebKit, and
+      // a timeout mid-request leaves the dev server wedged for every later spec.
+      test.setTimeout(SIGNED_IN_SCREENS_TIMEOUT_MS);
       await signInAsAdmin(page);
       const id = await openWorkspace(page, FIRST_WORKSPACE);
       await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);

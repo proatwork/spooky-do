@@ -12,24 +12,26 @@ const PURPOSE = "digest-unsubscribe:";
 /** Our IDs: 32 base62 characters (lib/ids.ts); better-auth's have the same shape. */
 const USER_ID = /^[A-Za-z0-9]{16,64}$/;
 
-const keys = new Map<string, Promise<CryptoKey>>();
+/**
+ * Derived keys, kept once resolved. Never a pending Promise: Workers can't settle a promise in a
+ * request other than the one that created it.
+ */
+const keys = new Map<string, CryptoKey>();
 
-function hmacKey(authSecret: string): Promise<CryptoKey> {
-  let key = keys.get(authSecret);
-  if (!key) {
-    key = crypto.subtle
-      .importKey("raw", encoder.encode(authSecret), "HKDF", false, ["deriveKey"])
-      .then((base) =>
-        crypto.subtle.deriveKey(
-          { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info: encoder.encode(KEY_INFO) },
-          base,
-          { name: "HMAC", hash: "SHA-256", length: 256 },
-          false,
-          ["sign", "verify"],
-        ),
-      );
-    keys.set(authSecret, key);
-  }
+async function hmacKey(authSecret: string): Promise<CryptoKey> {
+  const cached = keys.get(authSecret);
+  if (cached) return cached;
+  const base = await crypto.subtle.importKey("raw", encoder.encode(authSecret), "HKDF", false, [
+    "deriveKey",
+  ]);
+  const key = await crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info: encoder.encode(KEY_INFO) },
+    base,
+    { name: "HMAC", hash: "SHA-256", length: 256 },
+    false,
+    ["sign", "verify"],
+  );
+  keys.set(authSecret, key);
   return key;
 }
 
