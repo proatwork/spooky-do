@@ -9,9 +9,7 @@ import { newId } from "../lib/ids";
 import { changeEventInsert, raw } from "./change-events";
 import { getDb } from "./db";
 import type { WorkspaceScope } from "./scope";
-
-/** research R13: the seeded starter template every workspace uses until template management. */
-export const STARTER_TEMPLATE_ID = "wft_starter";
+import { workspaceDefaultSql } from "./templates";
 
 export interface Project {
   id: string;
@@ -252,23 +250,36 @@ export async function projectNameForKey(
 }
 
 /**
- * Creates a project linked to the starter template (data-model.md `project.template_id`; spec
- * FR-003), with its change record in the same batch. A taken key throws PROJECT_KEY_TAKEN.
+ * Creates a project linked to a template (data-model.md `project.template_id`; 003 FR-003, 009
+ * FR-019): the one chosen, if the workspace can use it, else the workspace's default. Its change
+ * record goes in the same batch. A taken key throws PROJECT_KEY_TAKEN.
  */
 export async function createProject(
   d1: D1Database,
   scope: WorkspaceScope,
-  input: { name: string; key: string; description: string | null },
+  input: { name: string; key: string; description: string | null; templateId?: string },
   via: ChangeVia,
 ): Promise<{ project: Project; columns: Column[] }> {
   const db = getDb(d1);
   const now = Date.now();
+  // A company or workspace template this workspace can use, never a detached project's own.
+  const { rows: chosen } = await db.k.executeQuery(
+    sql<{ id: string | null }>`select ${
+      input.templateId === undefined
+        ? workspaceDefaultSql(scope.workspaceId)
+        : sql`(select wt.id from workflow_template wt where wt.id = ${input.templateId}
+            and wt.deleted_at is null and wt.project_id is null
+            and (wt.workspace_id is null or wt.workspace_id = ${scope.workspaceId}))`
+    } as id`.compile(db.k),
+  );
+  const templateId = chosen[0]?.id;
+  if (!templateId) throw new AppError("VALIDATION_FAILED", { templateId: input.templateId });
   const row: ProjectDbRow = {
     id: newId(),
     key: input.key,
     name: input.name,
     description: input.description,
-    template_id: STARTER_TEMPLATE_ID,
+    template_id: templateId,
     // Feature 005 research R13: new projects show subtasks; the column's SQL default stays 0.
     show_subtasks_on_board: 1,
     next_task_number: 1,
@@ -294,10 +305,11 @@ export async function createProject(
           name: row.name,
           description: row.description,
           showSubtasksOnBoard: row.show_subtasks_on_board === 1,
+          templateId,
         },
         at: now,
       }),
-      columnsQuery(d1, STARTER_TEMPLATE_ID),
+      columnsQuery(d1, templateId),
     ]);
     columns = (results[2]?.rows ?? []) as unknown as Column[];
   } catch (error) {

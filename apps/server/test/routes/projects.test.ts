@@ -56,6 +56,8 @@ describe("creating projects", () => {
       name: "Hiring",
       description: null,
       showSubtasksOnBoard: true,
+      // Feature 009 FR-019: the template it was created from.
+      templateId: "wft_starter",
     });
 
     await setShowSubtasksOnBoard(t, key, false);
@@ -166,7 +168,7 @@ describe("reading projects", () => {
     expect(res.status).toBe(404);
   });
 
-  it("stays within its query budgets (list 3, create 3, get 3)", async () => {
+  it("stays within its query budgets (list 3, create 4, get 3)", async () => {
     const t = await team();
     const { project } = await createProject(t);
     const counter = countingD1(env.DB);
@@ -175,7 +177,8 @@ describe("reading projects", () => {
     await expectBudget(counter, 3, () =>
       run(req(`/api/workspaces/${t.workspaceId}/projects`, { cookie: t.member.cookie })),
     );
-    await expectBudget(counter, 3, () =>
+    // 4 from feature 009: the template is resolved before the insert (FR-019).
+    await expectBudget(counter, 4, () =>
       run(
         req(`/api/workspaces/${t.workspaceId}/projects`, {
           method: "POST",

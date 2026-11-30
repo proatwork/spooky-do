@@ -20,8 +20,8 @@ are as in 001. Viewers get `FORBIDDEN` for every write. People outside the works
   - `isWorkspaceDefault` appears when read through a workspace route.
 - **WorkflowSettings:** `{ defaultTemplateId, inheritsCompanyDefault, allowDetach }`.
 - **Task** (003, extended): gains `labelIds: string[]`, sorted by label name on the client.
-- **Project** (003, extended): gains `template: { id, name, scope }`. `scope` is `project` when the
-  project has its own columns.
+- **Project read** (003, extended): `GET /projects/{key}` gains a top-level `template: { id, name,
+  scope }` beside `project`. `scope` is `project` when the project has its own columns.
 - **TimelinePage** (004, extended): gains `columns: { [columnId]: { name } }` for every column its
   entries reference (research R6).
 
@@ -87,7 +87,7 @@ The same shapes and rules under `/admin`. All are `requireDeploymentAdmin`.
 | `GET /workspaces/{id}/projects/{key}/columns/{columnId}/tasks` | viewer | Also accepts a moving column of this project. Tasks gain `labelIds`. | 3 (unchanged) |
 | `POST /workspaces/{id}/tasks/{ref}/move` | member | A removed or moving column answers `COLUMN_REMOVING`. | 4 (unchanged) |
 | `POST /workspaces/{id}/projects/{key}/tasks` | member | A removed column answers `COLUMN_REMOVING`. | 4 (unchanged) |
-| `GET /workspaces/{id}/projects/{key}/workflow/preview?templateId` | admin | `{ columns: [{ id, name, category, tasks }], target: Template, mapping: { [fromColumnId]: toColumnId } }` with the default mapping (FR-021). Without `templateId`, it previews detaching: an identity mapping onto copies. | 3 |
+| `GET /workspaces/{id}/projects/{key}/workflow/preview?templateId` | admin | `{ columns: [{ id, name, category, tasks }], target: Template, mapping: { [fromColumnId]: toColumnId } }` with the default mapping (FR-021). Without `templateId`, it previews detaching: an identity mapping onto copies. | 4 (the project's columns, then the target template) |
 | `POST /workspaces/{id}/projects/{key}/workflow` | admin | `{ action: "detach" }` or `{ action: "link", templateId, mapping }`. `mapping` must cover every live and moving column of the project and point at the target's live columns. Answers `{ project, columns, movingColumns }`, writes `project.workflow_changed`, and starts the re-map. Errors: `DETACH_LOCKED`, `WORKFLOW_CHANGE_RUNNING`, `VALIDATION_FAILED` (incomplete mapping), `PROJECT_ARCHIVED`. | 6 |
 
 Task pages elsewhere (list tree, My tasks, the task detail) gain `labelIds` with the budget

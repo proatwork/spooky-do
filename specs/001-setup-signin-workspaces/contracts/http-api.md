@@ -148,8 +148,8 @@ when one task is opened.
 | Method and path | Role | Request | Response | Errors | Budget |
 |---|---|---|---|---|---|
 | `GET /workspaces/{id}/projects?archived` | viewer | `archived=true` lists archived projects | `[Project]` with `openTaskCount`, by name | — | 3 |
-| `POST /workspaces/{id}/projects` | member | `{ name, key, description? }`. New projects start with `showSubtasksOnBoard: true` (feature 005). | 201 `{ project, columns }` | `PROJECT_KEY_TAKEN`, `VALIDATION_FAILED`, `WORKSPACE_ARCHIVED` | 3 |
-| `GET /workspaces/{id}/projects/{key}` | viewer | — | `{ project, columns, taskCount }` (`taskCount`: live tasks, for the archive confirmation) | — | 3 |
+| `POST /workspaces/{id}/projects` | member | `{ name, key, description?, templateId? }`. New projects start with `showSubtasksOnBoard: true` (feature 005). `templateId` (feature 009) is a company or workspace template the workspace can use; omitted, the workspace's default. | 201 `{ project, columns }` | `PROJECT_KEY_TAKEN`, `VALIDATION_FAILED` (also an unusable `templateId`), `WORKSPACE_ARCHIVED` | 4 (feature 009; was 3) |
+| `GET /workspaces/{id}/projects/{key}` | viewer | — | `{ project, columns, movingColumns, template, taskCount }` (`taskCount`: live tasks, for the archive confirmation; `movingColumns` and `template` from feature 009) | — | 3 |
 | `PATCH /workspaces/{id}/projects/{key}` | member | `{ name?, description?, showSubtasksOnBoard? }` | `{ project }` | `PROJECT_ARCHIVED` | 4 |
 | `POST /workspaces/{id}/projects/{key}/archive` | admin | — | `{ project, taskCount }` | — | 4 |
 | `POST /workspaces/{id}/projects/{key}/restore` | admin | — | `{ project }` | — | 4 |
@@ -420,6 +420,38 @@ and write `label.attached` / `label.detached`. Delete writes the `label.deleted`
   `FORBIDDEN`.
 - **Detached templates:** a detached project's template (`scope: "project"`) is edited through
   these routes, but not renamed or deleted (`FORBIDDEN`). It goes away when the project is linked.
+
+### Company templates (deployment admins)
+
+The same shapes and rules under `/admin`. All are `requireDeploymentAdmin`.
+
+| Method and path | Request | Response | Errors | Budget |
+|---|---|---|---|---|
+| `GET /admin/templates` | — | `{ templates: [Template], defaultTemplateId }` | — | 3 |
+| `POST /admin/templates` | `{ name, fromTemplateId }` (a company template) | 201 `{ template }` | as workspace | 5 |
+| `GET /admin/templates/{tid}` | — | `{ template }` | — | 3 |
+| `PATCH /admin/templates/{tid}` | `{ name, version }` | `{ template }` | as workspace | 5 |
+| `DELETE /admin/templates/{tid}` | — | 204 | `TEMPLATE_IN_USE` (`details: { projects, workspaces, isDefault }`; counts only) | 5 |
+| `POST /admin/templates/{tid}/columns` | as workspace | 201 `{ template }` | as workspace | 5 |
+| `PATCH /admin/templates/{tid}/columns/{cid}` | as workspace | `{ template }` | as workspace | 6 |
+| `DELETE /admin/templates/{tid}/columns/{cid}` | as workspace | `{ template }` | as workspace | 6 |
+| `GET /admin/templates/{tid}/columns/{cid}/usage?category` | — | `{ tasks, projects, workspaces, crossesDone }` | — | 3 |
+| `PUT /admin/workflow-settings` | `{ defaultTemplateId }` (a company template) | `{ defaultTemplateId }` | `VALIDATION_FAILED` | 4 |
+
+### Projects (003, extended)
+
+| Method and path | Role | Change | Budget |
+|---|---|---|---|
+| `POST /workspaces/{id}/projects` | member | Gains `templateId?`, a template visible in the workspace. It defaults to the workspace default. | 4 (was 3; the default is resolved in the same batch, and the template's visibility is checked) |
+| `GET /workspaces/{id}/projects/{key}` | viewer | Adds `project.template` and `movingColumns: [MovingColumn]`. Columns gain `icon`, and only live columns are listed. | 3 (unchanged) |
+| `GET /workspaces/{id}/projects/{key}/columns/{columnId}/tasks` | viewer | Also accepts a moving column of this project. Tasks gain `labelIds`. | 3 (unchanged) |
+| `POST /workspaces/{id}/tasks/{ref}/move` | member | A removed or moving column answers `COLUMN_REMOVING`. | 4 (unchanged) |
+| `POST /workspaces/{id}/projects/{key}/tasks` | member | A removed column answers `COLUMN_REMOVING`. | 4 (unchanged) |
+| `GET /workspaces/{id}/projects/{key}/workflow/preview?templateId` | admin | `{ columns: [{ id, name, category, tasks }], target: Template, mapping: { [fromColumnId]: toColumnId } }` with the default mapping (FR-021). Without `templateId`, it previews detaching: an identity mapping onto copies. | 4 (the project's columns, then the target template) |
+| `POST /workspaces/{id}/projects/{key}/workflow` | admin | `{ action: "detach" }` or `{ action: "link", templateId, mapping }`. `mapping` must cover every live and moving column of the project and point at the target's live columns. Answers `{ project, columns, movingColumns }`, writes `project.workflow_changed`, and starts the re-map. Errors: `DETACH_LOCKED`, `WORKFLOW_CHANGE_RUNNING`, `VALIDATION_FAILED` (incomplete mapping), `PROJECT_ARCHIVED`. | 6 |
+
+Task pages elsewhere (list tree, My tasks, the task detail) gain `labelIds` with the budget
+unchanged.
 
 ### Error codes
 

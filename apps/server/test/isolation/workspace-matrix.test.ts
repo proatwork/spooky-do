@@ -144,6 +144,8 @@ const CLASSIFICATION: Record<string, Kind> = {
   "DELETE /api/admin/templates/{tid}/columns/{cid}": "deployment_admin",
   "GET /api/admin/templates/{tid}/columns/{cid}/usage": "deployment_admin",
   "PUT /api/admin/workflow-settings": "deployment_admin",
+  "GET /api/workspaces/{id}/projects/{key}/workflow/preview": "workspace",
+  "POST /api/workspaces/{id}/projects/{key}/workflow": "workspace",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */
@@ -170,6 +172,7 @@ const BODIES: Record<string, unknown> = {
   "PATCH /api/workspaces/{id}/templates/{tid}/columns/{cid}": { name: "X", version: 1 },
   "DELETE /api/workspaces/{id}/templates/{tid}/columns/{cid}": { version: 1 },
   "PUT /api/workspaces/{id}/workflow-settings": { allowDetach: false },
+  "POST /api/workspaces/{id}/projects/{key}/workflow": { action: "detach" },
 };
 
 /** Fills `{param}` placeholders; anything not given becomes a harmless dummy value. */

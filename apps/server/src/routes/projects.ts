@@ -12,8 +12,10 @@ import {
 } from "../http/project-schemas";
 import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
+import { wakeMoves } from "../jobs/workflow";
 import { publishToProject } from "../live/publish";
 import { workspaceAccess } from "../permissions/workspace-access";
+import { changeWorkflow, previewWorkflow } from "../repositories/project-workflow";
 import {
   createProject,
   getProjectWithColumns,
@@ -22,6 +24,7 @@ import {
   patchProject,
   setProjectArchived,
 } from "../repositories/projects";
+import { TemplateSchema } from "./templates";
 import { requestVia } from "./via";
 
 const workspaceParams = z.object({ id: z.string() });
@@ -52,6 +55,8 @@ const createProjectRoute = createRoute({
             name: projectNameSchema,
             key: projectKeySchema,
             description: projectDescriptionSchema.optional(),
+            // Feature 009 FR-019: a template the workspace can use; omitted, its default.
+            templateId: z.string().optional(),
           }),
         },
       },
@@ -124,6 +129,62 @@ const patchRoute = createRoute({
   },
 });
 
+/** Feature 009 contracts "Projects (003, extended)": what a switch, link or detach would do. */
+const previewWorkflowRoute = createRoute({
+  method: "get",
+  path: "/api/workspaces/{id}/projects/{key}/workflow/preview",
+  middleware: [requireSession, workspaceAccess("admin")] as const,
+  request: { params: projectParams, query: z.object({ templateId: z.string().optional() }) },
+  responses: {
+    200: jsonContent(
+      z.object({
+        columns: z.array(ColumnSchema.extend({ tasks: z.number() })),
+        target: TemplateSchema,
+        mapping: z.record(z.string(), z.string()),
+      }),
+    ),
+    ...errorResponses(401, 403, 404),
+  },
+});
+
+const changeWorkflowRoute = createRoute({
+  method: "post",
+  path: "/api/workspaces/{id}/projects/{key}/workflow",
+  middleware: [requireSession, workspaceAccess("admin", { write: true })] as const,
+  request: {
+    params: projectParams,
+    body: {
+      content: {
+        "application/json": {
+          schema: z.discriminatedUnion("action", [
+            z.object({ action: z.literal("detach") }).strict(),
+            z
+              .object({
+                action: z.literal("link"),
+                templateId: z.string(),
+                mapping: z.record(z.string(), z.string()),
+              })
+              .strict(),
+          ]),
+        },
+      },
+      required: true,
+    },
+  },
+  responses: {
+    200: jsonContent(
+      z.object({
+        project: ProjectSchema,
+        columns: z.array(ColumnSchema),
+        movingColumns: z.array(MovingColumnSchema),
+        template: ProjectTemplateSchema,
+        taskCount: z.number(),
+      }),
+    ),
+    ...errorResponses(401, 403, 404, 409, 422),
+  },
+});
+
 export const projectRoutes = new OpenAPIHono<AppEnv>()
   .openapi(listRoute, async (c) => {
     const archived = c.req.valid("query").archived === "true";
@@ -138,7 +199,12 @@ export const projectRoutes = new OpenAPIHono<AppEnv>()
     const { project, columns } = await createProject(
       c.env.DB,
       c.var.scope,
-      { name: body.name, key: body.key, description: body.description || null },
+      {
+        name: body.name,
+        key: body.key,
+        description: body.description || null,
+        ...(body.templateId ? { templateId: body.templateId } : {}),
+      },
       requestVia(c),
     );
     return c.json({ project: publicProject(project), columns }, 201);
@@ -197,4 +263,27 @@ export const projectRoutes = new OpenAPIHono<AppEnv>()
       projectKey: project.key,
     });
     return c.json({ project: publicProject(project), taskCount }, 200);
+  })
+  .openapi(previewWorkflowRoute, async (c) => {
+    const preview = await previewWorkflow(
+      c.env.DB,
+      c.var.scope,
+      c.req.valid("param").key,
+      c.req.valid("query").templateId,
+    );
+    return c.json(preview, 200);
+  })
+  .openapi(changeWorkflowRoute, async (c) => {
+    const { key } = c.req.valid("param");
+    const { projectId, projectKey } = await changeWorkflow(
+      c.env.DB,
+      c.var.scope,
+      key,
+      c.req.valid("json"),
+      requestVia(c),
+    );
+    await wakeMoves(c.env.WORKFLOW_QUEUE);
+    publishToProject(c, { type: "WORKFLOW_CHANGED", projectId, projectKey });
+    const { project, ...rest } = await getProjectWithColumns(c.env.DB, c.var.scope, key);
+    return c.json({ project: publicProject(project), ...rest }, 200);
   });

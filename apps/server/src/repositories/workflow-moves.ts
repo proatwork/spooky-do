@@ -61,6 +61,7 @@ export function startProjectMoves(
   actorId: string,
   via: ChangeVia,
   at: number,
+  guard: RawBuilder<unknown> = sql`1`,
 ): Compilable {
   const pairs = Object.entries(mapping).map(([from, to]) => ({ from, to }));
   return raw(
@@ -71,7 +72,8 @@ export function startProjectMoves(
         json_extract(j.value, '$.to'), ${kind}, ${actorId}, ${via}, ${at}
       from json_each(${JSON.stringify(pairs)}) j
       where exists (select 1 from task t where t.project_id = ${projectId}
-        and t.column_id = json_extract(j.value, '$.from'))`,
+        and t.column_id = json_extract(j.value, '$.from'))
+        and (${guard})`,
   );
 }
 

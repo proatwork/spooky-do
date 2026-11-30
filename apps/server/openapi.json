@@ -1180,6 +1180,63 @@
           "scope"
         ]
       },
+      "Template": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "company",
+              "workspace",
+              "project"
+            ]
+          },
+          "version": {
+            "type": "number"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Column"
+            }
+          },
+          "isCompanyDefault": {
+            "type": "boolean"
+          },
+          "isWorkspaceDefault": {
+            "type": "boolean"
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "projects": {
+                "type": "number"
+              },
+              "workspaces": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "projects"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scope",
+          "version",
+          "columns",
+          "isCompanyDefault",
+          "usage"
+        ]
+      },
       "Task": {
         "type": "object",
         "properties": {
@@ -1876,63 +1933,6 @@
           "id",
           "name",
           "color"
-        ]
-      },
-      "Template": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "scope": {
-            "type": "string",
-            "enum": [
-              "company",
-              "workspace",
-              "project"
-            ]
-          },
-          "version": {
-            "type": "number"
-          },
-          "columns": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Column"
-            }
-          },
-          "isCompanyDefault": {
-            "type": "boolean"
-          },
-          "isWorkspaceDefault": {
-            "type": "boolean"
-          },
-          "usage": {
-            "type": "object",
-            "properties": {
-              "projects": {
-                "type": "number"
-              },
-              "workspaces": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "projects"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "scope",
-          "version",
-          "columns",
-          "isCompanyDefault",
-          "usage"
         ]
       },
       "WorkflowSettings": {
@@ -6448,6 +6448,9 @@
                   "description": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "templateId": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -6938,6 +6941,281 @@
             }
           },
           "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{id}/projects/{key}/workflow/preview": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "templateId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Column"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "tasks": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "tasks"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "target": {
+                      "$ref": "#/components/schemas/Template"
+                    },
+                    "mapping": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "columns",
+                    "target",
+                    "mapping"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{id}/projects/{key}/workflow": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "detach"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "link"
+                        ]
+                      },
+                      "templateId": {
+                        "type": "string"
+                      },
+                      "mapping": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "templateId",
+                      "mapping"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "project": {
+                      "$ref": "#/components/schemas/Project"
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Column"
+                      }
+                    },
+                    "movingColumns": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MovingColumn"
+                      }
+                    },
+                    "template": {
+                      "$ref": "#/components/schemas/ProjectTemplate"
+                    },
+                    "taskCount": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "project",
+                    "columns",
+                    "movingColumns",
+                    "template",
+                    "taskCount"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
             "description": "Error",
             "content": {
               "application/json": {
