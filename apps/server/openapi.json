@@ -1098,14 +1098,44 @@
             ]
           },
           "color": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "neutral",
+              "blue",
+              "indigo",
+              "violet",
+              "rose",
+              "orange",
+              "green",
+              "teal",
+              "graphite"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "circle-dashed",
+              "circle",
+              "circle-half",
+              "circle-check",
+              "circle-x",
+              "eye",
+              "flag",
+              "clock",
+              "pause",
+              "rocket",
+              "bug",
+              "inbox",
+              "star"
+            ]
           }
         },
         "required": [
           "id",
           "name",
           "category",
-          "color"
+          "color",
+          "icon"
         ]
       },
       "Task": {
@@ -1506,13 +1536,28 @@
                 "title"
               ]
             }
+          },
+          "columns": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
           }
         },
         "required": [
           "items",
           "nextCursor",
           "people",
-          "tasks"
+          "tasks",
+          "columns"
         ]
       },
       "TimelineEntry": {
@@ -1690,13 +1735,28 @@
                 "title"
               ]
             }
+          },
+          "columns": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
           }
         },
         "required": [
           "items",
           "nextCursor",
           "people",
-          "tasks"
+          "tasks",
+          "columns"
         ]
       },
       "ActivityEntry": {

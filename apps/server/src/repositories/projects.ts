@@ -2,7 +2,7 @@
  * Projects (feature 003 data-model.md `project`, `workflow_column`). Every function takes a
  * WorkspaceScope and filters by its workspace (constitution VI).
  */
-import type { ChangeVia, StatusCategory } from "@ppm/shared";
+import type { ChangeVia, ColorPreset, ColumnIcon, StatusCategory } from "@ppm/shared";
 import { sql } from "kysely";
 import { AppError } from "../http/errors";
 import { newId } from "../lib/ids";
@@ -32,8 +32,12 @@ export interface Column {
   id: string;
   name: string;
   category: StatusCategory;
-  color: string;
+  color: ColorPreset;
+  icon: ColumnIcon;
 }
+
+/** What every column read returns (feature 009 contracts "Column"). */
+export const COLUMN_FIELDS = ["id", "name", "category", "color", "icon"] as const;
 
 const PROJECT_COLUMNS = [
   "id",
@@ -100,12 +104,15 @@ export async function getProjectByKey(
   return toProject(row as ProjectDbRow);
 }
 
+/** A template's live columns in board order (feature 009 research R4, R6). */
 export function columnsQuery(d1: D1Database, templateId: string) {
   return getDb(d1)
     .k.selectFrom("workflow_column")
-    .select(["id", "name", "category", "color"])
+    .select(COLUMN_FIELDS)
     .where("template_id", "=", templateId)
-    .orderBy("position");
+    .where("removed_at", "is", null)
+    .orderBy("rank")
+    .orderBy("id");
 }
 
 export async function getColumns(d1: D1Database, templateId: string): Promise<Column[]> {
@@ -124,7 +131,7 @@ export async function getProjectWithColumns(
     projectQuery(d1, scope).where("key", "=", upper),
     db.k
       .selectFrom("workflow_column")
-      .select(["id", "name", "category", "color"])
+      .select(COLUMN_FIELDS)
       .where("template_id", "=", (eb) =>
         eb
           .selectFrom("project")
@@ -132,7 +139,9 @@ export async function getProjectWithColumns(
           .where("workspace_id", "=", scope.workspaceId)
           .where("key", "=", upper),
       )
-      .orderBy("position"),
+      .where("removed_at", "is", null)
+      .orderBy("rank")
+      .orderBy("id"),
     // Live tasks, for the archive confirmation (spec Communication).
     raw(
       db,

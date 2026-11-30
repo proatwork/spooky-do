@@ -26,7 +26,7 @@ export interface Account {
 }
 
 export interface AuditLogEntry {
-  action: "deployment.claimed" | "workspace.created" | "workspace.renamed" | "workspace.archived" | "workspace.restored" | "workspace.auto_join_changed" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.resent" | "invitation.revoked" | "invitation.accepted" | "user.deactivated" | "user.reactivated" | "user.sessions_ended" | "user.password_reset_by_admin" | "deployment_admin.granted" | "deployment_admin.revoked" | "provider.credentials_changed" | "provider.tested" | "provider.enabled" | "provider.disabled" | "settings.domains_changed" | "settings.enforcement_changed" | "email.setup_changed" | "email.tested" | "email.enabled" | "email.disabled";
+  action: "deployment.claimed" | "workspace.created" | "workspace.renamed" | "workspace.archived" | "workspace.restored" | "workspace.auto_join_changed" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.resent" | "invitation.revoked" | "invitation.accepted" | "user.deactivated" | "user.reactivated" | "user.sessions_ended" | "user.password_reset_by_admin" | "deployment_admin.granted" | "deployment_admin.revoked" | "provider.credentials_changed" | "provider.tested" | "provider.enabled" | "provider.disabled" | "settings.domains_changed" | "settings.enforcement_changed" | "email.setup_changed" | "email.tested" | "email.enabled" | "email.disabled" | "template.created" | "template.updated" | "template.deleted" | "template.column_added" | "template.column_updated" | "template.column_removed" | "workflow.settings_changed" | "label.deleted";
   actor_snapshot: string;
   actor_user_id: string | null;
   at: number;
@@ -34,7 +34,7 @@ export interface AuditLogEntry {
   id: string;
   target_id: string | null;
   target_snapshot: Generated<string>;
-  target_type: "user" | "workspace" | "member" | "invitation" | "provider" | "settings" | "deployment" | "email";
+  target_type: "user" | "workspace" | "member" | "invitation" | "provider" | "settings" | "deployment" | "email" | "template" | "label";
   workspace_id: string | null;
 }
 
@@ -52,6 +52,17 @@ export interface ChangeEvent {
   subject_type: "project" | "task";
   via: "app" | "api" | "mcp" | "plugin";
   workspace_id: string;
+}
+
+export interface ColumnMove {
+  actor_id: string;
+  created_at: number;
+  from_column_id: string;
+  id: string;
+  kind: "removed" | "category" | "detached" | "linked";
+  project_id: string;
+  to_column_id: string;
+  via: "app" | "api" | "mcp" | "plugin";
 }
 
 export interface Comment {
@@ -82,6 +93,7 @@ export interface D1Migrations {
 export interface DeploymentSettings {
   company_domains: Generated<string>;
   config_version: Generated<number>;
+  default_template_id: string | null;
   id: Generated<number | null>;
   require_company_domains: Generated<0 | 1>;
   updated_at: number;
@@ -141,6 +153,17 @@ export interface Invitation {
   organizationId: string;
   role: "admin" | "member" | "viewer";
   status: "pending" | "accepting" | "accepted" | "canceled" | "expired" | "rejected";
+}
+
+export interface Label {
+  color: Generated<"neutral" | "blue" | "indigo" | "violet" | "rose" | "orange" | "green" | "teal" | "graphite">;
+  created_at: number;
+  created_by: string;
+  id: string;
+  name: string;
+  name_key: string;
+  updated_at: number;
+  workspace_id: string;
 }
 
 export interface LoginAttempt {
@@ -292,6 +315,13 @@ export interface TaskFollow {
   workspace_id: string;
 }
 
+export interface TaskLabel {
+  added_at: number;
+  added_by: string;
+  label_id: string;
+  task_id: string;
+}
+
 export interface User {
   accent: Generated<"blue" | "indigo" | "violet" | "rose" | "orange" | "green" | "teal" | "graphite">;
   banExpires: string | null;
@@ -326,23 +356,44 @@ export interface Verification {
 export interface WorkflowColumn {
   category: "backlog" | "todo" | "in_progress" | "done" | "cancelled";
   color: string;
+  icon: Generated<string>;
   id: string;
   name: string;
   position: number;
+  rank: Generated<string>;
+  removed_at: number | null;
+  removed_by: string | null;
+  replaced_by: string | null;
   template_id: string;
 }
 
 export interface WorkflowTemplate {
   created_at: number;
+  created_by: string | null;
+  deleted_at: number | null;
   id: string;
   name: string;
+  name_key: Generated<string>;
+  project_id: string | null;
+  updated_at: Generated<number>;
+  updated_by: string | null;
+  version: Generated<number>;
   workspace_id: string | null;
+}
+
+export interface WorkspaceWorkflow {
+  allow_detach: Generated<0 | 1>;
+  default_template_id: string | null;
+  updated_at: number;
+  updated_by: string | null;
+  workspace_id: string;
 }
 
 export interface DB {
   account: Account;
   audit_log_entry: AuditLogEntry;
   change_event: ChangeEvent;
+  column_move: ColumnMove;
   comment: Comment;
   comment_mention: CommentMention;
   d1_migrations: D1Migrations;
@@ -351,6 +402,7 @@ export interface DB {
   email_delivery: EmailDelivery;
   email_setup: EmailSetup;
   invitation: Invitation;
+  label: Label;
   login_attempt: LoginAttempt;
   member: Member;
   notification: Notification;
@@ -364,8 +416,10 @@ export interface DB {
   task: Task;
   task_assignee: TaskAssignee;
   task_follow: TaskFollow;
+  task_label: TaskLabel;
   user: User;
   verification: Verification;
   workflow_column: WorkflowColumn;
   workflow_template: WorkflowTemplate;
+  workspace_workflow: WorkspaceWorkflow;
 }

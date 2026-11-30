@@ -41,6 +41,15 @@ export const AUDIT_ACTIONS = [
   "email.tested",
   "email.enabled",
   "email.disabled",
+  // Feature 009 research R10.
+  "template.created",
+  "template.updated",
+  "template.deleted",
+  "template.column_added",
+  "template.column_updated",
+  "template.column_removed",
+  "workflow.settings_changed",
+  "label.deleted",
 ] as const satisfies readonly AuditLogEntry["action"][];
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -292,12 +292,25 @@ export interface CreateTaskInput {
   position?: TaskPosition | undefined;
 }
 
+/**
+ * Whether a column can't take tasks in a project (feature 009 research R6): it's removed, or the
+ * project is still moving its tasks out (`column_move`).
+ */
+function removing(projectId: RawBuilder<unknown>, columnId: string | null) {
+  return sql<0 | 1>`(${columnId} is not null and (exists (select 1 from workflow_column x
+      where x.id = ${columnId} and x.removed_at is not null)
+    or exists (select 1 from column_move m where m.project_id = ${projectId}
+      and m.from_column_id = ${columnId})))`;
+}
+
 interface CreateContext {
   project_id: string;
   project_key: string;
   project_archived_at: number | null;
   column_id: string | null;
   category: StatusCategory | null;
+  /** Feature 009: the asked-for column is removed, or being emptied in this project. */
+  column_removing: 0 | 1;
   last_rank: string | null;
   last_id: string | null;
   first_rank: string | null;
@@ -334,7 +347,8 @@ export async function createTask(
     await db.k.executeQuery(
       sql<CreateContext>`select p.id as project_id, p.key as project_key,
           p.archived_at as project_archived_at,
-          c.id as column_id, c.category,
+          c.id as column_id, c.category, ${removing(sql`p.id`, input.columnId ?? null)}
+            as column_removing,
           (select t.rank from task t where t.project_id = p.id and t.column_id = c.id
              and t.archived_at is null order by t.rank desc, t.id desc limit 1) as last_rank,
           (select t.id from task t where t.project_id = p.id and t.column_id = c.id
@@ -350,10 +364,10 @@ export async function createTask(
           pt.id as parent_id, pt.depth as parent_depth, pt.archived_at as parent_archived_at,
           pt.number as parent_ref_number
         from project p
-        left join workflow_column c on c.template_id = p.template_id and c.id = coalesce(
-          ${input.columnId ?? null},
-          (select wc.id from workflow_column wc where wc.template_id = p.template_id
-             order by wc.position limit 1))
+        left join workflow_column c on c.template_id = p.template_id and c.removed_at is null
+          and c.id = coalesce(${input.columnId ?? null},
+            (select wc.id from workflow_column wc where wc.template_id = p.template_id
+               and wc.removed_at is null order by wc.rank, wc.id limit 1))
         left join task bt on bt.project_id = p.id and bt.number = ${input.beforeNumber ?? null}
           and bt.archived_at is null
         left join task at on at.project_id = p.id and at.number = ${input.afterNumber ?? null}
@@ -366,6 +380,7 @@ export async function createTask(
   ).rows[0];
   if (!ctx) throw new AppError("NOT_FOUND");
   if (ctx.project_archived_at !== null) throw new AppError("PROJECT_ARCHIVED");
+  if (ctx.column_removing === 1) throw new AppError("COLUMN_REMOVING");
   if (!ctx.column_id || !ctx.category) throw new AppError("VALIDATION_FAILED");
   if (input.parentNumber !== undefined) {
     const parentRef = formatTaskRef(ctx.project_key, input.parentNumber);
@@ -490,6 +505,8 @@ interface MoveContext {
   from_category: StatusCategory;
   to_column: string | null;
   to_category: StatusCategory | null;
+  /** Feature 009: the target is removed, or being emptied in this project. */
+  to_removing: 0 | 1;
   before_rank: string | null;
   before_id: string | null;
   after_rank: string | null;
@@ -517,6 +534,7 @@ export async function moveTask(
           p.archived_at as project_archived_at, t.parent_id, t.archived_at,
           t.column_id as from_column, t.status_category as from_category,
           c.id as to_column, c.category as to_category,
+          ${removing(sql`p.id`, to.columnId)} as to_removing,
           bt.rank as before_rank, bt.id as before_id, at.rank as after_rank,
           (select x.rank from task x where x.project_id = p.id and x.column_id = c.id
              and x.archived_at is null and x.id != t.id order by x.rank desc, x.id desc limit 1)
@@ -525,7 +543,8 @@ export async function moveTask(
              and x.archived_at is null and x.id != t.id order by x.rank desc, x.id desc limit 1)
             as last_id
         from task t join project p on p.id = t.project_id
-        left join workflow_column c on c.template_id = p.template_id and c.id = ${to.columnId}
+        left join workflow_column c on c.template_id = p.template_id and c.removed_at is null
+          and c.id = ${to.columnId}
         left join task bt on bt.project_id = p.id and bt.number = ${to.beforeNumber ?? null}
           and bt.archived_at is null and bt.id != t.id
         left join task at on at.project_id = p.id and at.number = ${to.afterNumber ?? null}
@@ -538,6 +557,7 @@ export async function moveTask(
   if (ctx.project_archived_at !== null || ctx.archived_at !== null) {
     throw new AppError("PROJECT_ARCHIVED");
   }
+  if (ctx.to_removing === 1) throw new AppError("COLUMN_REMOVING");
   if (!ctx.to_column || !ctx.to_category) throw new AppError("VALIDATION_FAILED");
 
   // No neighbours given (e.g. a status change from the task detail): to the column's end.
@@ -567,7 +587,7 @@ export async function moveTask(
       sql`update task set column_id = ${ctx.to_column}, status_category = ${ctx.to_category},
           rank = ${rank}, updated_by = ${scope.actor.userId}, updated_at = ${now}
         where id = ${ctx.id} and archived_at is null and column_id = ${ctx.from_column}
-          and parent_id is ${ctx.parent_id}
+          and status_category = ${ctx.from_category} and parent_id is ${ctx.parent_id}
           and exists (select 1 from project where id = ${ctx.project_id} and archived_at is null)`,
     ),
     ...[ancestorCounters(db, ctx.parent_id, { count: 0, done: doneDelta }, moved)].filter(
@@ -679,8 +699,11 @@ export async function columnPage(
   const db = getDb(d1);
   const check = raw(
     db,
-    sql`select c.id from project p join workflow_column c on c.template_id = p.template_id
-      where p.workspace_id = ${scope.workspaceId} and p.key = ${key} and c.id = ${columnId}`,
+    // A live column, or one being emptied in this project (feature 009 research R6).
+    sql`select c.id from project p join workflow_column c on c.id = ${columnId}
+        and ((c.template_id = p.template_id and c.removed_at is null) or exists (
+          select 1 from column_move m where m.project_id = p.id and m.from_column_id = c.id))
+      where p.workspace_id = ${scope.workspaceId} and p.key = ${key}`,
   );
   const count = after === null ? [raw(db, sql`select count(*) as n ${onBoard}`)] : [];
   const loaded = await loadPage(d1, scope, page, ids, [check, ...count]);
@@ -1001,7 +1024,7 @@ export type ListSort = (typeof LIST_SORTS)[number];
 const SORT_EXPRESSION: Record<ListSort, RawBuilder<unknown>> = {
   number: sql`t.number`,
   title: sql`lower(t.title)`,
-  status: sql`(select c.position from workflow_column c where c.id = t.column_id)`,
+  status: sql`(select c.rank from workflow_column c where c.id = t.column_id)`,
   priority: sql`case t.priority when 'urgent' then 4 when 'high' then 3 when 'medium' then 2
     when 'low' then 1 else 0 end`,
   dueDate: sql`coalesce(t.due_date, '9999-12-31')`,

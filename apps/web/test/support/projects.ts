@@ -13,9 +13,15 @@ export const USER = {
   appearance: { theme: "auto", accent: "blue" },
 };
 export const COLUMNS = [
-  { id: "wfc_todo", name: "To Do", category: "todo", color: "neutral" },
-  { id: "wfc_in_progress", name: "In Progress", category: "in_progress", color: "neutral" },
-  { id: "wfc_done", name: "Done", category: "done", color: "neutral" },
+  { id: "wfc_todo", name: "To Do", category: "todo", color: "neutral", icon: "circle" },
+  {
+    id: "wfc_in_progress",
+    name: "In Progress",
+    category: "in_progress",
+    color: "neutral",
+    icon: "circle-half",
+  },
+  { id: "wfc_done", name: "Done", category: "done", color: "neutral", icon: "circle-check" },
 ];
 export const PROJECT = {
   id: "p1",

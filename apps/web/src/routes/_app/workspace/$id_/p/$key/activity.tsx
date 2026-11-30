@@ -12,6 +12,7 @@ import { TaskDrawerLink } from "../../../../../../lib/task-drawer";
 import {
   activityQuery,
   excerptText,
+  historyColumns,
   mergedMaps,
   type SentenceContext,
   sentencesFor,
@@ -38,8 +39,9 @@ function ActivityPage() {
   const activity = useInfiniteQuery(activityQuery(id, key, filter));
   const maps = useMemo(() => mergedMaps(activity.data?.pages), [activity.data]);
   const ctx: SentenceContext = {
-    ...maps,
-    columns: project.data?.columns ?? [],
+    people: maps.people,
+    tasks: maps.tasks,
+    columns: historyColumns(project.data?.columns ?? [], maps.columnNames),
     t,
     language: i18n.language,
   };

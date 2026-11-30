@@ -52,6 +52,8 @@ export interface TimelinePage<E> {
   nextCursor: string | null;
   people: Record<string, Person>;
   tasks: Record<string, { ref: string; title: string }>;
+  /** Names of every column the entries refer to, removed ones too (feature 009 research R6). */
+  columns: Record<string, { name: string }>;
 }
 
 /**
@@ -128,7 +130,11 @@ function toEntry(row: EntryRow, taskId: string | null): TimelineEntry {
 function references(entry: TimelineEntry, extraText?: string) {
   const people = new Set<string>([entry.actorId]);
   const tasks = new Set<string>();
+  const columns = new Set<string>();
   const c = entry.changes;
+  for (const key of ["columnId", "fromColumnId"]) {
+    if (typeof c[key] === "string") columns.add(c[key] as string);
+  }
   for (const key of ["added", "removed"]) {
     const list = c[key];
     if (Array.isArray(list)) for (const id of list) if (typeof id === "string") people.add(id);
@@ -143,18 +149,17 @@ function references(entry: TimelineEntry, extraText?: string) {
     if (entry.comment.body) for (const id of parseMentions(entry.comment.body)) people.add(id);
   }
   if (extraText) for (const id of parseMentions(extraText)) people.add(id);
-  return { people, tasks };
+  return { people, tasks, columns };
 }
 
-/** The people and tasks maps for a page: one batch of two reads. */
+/** The people, tasks and columns maps for a page: one batch of three reads. */
 async function loadMaps(
   db: Db,
   scope: WorkspaceScope,
-  people: Set<string>,
-  tasks: Set<string>,
-): Promise<Pick<TimelinePage<unknown>, "people" | "tasks">> {
-  if (people.size === 0 && tasks.size === 0) return { people: {}, tasks: {} };
-  const [peopleRows, taskRows] = await db.batch([
+  { people, tasks, columns }: Refs,
+): Promise<Pick<TimelinePage<unknown>, "people" | "tasks" | "columns">> {
+  if (people.size === 0 && tasks.size === 0) return { people: {}, tasks: {}, columns: {} };
+  const [peopleRows, taskRows, columnRows] = await db.batch([
     raw(
       db,
       sql`select u.id, u.name, u.image,
@@ -167,6 +172,11 @@ async function loadMaps(
       sql`select t.id, t.number, t.title, p.key from task t join project p on p.id = t.project_id
         where t.workspace_id = ${scope.workspaceId}
           and t.id in (select value from json_each(${JSON.stringify([...tasks])}))`,
+    ),
+    raw(
+      db,
+      sql`select id, name from workflow_column
+        where id in (select value from json_each(${JSON.stringify([...columns])}))`,
     ),
   ]);
   return {
@@ -187,7 +197,27 @@ async function loadMaps(
         { ref: formatTaskRef(r.key as string, r.number as number), title: r.title as string },
       ]),
     ),
+    columns: Object.fromEntries(
+      (columnRows?.rows ?? []).map((r) => [r.id as string, { name: r.name as string }]),
+    ),
   };
+}
+
+interface Refs {
+  people: Set<string>;
+  tasks: Set<string>;
+  columns: Set<string>;
+}
+
+/** Every reference of a page's entries, merged. */
+function collect(refsList: Refs[]): Refs {
+  const all: Refs = { people: new Set(), tasks: new Set(), columns: new Set() };
+  for (const refs of refsList) {
+    for (const id of refs.people) all.people.add(id);
+    for (const id of refs.tasks) all.tasks.add(id);
+    for (const id of refs.columns) all.columns.add(id);
+  }
+  return all;
 }
 
 /**
@@ -234,18 +264,12 @@ export async function taskTimeline(
   );
   const rows = (page?.rows ?? []) as unknown as EntryRow[];
   const items = rows.slice(0, pageSize).map((r) => toEntry(r, taskId));
-  const people = new Set<string>();
-  const tasks = new Set<string>();
-  for (const entry of items) {
-    const refs = references(entry);
-    for (const id of refs.people) people.add(id);
-    for (const id of refs.tasks) tasks.add(id);
-  }
+  const refs = collect(items.map((entry) => references(entry)));
   const last = items.at(-1);
   return {
     items,
     nextCursor: rows.length > pageSize && last ? encodeCursor([last.sequence]) : null,
-    ...(await loadMaps(db, scope, people, tasks)),
+    ...(await loadMaps(db, scope, refs)),
   };
 }
 
@@ -310,17 +334,11 @@ export async function projectActivity(
           },
     ...(r.excerpt !== null ? { excerpt: r.excerpt } : {}),
   }));
-  const people = new Set<string>();
-  const tasks = new Set<string>();
-  for (const entry of items) {
-    const refs = references(entry, entry.excerpt);
-    for (const id of refs.people) people.add(id);
-    for (const id of refs.tasks) tasks.add(id);
-  }
+  const refs = collect(items.map((entry) => references(entry, entry.excerpt)));
   const last = items.at(-1);
   return {
     items,
     nextCursor: rows.length > TIMELINE_PAGE_SIZE && last ? encodeCursor([last.at, last.id]) : null,
-    ...(await loadMaps(db, scope, people, tasks)),
+    ...(await loadMaps(db, scope, refs)),
   };
 }

@@ -98,7 +98,9 @@ describe("0006_email.sql", () => {
     ]);
     await insert("email.setup_changed", "email").run();
     await expect(insert("email.sent", "email").run()).rejects.toThrow(/CHECK constraint failed/);
-    expect(new Set(await checkList("audit_log_entry", "action"))).toEqual(new Set(AUDIT_ACTIONS));
+    // Every action up to 007's; later migrations rebuild the table again (0007 owns the full list).
+    const through007 = AUDIT_ACTIONS.slice(0, AUDIT_ACTIONS.indexOf("email.disabled") + 1);
+    expect(new Set(await checkList("audit_log_entry", "action"))).toEqual(new Set(through007));
   });
 
   it("allows email on only after a passing test newer than the last credential change", async () => {

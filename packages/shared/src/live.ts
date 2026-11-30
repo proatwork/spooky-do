@@ -58,6 +58,8 @@ export type ProjectLiveMessage = {
   | { type: "COMMENT_CREATED"; ref: string; commentId: string }
   | { type: "COMMENT_UPDATED"; ref: string; commentId: string }
   | { type: "COMMENT_DELETED"; ref: string; commentId: string }
+  // Feature 009: the project's columns changed; refetch the project and its column pages.
+  | { type: "WORKFLOW_CHANGED" }
 );
 
 export const PROJECT_LIVE_PATH = "/ws/project";

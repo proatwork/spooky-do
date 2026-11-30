@@ -109,6 +109,15 @@ const SENTENCES: Record<ChangeAction, Sentences> = {
   "task.moved": ({ changes: c }, ctx, person) => {
     const to = columnName(ctx, str(c.columnId));
     const from = str(c.fromColumnId);
+    // Feature 009: moved by a workflow change rather than by hand (research R5).
+    switch (c.reason) {
+      case "removed":
+        return [ctx.t("timeline.columnRemoved", { person, column: columnName(ctx, from), to })];
+      case "detached":
+        return [ctx.t("timeline.workflowDetached", { person })];
+      case "linked":
+        return [ctx.t("timeline.workflowLinked", { person, from: columnName(ctx, from), to })];
+    }
     return [
       from === null
         ? ctx.t("timeline.movedTo", { person, to })
@@ -171,6 +180,18 @@ const SENTENCES: Record<ChangeAction, Sentences> = {
     return out.length > 0 ? out : [t("timeline.change", { person })];
   },
   "project.archived": (_e, { t }, person) => [t("timeline.projectArchived", { person })],
+  // Feature 009: the label's name and the template's name as they were (research R1, R10).
+  "label.attached": ({ changes: c }, { t }, person) => [
+    t("timeline.labelAdded", { person, label: str(c.name) ?? "" }),
+  ],
+  "label.detached": ({ changes: c }, { t }, person) => [
+    t("timeline.labelRemoved", { person, label: str(c.name) ?? "" }),
+  ],
+  "project.workflow_changed": ({ changes: c }, { t }, person) => [
+    c.kind === "detached"
+      ? t("timeline.projectDetached", { person })
+      : t("timeline.projectLinked", { person, template: str(c.toTemplateName) ?? "" }),
+  ],
   "project.restored": (_e, { t }, person) => [t("timeline.projectRestored", { person })],
 };
 

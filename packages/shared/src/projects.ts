@@ -42,6 +42,10 @@ export const CHANGE_ACTIONS = [
   // Feature 006: manual follow and unfollow (research R11). Not listed in timelines or activity.
   "task.followed",
   "task.unfollowed",
+  // Feature 009 (data-model.md "change_event").
+  "label.attached",
+  "label.detached",
+  "project.workflow_changed",
 ] as const;
 export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
 

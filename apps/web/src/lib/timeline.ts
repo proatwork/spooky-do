@@ -91,14 +91,33 @@ export const activityQuery = (workspaceId: string, key: string, filter: Timeline
   });
 
 /** Every page's people and tasks, merged: later pages may name someone earlier ones didn't. */
-export function mergedMaps(pages: readonly Pick<TimelinePage, "people" | "tasks">[] | undefined) {
+export function mergedMaps(
+  pages: readonly Pick<TimelinePage, "people" | "tasks" | "columns">[] | undefined,
+) {
   const people: Record<string, Person> = {};
   const tasks: Record<string, { ref: string; title: string }> = {};
+  const columnNames: Record<string, { name: string }> = {};
   for (const page of pages ?? []) {
     Object.assign(people, page.people);
     Object.assign(tasks, page.tasks);
+    Object.assign(columnNames, page.columns);
   }
-  return { people, tasks };
+  return { people, tasks, columnNames };
+}
+
+/**
+ * The columns sentences can name: the project's current ones, then any the entries refer to that
+ * are gone from it, removed or from an earlier workflow (feature 009 research R6).
+ */
+export function historyColumns(
+  current: readonly Pick<Column, "id" | "name">[],
+  names: Readonly<Record<string, { name: string }>>,
+): Pick<Column, "id" | "name">[] {
+  const known = new Set(current.map((c) => c.id));
+  const gone = Object.entries(names)
+    .filter(([id]) => !known.has(id))
+    .map(([id, { name }]) => ({ id, name }));
+  return [...current, ...gone];
 }
 
 // ---------------------------------------------------------------------------------------------

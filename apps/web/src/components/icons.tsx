@@ -4,7 +4,7 @@
  * `currentColor`, so they follow the theme and forced-colours mode. Decorative by default: the
  * control that holds one gives the accessible name.
  */
-import type { StatusCategory } from "@ppm/shared";
+import type { ColumnIcon as ColumnIconName, StatusCategory } from "@ppm/shared";
 import {
   Activity,
   Archive,
@@ -12,6 +12,7 @@ import {
   ArrowUpRight,
   Bell,
   BellOff,
+  Bug,
   Calendar,
   Check,
   ChevronDown,
@@ -19,9 +20,13 @@ import {
   CircleCheck,
   CircleDashed,
   CircleX,
+  Clock,
   Contrast,
   Ellipsis,
+  Eye,
+  Flag,
   GripVertical,
+  Inbox,
   Kanban,
   List,
   ListChecks,
@@ -35,11 +40,14 @@ import {
   Moon,
   OctagonAlert,
   PanelLeft,
+  Pause,
   Plus,
+  Rocket,
   Settings,
   SignalHigh,
   SignalLow,
   SignalMedium,
+  Star,
   Sun,
   User,
   X,
@@ -107,5 +115,28 @@ const STATUS_ICONS: Record<StatusCategory, LucideIcon> = {
 /** A column's status by its category, as Kaneo's column headers and chips show it. */
 export const StatusIcon = ({ category, ...p }: IconProps & { category: StatusCategory }) => {
   const Lucide = STATUS_ICONS[category];
+  return <Lucide size={16} strokeWidth={STROKE} aria-hidden="true" focusable="false" {...p} />;
+};
+
+/** Feature 009 research R2: each preset column icon, the five category icons first. */
+const COLUMN_ICON_COMPONENTS: Record<ColumnIconName, LucideIcon> = {
+  "circle-dashed": CircleDashed,
+  circle: Circle,
+  "circle-half": Contrast,
+  "circle-check": CircleCheck,
+  "circle-x": CircleX,
+  eye: Eye,
+  flag: Flag,
+  clock: Clock,
+  pause: Pause,
+  rocket: Rocket,
+  bug: Bug,
+  inbox: Inbox,
+  star: Star,
+};
+
+/** A column's chosen icon (feature 009); always shown beside the column's name, never alone. */
+export const ColumnIcon = ({ name, ...p }: IconProps & { name: ColumnIconName }) => {
+  const Lucide = COLUMN_ICON_COMPONENTS[name] ?? Circle;
   return <Lucide size={16} strokeWidth={STROKE} aria-hidden="true" focusable="false" {...p} />;
 };

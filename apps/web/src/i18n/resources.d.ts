@@ -242,6 +242,17 @@ export default interface Resources {
       "taskCount_other": "{{count}} tasks",
       "viewerNote": "You're a Viewer here, so you can see tasks but not change them."
     },
+    "colors": {
+      "blue": "Blue",
+      "graphite": "Graphite",
+      "green": "Green",
+      "indigo": "Indigo",
+      "neutral": "Neutral",
+      "orange": "Orange",
+      "rose": "Rose",
+      "teal": "Teal",
+      "violet": "Violet"
+    },
     "comments": {
       "actions": "Comment actions",
       "count_one": "{{count}} comment",
@@ -762,6 +773,7 @@ export default interface Resources {
       "archivedWith": "{{person}} archived {{task}} with its subtasks",
       "assigned": "{{person}} assigned {{people}}",
       "change": "{{person}} changed this",
+      "columnRemoved": "{{person}} removed the column {{column}}; this task moved to {{to}}",
       "commentDeleted": "{{person}} deleted a comment",
       "commentEdited": "{{person}} edited a comment",
       "commented": "{{person}} commented",
@@ -774,6 +786,8 @@ export default interface Resources {
       "empty": "Nothing has happened here yet.",
       "filterLabel": "Show",
       "followed": "{{person}} followed this task",
+      "labelAdded": "{{person}} added the label {{label}}",
+      "labelRemoved": "{{person}} removed the label {{label}}",
       "loadFailed": "We couldn't load the activity. Try again.",
       "moved": "{{person}} moved this from {{from}} to {{to}}",
       "movedTo": "{{person}} moved this to {{to}}",
@@ -782,6 +796,8 @@ export default interface Resources {
       "projectArchived": "{{person}} archived this project",
       "projectCreated": "{{person}} created this project",
       "projectDescription": "{{person}} edited the project's description",
+      "projectDetached": "{{person}} gave this project its own columns",
+      "projectLinked": "{{person}} switched this project to the {{template}} workflow",
       "projectRenamed": "{{person}} renamed the project to \"{{name}}\"",
       "projectRestored": "{{person}} restored this project",
       "projectSubtasksHidden": "{{person}} turned off subtasks on the board",
@@ -800,7 +816,9 @@ export default interface Resources {
         "api": "via the API",
         "mcp": "via MCP",
         "plugin": "via a plugin"
-      }
+      },
+      "workflowDetached": "{{person}} gave this project its own columns",
+      "workflowLinked": "{{person}} changed the project's workflow; this task moved from {{from}} to {{to}}"
     },
     "unsubscribe": {
       "button": "Unsubscribe from digests",

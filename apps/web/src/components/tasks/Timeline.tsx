@@ -17,6 +17,7 @@ import {
 import { meQuery } from "../../lib/me";
 import type { Column } from "../../lib/projects";
 import {
+  historyColumns,
   mergedMaps,
   type SentenceContext,
   type TimelineFilter,
@@ -86,8 +87,9 @@ export function Timeline({
 
   const maps = useMemo(() => mergedMaps(timeline.data?.pages), [timeline.data]);
   const ctx: SentenceContext = {
-    ...maps,
-    columns,
+    people: maps.people,
+    tasks: maps.tasks,
+    columns: historyColumns(columns, maps.columnNames),
     t,
     language: i18n.language,
   };

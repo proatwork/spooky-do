@@ -3,7 +3,7 @@
 import { CHANGE_ACTIONS } from "@ppm/shared";
 import { describe, expect, it } from "vitest";
 import { i18next } from "../src/i18n";
-import { type SentenceContext, sentencesFor, viaFor } from "../src/lib/timeline";
+import { historyColumns, type SentenceContext, sentencesFor, viaFor } from "../src/lib/timeline";
 import { COLUMNS } from "./support/projects";
 import { PEOPLE } from "./support/timeline";
 
@@ -28,6 +28,9 @@ describe("change sentences", () => {
       "task.updated": { priority: "low" },
       "task.assignees_changed": { added: ["u2"], removed: [] },
       "project.updated": { name: "Hiring" },
+      "label.attached": { labelId: "l1", name: "Bug", color: "rose" },
+      "label.detached": { labelId: "l1", name: "Bug", color: "rose" },
+      "project.workflow_changed": { kind: "linked", toTemplateName: "Delivery" },
     };
     for (const action of CHANGE_ACTIONS) {
       const sentences = say(action, sample[action] ?? {});
@@ -118,5 +121,59 @@ describe("change sentences", () => {
     expect(viaFor({ via: "api" }, t)).toBe("via the API");
     expect(viaFor({ via: "mcp" }, t)).toBe("via MCP");
     expect(viaFor({ via: "plugin" }, t)).toBe("via a plugin");
+  });
+});
+
+describe("feature 009 sentences", () => {
+  it("name labels as they were", () => {
+    expect(say("label.attached", { labelId: "l1", name: "Bug", color: "rose" })).toEqual([
+      "Ana Pop added the label Bug",
+    ]);
+    expect(say("label.detached", { labelId: "l1", name: "Bug", color: "rose" })).toEqual([
+      "Ana Pop removed the label Bug",
+    ]);
+  });
+
+  it("say why a workflow change moved a task", () => {
+    expect(
+      say("task.moved", {
+        columnId: "wfc_done",
+        fromColumnId: "wfc_in_progress",
+        reason: "removed",
+      }),
+    ).toEqual(["Ana Pop removed the column In Progress; this task moved to Done"]);
+    expect(
+      say("task.moved", { columnId: "wfc_done", fromColumnId: "wfc_todo", reason: "linked" }),
+    ).toEqual(["Ana Pop changed the project's workflow; this task moved from To Do to Done"]);
+    expect(say("task.moved", { columnId: "x", fromColumnId: "y", reason: "detached" })).toEqual([
+      "Ana Pop gave this project its own columns",
+    ]);
+  });
+
+  it("say what happened to the project's workflow", () => {
+    expect(say("project.workflow_changed", { kind: "detached" })).toEqual([
+      "Ana Pop gave this project its own columns",
+    ]);
+    expect(say("project.workflow_changed", { kind: "linked", toTemplateName: "Delivery" })).toEqual(
+      ["Ana Pop switched this project to the Delivery workflow"],
+    );
+  });
+
+  it("name columns gone from the project from the page's names", () => {
+    const columns = historyColumns(COLUMNS, {
+      wfc_todo: { name: "To Do" },
+      gone: { name: "Review" },
+    });
+    expect(columns.map((c) => c.name)).toEqual([...COLUMNS.map((c) => c.name), "Review"]);
+    expect(
+      sentencesFor(
+        {
+          action: "task.moved",
+          actorId: "u1",
+          changes: { columnId: "wfc_done", fromColumnId: "gone" },
+        },
+        { ...ctx, columns },
+      ),
+    ).toEqual(["Ana Pop moved this from Review to Done"]);
   });
 });

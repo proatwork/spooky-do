@@ -48,6 +48,8 @@ const maps = {
   nextCursor: z.string().nullable(),
   people: z.record(z.string(), PersonSchema),
   tasks: z.record(z.string(), z.object({ ref: z.string(), title: z.string() })),
+  // Feature 009 research R6: names of the columns entries refer to, removed ones too.
+  columns: z.record(z.string(), z.object({ name: z.string() })),
 };
 
 export const TimelinePageSchema = z

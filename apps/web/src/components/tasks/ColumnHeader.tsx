@@ -1,11 +1,12 @@
 /**
- * A board column's header, as Kaneo's (feature 005 FR-008, FR-014): the status icon for its
- * category, its name, how many tasks it holds ("{count} tasks" for screen readers) and, for those
+ * A board column's header, as Kaneo's (feature 005 FR-008, FR-014): the column's icon in its
+ * preset colour (feature 009), its name, how many tasks it holds ("{count} tasks" for screen readers) and, for those
  * who may add, a "+" that opens the new-task dialog with this column's status.
  */
 import { useTranslation } from "react-i18next";
 import type { Column } from "../../lib/projects";
-import { PlusIcon, StatusIcon } from "../icons";
+import { ColumnIcon, PlusIcon } from "../icons";
+import { presetAccent } from "../ui/swatch";
 
 export function ColumnHeader({
   column,
@@ -25,7 +26,12 @@ export function ColumnHeader({
   return (
     <div className="flex min-h-8 items-center gap-2 px-1">
       <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
-        <StatusIcon category={column.category} className="shrink-0 text-muted" />
+        <span
+          data-accent={presetAccent(column.color)}
+          className={column.color === "neutral" ? "text-muted" : "text-accent"}
+        >
+          <ColumnIcon name={column.icon} className="shrink-0" />
+        </span>
         <span id={nameId} className="truncate">
           {column.name}
         </span>

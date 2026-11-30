@@ -1,6 +1,12 @@
 /** OpenAPI shapes for projects and tasks (feature 003 contracts/http-api.md "Shapes"). */
 import { z } from "@hono/zod-openapi";
-import { PRIORITIES, parseTaskRef, STATUS_CATEGORIES } from "@ppm/shared";
+import {
+  COLOR_PRESETS,
+  COLUMN_ICONS,
+  PRIORITIES,
+  parseTaskRef,
+  STATUS_CATEGORIES,
+} from "@ppm/shared";
 import { AppError } from "./errors";
 
 export const ProjectSchema = z
@@ -28,7 +34,8 @@ export const ColumnSchema = z
     id: z.string(),
     name: z.string(),
     category: z.enum(STATUS_CATEGORIES),
-    color: z.string(),
+    color: z.enum(COLOR_PRESETS),
+    icon: z.enum(COLUMN_ICONS),
   })
   .openapi("Column");
 

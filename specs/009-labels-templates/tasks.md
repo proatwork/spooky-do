@@ -49,7 +49,7 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 
 **Purpose**: constants, schema, columns with icons and ranks everywhere, and history names.
 
-- [ ] T004 [P] `packages/shared/src/workflows.ts` (new):
+- [X] T004 [P] `packages/shared/src/workflows.ts` (new):
   - `COLOR_PRESETS`, `COLUMN_ICONS`, `DEFAULT_ICON`, the limits, `COLUMN_MOVE_KINDS`, `WORKFLOW_MOVE_CHUNK`, `WORKFLOW_MAX_CHUNKS`, `WORKFLOW_ANNOUNCE_PAGE` (data-model.md "Shared constants"; values for data-model.md `label.color`, `column_move.kind`, `workflow_column.icon`, `label.name`);
   - `labelNameKey`;
   - `defaultMapping(fromColumns, toColumns)`: same name, then same category, then first (FR-021);
@@ -57,15 +57,15 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - export them from the package index.
 
   Tests in `packages/shared/test/workflows.test.ts` (NFKC and case folding, every mapping fallback).
-- [ ] T005 [P] Shared lists:
+- [X] T005 [P] Shared lists:
   - `CHANGE_ACTIONS` gains `label.attached`, `label.detached` and `project.workflow_changed` in `packages/shared/src/projects.ts`;
   - `WORKFLOW_CHANGED` in `packages/shared/src/live.ts`;
   - the new error codes and statuses in `packages/shared/src/errors.ts`, with their sentences in `apps/server/src/i18n/en.json` (contracts "New error codes").
-- [ ] T006 Migration `apps/server/migrations/0007_labels_workflows.sql`, applied with `pnpm db:migrate:local`, then regenerate `apps/server/src/db/types.ts` with `pnpm db:types` (plus `.kysely-codegenrc.json` overrides for the new enums):
+- [X] T006 Migration `apps/server/migrations/0007_labels_workflows.sql`, applied with `pnpm db:migrate:local`, then regenerate `apps/server/src/db/types.ts` with `pnpm db:types` (plus `.kysely-codegenrc.json` overrides for the new enums):
   - tables `label`, `task_label`, `workspace_workflow` and `column_move`, with every CHECK, key and index (data-model.md `label.name`, `label.name_key`, `label.color`, `task_label` primary key, `workspace_workflow.allow_detach`, `column_move.kind`, `column_move.via`, unique `column_move (project_id, from_column_id)`);
   - new columns on `workflow_template`, `workflow_column` and `deployment_settings`, with their indexes and backfill (data-model.md `workflow_template.name_key`, `workflow_template.version`, `workflow_column.icon`, `workflow_column.rank`, `deployment_settings.default_template_id`);
   - the `audit_log_entry` rebuild with the new actions and the target types `template` and `label` (0006's pattern, copying the current CHECK lists from `sqlite_master`).
-- [ ] T007 Migration tests in `apps/server/test/repositories/migration-0007.test.ts`:
+- [X] T007 Migration tests in `apps/server/test/repositories/migration-0007.test.ts`:
   - audit rows survive the rebuild, and its lists equal `AUDIT_ACTIONS` and the target types;
   - the starter is backfilled (ranks `a0`–`a2`, icons, `name_key`, company default);
   - label name keys are unique per workspace;
@@ -73,18 +73,20 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - a second live template with the same name in one scope is refused, and one in another scope is accepted.
 
   Also extend `AUDIT_ACTIONS` and the target types in `apps/server/src/repositories/audit.ts`.
-- [ ] T008 Columns everywhere:
+- [X] T008 Columns everywhere:
   - In `apps/server/src/repositories/projects.ts` (`columnsQuery`, `getProjectWithColumns`) and `apps/server/src/repositories/tasks.ts` (create, move and column-page checks, the default first column), order by `(rank, id)`, filter on `removed_at is null`, and return `icon`.
   - Moves and creates into a removed column answer `COLUMN_REMOVING`.
   - Display reads join columns by `task.column_id`; the status sort uses the column's `rank` (research R3 "Joins").
   - `moveTask`'s update also requires `status_category =` the category it read (research R8).
   - `ColumnSchema` gains `icon` in `apps/server/src/http/project-schemas.ts`.
   - Tests in `apps/server/test/repositories/columns.test.ts`, covering order by rank, a removed column hidden, and a refused move and create.
-- [ ] T009 History names (research R6):
+- [X] T009 History names (research R6):
   - the timeline and activity responses gain `columns` for every column ID their entries reference, read in the same batch, in `apps/server/src/repositories/timeline.ts`;
   - the web `Timeline.tsx` and `activity.tsx` merge them with the project's columns;
   - tests: a timeline after the column's template is gone still names it, and the budget stays 4.
-- [ ] T010 [P] Web column icons: `COLUMN_ICONS` mapped to lucide icons in `apps/web/src/components/icons.tsx`; `ColumnHeader.tsx` shows the column's icon (falling back to `StatusIcon` by category) and its preset tint through `data-accent`; component test.
+- [X] T010 [P] Web column icons: `COLUMN_ICONS` mapped to lucide icons in `apps/web/src/components/icons.tsx`; `ColumnHeader.tsx` shows the column's icon (falling back to `StatusIcon` by category) and its preset tint through `data-accent`; component test.
+
+*Notes: the sentences for labels, removal, linking and `project.workflow_changed` (part of T014, T026, T039) landed here, because `SENTENCES` is typed over every action. `audit-completeness.test.ts` lists the new audit actions as pending, and each story removes its own; T046 checks the list is empty. The repo-wide `pnpm i18n:check` communication check stays red until each story adds its Communication rows; T045 runs it.*
 
 **Checkpoint**: shared, migration and column tests pass; 003–007 suites unchanged.
 
