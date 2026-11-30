@@ -37,6 +37,9 @@ export const PROJECT = {
   archivedBy: null,
 };
 
+/** The template PROJECT follows (feature 009 "Project read"). */
+export const PROJECT_TEMPLATE = { id: "wft_starter", name: "Starter", scope: "company" };
+
 let seq = 0;
 export function task(overrides: Record<string, unknown> = {}) {
   seq++;
@@ -91,7 +94,14 @@ export function projectHandlers(
       json({ user: { ...USER, lastWorkspaceId: "eng" }, session: { id: "s1" } }),
     "GET /api/me": () => json({ user: USER, workspaces: [workspace] }),
     "GET /api/workspaces/eng/projects": () => json([{ ...PROJECT, openTaskCount: tasks.length }]),
-    [`GET ${base}`]: () => json({ project: PROJECT, columns: COLUMNS }),
+    [`GET ${base}`]: () =>
+      json({
+        project: PROJECT,
+        columns: COLUMNS,
+        movingColumns: [],
+        template: PROJECT_TEMPLATE,
+        taskCount: tasks.length,
+      }),
     ...Object.fromEntries(
       COLUMNS.map((c) => [
         `GET ${base}/columns/${c.id}/tasks`,

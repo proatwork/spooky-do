@@ -40,7 +40,7 @@
     "COMMENT_DELETED": "This comment was deleted, so it can't be changed.",
     "EMAIL_NOT_SET_UP": "Save the email setup before sending a test.",
     "EMAIL_TEST_NEEDED": "Send a test email first. Changing the provider, key or From address needs a new test.",
-    "LABEL_NAME_TAKEN": "There's already a label with that name.",
+    "LABEL_NAME_TAKEN": "There's already a label called {{name}}.",
     "LABEL_LIMIT": "This workspace has 200 labels, the most it can have. An admin can delete unused ones.",
     "TASK_LABEL_LIMIT": "A task can have up to 20 labels.",
     "TEMPLATE_NAME_TAKEN": "There's already a workflow with that name.",
@@ -52,7 +52,7 @@
     "COLUMN_TARGET_REQUIRED": "Choose where this column's tasks go.",
     "COLUMN_REMOVING": "This column is being removed.",
     "WORKFLOW_CHANGE_RUNNING": "Another change to this workflow is still running. Try again when it finishes.",
-    "DETACH_LOCKED": "This workspace doesn't let projects have their own columns. A workspace admin can change that in Workflows."
+    "DETACH_LOCKED": "This workspace doesn't let projects have their own columns. A workspace admin can change that in Settings → Workflows."
   },
   "email": {
     "invitation": {

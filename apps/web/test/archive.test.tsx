@@ -3,7 +3,7 @@ import "../src/i18n";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callsTo, json, mockFetch, renderApp } from "./helpers";
-import { PROJECT, projectHandlers, task } from "./support/projects";
+import { PROJECT, PROJECT_TEMPLATE, projectHandlers, task } from "./support/projects";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -104,7 +104,13 @@ describe("archiving a project", () => {
         role: "admin",
         extra: {
           "GET /api/workspaces/eng/projects/ONB": () =>
-            json({ project: PROJECT, columns: [], taskCount: 4 }),
+            json({
+              project: PROJECT,
+              columns: [],
+              movingColumns: [],
+              template: PROJECT_TEMPLATE,
+              taskCount: 4,
+            }),
           "POST /api/workspaces/eng/projects/ONB/archive": () =>
             json({ project: { ...PROJECT, archivedAt: 1 }, taskCount: 4 }),
         },

@@ -6,6 +6,7 @@ import { Button } from "../../../../../../components/ui/button";
 import { ConfirmDialog } from "../../../../../../components/ui/confirm-dialog";
 import { ErrorText, LABEL_CLASS } from "../../../../../../components/ui/field";
 import { SettingsSection } from "../../../../../../components/ui/settings-section";
+import { ProjectWorkflow } from "../../../../../../components/workflows/ProjectWorkflow";
 import { ApiError } from "../../../../../../lib/api";
 import {
   patchProject,
@@ -17,8 +18,8 @@ import { taskKeys } from "../../../../../../lib/tasks";
 import { useProjectAccess } from "./route";
 
 /**
- * Project settings (feature 003 FR-004, FR-005, FR-021): what the board shows, and, for workspace
- * admins, archiving the project.
+ * Project settings (feature 003 FR-004, FR-005, FR-021): what the board shows, the project's
+ * workflow (feature 009 FR-020), and, for workspace admins, archiving the project.
  */
 export const Route = createFileRoute("/_app/workspace/$id_/p/$key/settings")({
   component: SettingsPage,
@@ -99,6 +100,7 @@ function SettingsPage() {
         </label>
         {error ? <ErrorText>{error}</ErrorText> : null}
       </SettingsSection>
+      <ProjectWorkflow workspaceId={id} data={project.data} isAdmin={isAdmin} />
       {isAdmin ? (
         <SettingsSection
           title={t("projects.archiveSectionTitle")}

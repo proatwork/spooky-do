@@ -83,7 +83,8 @@ export async function createLabel(
         returning id, name, color`.compile(db.k),
     ));
   } catch (error) {
-    if (isNameConflict(error)) throw new AppError("LABEL_NAME_TAKEN", { name: input.name });
+    if (isNameConflict(error))
+      throw new AppError("LABEL_NAME_TAKEN", { name: input.name }, { name: input.name });
     throw error;
   }
   const row = rows[0];
@@ -111,7 +112,8 @@ export async function updateLabel(
         returning id, name, color`.compile(db.k),
     ));
   } catch (error) {
-    if (isNameConflict(error)) throw new AppError("LABEL_NAME_TAKEN", { name: patch.name });
+    if (isNameConflict(error))
+      throw new AppError("LABEL_NAME_TAKEN", { name: patch.name }, { name: patch.name });
     throw error;
   }
   const row = rows[0];

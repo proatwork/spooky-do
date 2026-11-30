@@ -4,8 +4,9 @@
  * `--accent` and `--accent-soft` hold inside the element in both themes. Colour is never the only
  * signal: a name or icon always goes with it.
  */
-import type { ColorPreset } from "@ppm/shared";
+import { COLOR_PRESETS, type ColorPreset } from "@ppm/shared";
 import { useTranslation } from "react-i18next";
+import { Menu, MenuRadioGroup } from "./menu";
 
 /** The `data-accent` value for a preset; none for neutral, which keeps the page's own tokens. */
 export function presetAccent(color: ColorPreset): ColorPreset | undefined {
@@ -29,4 +30,34 @@ export function Swatch({ color }: { color: ColorPreset }) {
 export function usePresetName() {
   const { t } = useTranslation();
   return (color: ColorPreset) => t(`colors.${color}`);
+}
+
+/** A menu of the preset swatches, its trigger showing the current one (labels and columns). */
+export function ColorMenu({
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  value: ColorPreset;
+  onChange: (color: ColorPreset) => void;
+  /** Names what it colours and the current colour, e.g. "Colour of Bug: Rose". */
+  ariaLabel: string;
+}) {
+  const { t } = useTranslation();
+  const presetName = usePresetName();
+  return (
+    <Menu trigger={<Swatch color={value} />} label="" ariaLabel={ariaLabel} triggerClassName="px-2">
+      <MenuRadioGroup
+        label={t("workflows.colorLabel")}
+        value={value}
+        onValueChange={onChange}
+        closeOnClick
+        options={COLOR_PRESETS.map((color) => ({
+          value: color,
+          label: presetName(color),
+          icon: <Swatch color={color} />,
+        }))}
+      />
+    </Menu>
+  );
 }

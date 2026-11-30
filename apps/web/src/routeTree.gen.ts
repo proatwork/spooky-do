@@ -34,6 +34,7 @@ import { Route as AppAdminWorkflowsIndexRouteImport } from './routes/_app/admin/
 import { Route as AppAdminWorkflowsTemplateIdRouteImport } from './routes/_app/admin/workflows/$templateId'
 import { Route as AppWorkspaceIdIndexRouteImport } from './routes/_app/workspace/$id/index'
 import { Route as AppWorkspaceIdAuditRouteImport } from './routes/_app/workspace/$id/audit'
+import { Route as AppWorkspaceIdLabelsRouteImport } from './routes/_app/workspace/$id/labels'
 import { Route as AppWorkspaceIdMembersRouteImport } from './routes/_app/workspace/$id/members'
 import { Route as AppWorkspaceIdMyTasksRouteImport } from './routes/_app/workspace/$id/my-tasks'
 import { Route as AppWorkspaceIdSettingsRouteImport } from './routes/_app/workspace/$id/settings'
@@ -174,6 +175,11 @@ const AppWorkspaceIdAuditRoute = AppWorkspaceIdAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AppWorkspaceIdRouteRoute,
 } as any)
+const AppWorkspaceIdLabelsRoute = AppWorkspaceIdLabelsRouteImport.update({
+  id: '/labels',
+  path: '/labels',
+  getParentRoute: () => AppWorkspaceIdRouteRoute,
+} as any)
 const AppWorkspaceIdMembersRoute = AppWorkspaceIdMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -274,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AppAdminIndexRoute
   '/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
   '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
+  '/workspace/$id/labels': typeof AppWorkspaceIdLabelsRoute
   '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
@@ -312,6 +319,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminIndexRoute
   '/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
   '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
+  '/workspace/$id/labels': typeof AppWorkspaceIdLabelsRoute
   '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
@@ -353,6 +361,7 @@ export interface FileRoutesById {
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
   '/_app/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
+  '/_app/workspace/$id/labels': typeof AppWorkspaceIdLabelsRoute
   '/_app/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/_app/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/_app/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
@@ -395,6 +404,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/workflows/$templateId'
     | '/workspace/$id/audit'
+    | '/workspace/$id/labels'
     | '/workspace/$id/members'
     | '/workspace/$id/my-tasks'
     | '/workspace/$id/settings'
@@ -433,6 +443,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/workflows/$templateId'
     | '/workspace/$id/audit'
+    | '/workspace/$id/labels'
     | '/workspace/$id/members'
     | '/workspace/$id/my-tasks'
     | '/workspace/$id/settings'
@@ -473,6 +484,7 @@ export interface FileRouteTypes {
     | '/_app/admin/'
     | '/_app/admin/workflows/$templateId'
     | '/_app/workspace/$id/audit'
+    | '/_app/workspace/$id/labels'
     | '/_app/workspace/$id/members'
     | '/_app/workspace/$id/my-tasks'
     | '/_app/workspace/$id/settings'
@@ -678,6 +690,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdAuditRouteImport
       parentRoute: typeof AppWorkspaceIdRouteRoute
     }
+    '/_app/workspace/$id/labels': {
+      id: '/_app/workspace/$id/labels'
+      path: '/labels'
+      fullPath: '/workspace/$id/labels'
+      preLoaderRoute: typeof AppWorkspaceIdLabelsRouteImport
+      parentRoute: typeof AppWorkspaceIdRouteRoute
+    }
     '/_app/workspace/$id/members': {
       id: '/_app/workspace/$id/members'
       path: '/members'
@@ -809,6 +828,7 @@ const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
 
 interface AppWorkspaceIdRouteRouteChildren {
   AppWorkspaceIdAuditRoute: typeof AppWorkspaceIdAuditRoute
+  AppWorkspaceIdLabelsRoute: typeof AppWorkspaceIdLabelsRoute
   AppWorkspaceIdMembersRoute: typeof AppWorkspaceIdMembersRoute
   AppWorkspaceIdMyTasksRoute: typeof AppWorkspaceIdMyTasksRoute
   AppWorkspaceIdSettingsRoute: typeof AppWorkspaceIdSettingsRoute
@@ -820,6 +840,7 @@ interface AppWorkspaceIdRouteRouteChildren {
 
 const AppWorkspaceIdRouteRouteChildren: AppWorkspaceIdRouteRouteChildren = {
   AppWorkspaceIdAuditRoute: AppWorkspaceIdAuditRoute,
+  AppWorkspaceIdLabelsRoute: AppWorkspaceIdLabelsRoute,
   AppWorkspaceIdMembersRoute: AppWorkspaceIdMembersRoute,
   AppWorkspaceIdMyTasksRoute: AppWorkspaceIdMyTasksRoute,
   AppWorkspaceIdSettingsRoute: AppWorkspaceIdSettingsRoute,

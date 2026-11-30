@@ -10,6 +10,14 @@ export type Project = ProjectWithColumns["project"];
 export type Column = ProjectWithColumns["columns"][number];
 /** A column being removed, with the live column its tasks move to (feature 009). */
 export type MovingColumn = ProjectWithColumns["movingColumns"][number];
+/** The template a project follows; `scope: "project"` when it has its own columns (009). */
+export type ProjectTemplate = ProjectWithColumns["template"];
+type WorkflowEndpoint = ProjectsEndpoint[":key"]["workflow"];
+/** What a switch, link or detach would do: the project's columns with counts, and a mapping. */
+export type WorkflowPreview = InferResponseType<WorkflowEndpoint["preview"]["$get"], 200>;
+export type WorkflowChange =
+  | { action: "detach" }
+  | { action: "link"; templateId: string; mapping: Record<string, string> };
 
 export const projectKeys = {
   all: (workspaceId: string) => ["projects", workspaceId] as const,
@@ -17,6 +25,9 @@ export const projectKeys = {
     ["projects", workspaceId, "list", { archived }] as const,
   one: (workspaceId: string, key: string) =>
     ["projects", workspaceId, "one", key.toUpperCase()] as const,
+  /** No `templateId`: the detach preview. */
+  workflowPreview: (workspaceId: string, key: string, templateId: string | undefined) =>
+    ["projects", workspaceId, "workflowPreview", key.toUpperCase(), templateId ?? null] as const,
 };
 
 export const projectsQuery = (workspaceId: string, archived = false) =>
@@ -42,7 +53,7 @@ export const projectQuery = (workspaceId: string, key: string) =>
 
 export function createProject(
   workspaceId: string,
-  body: { name: string; key: string; description?: string },
+  body: { name: string; key: string; description?: string; templateId?: string },
 ) {
   return unwrap<ProjectWithColumns>(
     api.api.workspaces[":id"].projects.$post({ param: { id: workspaceId }, json: body }),
@@ -111,5 +122,34 @@ export function setProjectArchived(workspaceId: string, key: string, archived: b
   const args = { param: { id: workspaceId, key } };
   return unwrap<{ project: Project; taskCount: number }>(
     archived ? endpoint.archive.$post(args) : endpoint.restore.$post(args),
+  );
+}
+
+/** Feature 009 FR-021: the default mapping onto `templateId`'s columns (none: detaching). */
+export const workflowPreviewQuery = (
+  workspaceId: string,
+  key: string,
+  templateId: string | undefined,
+) =>
+  queryOptions({
+    queryKey: projectKeys.workflowPreview(workspaceId, key, templateId),
+    queryFn: () =>
+      unwrap<WorkflowPreview>(
+        api.api.workspaces[":id"].projects[":key"].workflow.preview.$get({
+          param: { id: workspaceId, key },
+          query: templateId ? { templateId } : {},
+        }),
+      ),
+    // Counts move as people work; each opening of the dialog asks again.
+    staleTime: 0,
+  });
+
+/** Detach, switch or link (feature 009 FR-020, FR-022); the tasks follow in the background. */
+export function changeProjectWorkflow(workspaceId: string, key: string, body: WorkflowChange) {
+  return unwrap<unknown>(
+    api.api.workspaces[":id"].projects[":key"].workflow.$post({
+      param: { id: workspaceId, key },
+      json: body,
+    }),
   );
 }

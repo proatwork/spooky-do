@@ -234,7 +234,8 @@
     "emptyMember": "Projects arrive in a coming update. Your workspace is ready for them.",
     "settings": "Settings",
     "audit": "Audit log",
-    "workflows": "Workflows"
+    "workflows": "Workflows",
+    "labels": "Labels"
   },
   "members": {
     "invite": "Invite people",
@@ -552,7 +553,9 @@
     "restoreProject": "Restore project",
     "archiveTitle": "Archive {{project}}?",
     "archivedProjects": "Archived projects",
-    "noArchivedProjects": "No archived projects."
+    "noArchivedProjects": "No archived projects.",
+    "workflowLabel": "Workflow",
+    "defaultMark": "(default)"
   },
   "board": {
     "emptyColumn": "No tasks here.",
@@ -876,7 +879,30 @@
     "remove": "Remove label {{label}}",
     "none": "No labels",
     "more_one": "{{count}} more label: {{names}}",
-    "more_other": "{{count}} more labels: {{names}}"
+    "more_other": "{{count}} more labels: {{names}}",
+    "new": "New label",
+    "newTitle": "New label",
+    "nameLabel": "Name",
+    "colorLabel": "Colour",
+    "createLabel": "Create label",
+    "nameInvalid": "Enter a label name, up to {{max}} characters.",
+    "nameTaken": "There's already a label called {{name}}.",
+    "workspaceLimit": "This workspace has {{max}} labels, the most it can have. An admin can delete unused ones.",
+    "empty": "No labels yet. Add them from any task, or create one here.",
+    "tableName": "Name",
+    "tableTasks": "Tasks",
+    "tableActions": "Actions",
+    "rename": "Rename",
+    "renameField": "New name for {{label}}",
+    "colorOf": "Colour of {{label}}: {{color}}",
+    "delete": "Delete",
+    "deleteTitle": "Delete {{label}}?",
+    "deleteLabel": "Delete label",
+    "deleteConfirm_one": "Delete the label {{label}}? It's removed from {{count}} task. This can't be undone.",
+    "deleteConfirm_other": "Delete the label {{label}}? It's removed from {{count}} tasks. This can't be undone.",
+    "renameOf": "Rename {{label}}",
+    "deleteOf": "Delete {{label}}",
+    "colorPick": "Colour: {{color}}"
   },
   "workflows": {
     "title": "Workflows",
@@ -976,5 +1002,25 @@
       "star": "Star"
     },
     "movingList": "Columns being removed"
+  },
+  "projectWorkflow": {
+    "title": "Workflow",
+    "intro": "The columns this project's board uses.",
+    "uses": "Uses the {{template}} workflow.",
+    "ownColumns": "Has its own columns.",
+    "switch": "Switch workflow…",
+    "detach": "Use its own columns",
+    "detachConfirm": "This project gets its own copy of the {{template}} columns. Changes to {{template}} won't apply to it any more.",
+    "detachLocked": "This workspace doesn't let projects have their own columns. A workspace admin can change that in Settings → Workflows.",
+    "link": "Link to a workflow…",
+    "switchTitle": "Switch workflow",
+    "linkTitle": "Link to a workflow",
+    "templateLabel": "Workflow",
+    "mappingIntro": "Choose where tasks in each column go.",
+    "mappingRow": "{{column}} ({{tasks}})",
+    "mappingLabel": "Columns",
+    "confirmSwitch": "Switch",
+    "confirmLink": "Link",
+    "noOtherTemplates": "There's no other workflow to choose."
   }
 }

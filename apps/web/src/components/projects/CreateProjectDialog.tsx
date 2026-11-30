@@ -1,6 +1,8 @@
 /**
  * Create a project (feature 003 FR-001, FR-002): a name, a key that never changes, and an optional
- * description. The key is suggested from the name until the person edits it.
+ * description. The key is suggested from the name until the person edits it. Feature 009 FR-019
+ * adds the workflow: the workspace's templates then the company's, the default preselected and
+ * marked, with the chosen one's columns beneath (contracts/ui-contract.md "New project form").
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -9,7 +11,7 @@ import {
   projectKeySchema,
   projectNameSchema,
 } from "@ppm/shared";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -17,9 +19,12 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ApiError } from "../../lib/api";
 import { createProject, projectKeys } from "../../lib/projects";
+import { type Template, templatesQuery } from "../../lib/workflows";
 import { Button } from "../ui/button";
 import { Dialog, DialogActions } from "../ui/dialog";
 import { ErrorText, Field } from "../ui/field";
+import { Select } from "../ui/select";
+import { ColumnStrip } from "../workflows/TemplateCard";
 
 const schema = z.object({
   name: projectNameSchema,
@@ -53,6 +58,18 @@ export function CreateProjectDialog({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [keyEdited, setKeyEdited] = useState(false);
+  // Only while open: the dialog is mounted with the sidebar on every page.
+  const templates = useQuery({
+    ...templatesQuery({ kind: "workspace", workspaceId }),
+    enabled: open,
+  });
+  /** The person's choice; until they make one, the workspace default. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  // A detached project's own template is never offered (contracts "Template").
+  const choices = (templates.data?.templates ?? []).filter((x) => x.scope !== "project");
+  const defaultId = templates.data?.settings.defaultTemplateId;
+  const template: Template | undefined =
+    choices.find((x) => x.id === chosen) ?? choices.find((x) => x.id === defaultId) ?? choices[0];
   const {
     register,
     handleSubmit,
@@ -73,11 +90,14 @@ export function CreateProjectDialog({
         name: values.name,
         key: values.key,
         ...(values.description ? { description: values.description } : {}),
+        // Not loaded (or not loadable): the server uses the workspace default.
+        ...(template ? { templateId: template.id } : {}),
       });
       await queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });
       onOpenChange(false);
       reset();
       setKeyEdited(false);
+      setChosen(null);
       await navigate({
         to: "/workspace/$id/p/$key",
         params: { id: workspaceId, key: created.project.key },
@@ -133,6 +153,22 @@ export function CreateProjectDialog({
           }
           {...keyField}
         />
+        {template ? (
+          <div className="flex flex-col gap-2">
+            <Select
+              label={t("projects.workflowLabel")}
+              value={template.id}
+              onChange={(e) => setChosen(e.target.value)}
+            >
+              {choices.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.id === defaultId ? `${x.name} ${t("projects.defaultMark")}` : x.name}
+                </option>
+              ))}
+            </Select>
+            <ColumnStrip template={template} />
+          </div>
+        ) : null}
         <Field
           label={t("projects.descriptionLabel")}
           autoComplete="off"

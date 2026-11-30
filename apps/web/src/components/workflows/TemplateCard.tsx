@@ -62,20 +62,28 @@ export function TemplateCard({
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
-      <ul
-        aria-label={t("workflows.columnsOf", { template: template.name })}
-        className="flex flex-wrap gap-1.5"
-      >
-        {template.columns.map((column) => (
-          <li
-            key={column.id}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-sunken px-2 py-0.5 text-xs text-ink"
-          >
-            <TintedIcon column={column} />
-            {column.name}
-          </li>
-        ))}
-      </ul>
+      <ColumnStrip template={template} />
     </li>
+  );
+}
+
+/** The template's columns in order, each with its icon and name (cards, the new project form). */
+export function ColumnStrip({ template }: { template: Pick<Template, "name" | "columns"> }) {
+  const { t } = useTranslation();
+  return (
+    <ul
+      aria-label={t("workflows.columnsOf", { template: template.name })}
+      className="flex flex-wrap gap-1.5"
+    >
+      {template.columns.map((column) => (
+        <li
+          key={column.id}
+          className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-sunken px-2 py-0.5 text-xs text-ink"
+        >
+          <TintedIcon column={column} />
+          {column.name}
+        </li>
+      ))}
+    </ul>
   );
 }

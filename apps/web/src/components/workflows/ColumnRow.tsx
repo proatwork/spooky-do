@@ -7,7 +7,6 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import {
-  COLOR_PRESETS,
   COLUMN_ICONS,
   type ColorPreset,
   type ColumnIcon as ColumnIconName,
@@ -23,7 +22,7 @@ import { ColumnIcon, GripIcon, MoreIcon } from "../icons";
 import { CONTROL_CLASS } from "../ui/field";
 import { Menu, MenuItem, MenuRadioGroup, MenuSeparator } from "../ui/menu";
 import { Select } from "../ui/select";
-import { presetAccent, Swatch, usePresetName } from "../ui/swatch";
+import { ColorMenu, presetAccent, usePresetName } from "../ui/swatch";
 
 /** The translated names of categories and icons, for selects, menus and screen readers. */
 export function useWorkflowNames() {
@@ -167,24 +166,11 @@ export function ColumnRow({
           ))}
         </Select>
       </div>
-      <Menu
-        trigger={<Swatch color={column.color} />}
-        label=""
+      <ColorMenu
+        value={column.color}
+        onChange={actions.onColor}
         ariaLabel={t("workflows.colorOf", { column: column.name, color: presetName(column.color) })}
-        triggerClassName="px-2"
-      >
-        <MenuRadioGroup
-          label={t("workflows.colorLabel")}
-          value={column.color}
-          onValueChange={actions.onColor}
-          closeOnClick
-          options={COLOR_PRESETS.map((color) => ({
-            value: color,
-            label: presetName(color),
-            icon: <Swatch color={color} />,
-          }))}
-        />
-      </Menu>
+      />
       <Menu
         trigger={<MoreIcon />}
         label=""

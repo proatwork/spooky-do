@@ -61,6 +61,9 @@ const DRAG_DISTANCE_PX = 6;
 
 type Send = (version: number) => Promise<Response>;
 
+const HEADINGS = ["h1", "h2", "h3", "h4"] as const;
+type Level = (typeof HEADINGS)[number];
+
 export function TemplateEditor({
   view,
   template,
@@ -73,8 +76,11 @@ export function TemplateEditor({
   template: Template;
   /** Workspace Admins on their own templates, deployment admins in Admin. */
   editable: boolean;
-  /** 1 in Admin, where the template is the page; 2 under a workspace's own `h1`. */
-  headingLevel: 1 | 2;
+  /**
+   * 1 in Admin, where the template is the page; 2 under a workspace's own `h1`; 3 inside a
+   * project's settings section (a detached project's own columns, FR-020).
+   */
+  headingLevel: 1 | 2 | 3;
   /** Shown above the columns, e.g. the company notice. */
   notice?: ReactNode;
   onDeleted: () => void;
@@ -100,8 +106,8 @@ export function TemplateEditor({
   const columns = template.columns;
   const atLimit = columns.length >= MAX_COLUMNS_PER_TEMPLATE;
   const oneKey = workflowKeys.one(view, template.id);
-  const Heading = headingLevel === 1 ? "h1" : "h2";
-  const SubHeading = headingLevel === 1 ? "h2" : "h3";
+  const Heading = HEADINGS[headingLevel - 1] as Level;
+  const SubHeading = HEADINGS[headingLevel] as Level;
 
   const failed = (e: unknown) => (e instanceof ApiError ? e.message : t("workflows.couldntSave"));
 
@@ -371,7 +377,7 @@ function TemplateName({
   onRename,
 }: {
   template: Template;
-  Heading: "h1" | "h2";
+  Heading: Level;
   editable: boolean;
   onRename: (name: string) => Promise<void>;
 }) {
