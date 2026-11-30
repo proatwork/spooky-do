@@ -12,6 +12,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import { formatDueDate, isOverdue } from "../../lib/due-date";
+import { createLabel, labelKeys, labelsOf, labelsQuery, setTaskLabel } from "../../lib/labels";
 import { type Column, projectKeys } from "../../lib/projects";
 import {
   cacheTask,
@@ -25,6 +26,8 @@ import {
 import { timelineKeys } from "../../lib/timeline";
 import { membersQuery } from "../../lib/workspaces";
 import { CalendarIcon, PriorityIcon, StatusIcon } from "../icons";
+import { LabelChip } from "../labels/LabelChips";
+import { LabelPicker } from "../labels/LabelPicker";
 import { DatePicker } from "../ui/date-picker";
 import { ErrorText } from "../ui/field";
 import { Menu, MenuRadioGroup } from "../ui/menu";
@@ -278,6 +281,7 @@ export function TaskProperties({
   const store = useStoreTask(workspaceId, projectKey);
   const complete = useCompleteParentGuard();
   const members = useQuery({ ...membersQuery(workspaceId), enabled: editable });
+  const labels = useQuery(labelsQuery(workspaceId));
   const [error, setError] = useState<string | null>(null);
 
   const reason = (e: unknown) => (e instanceof ApiError ? e.message : t("tasks.saveFailed"));
@@ -315,6 +319,33 @@ export function TaskProperties({
     await queryClient.invalidateQueries({ queryKey: ["task", workspaceId] });
     await queryClient.invalidateQueries({ queryKey: projectKeys.all(workspaceId) });
   }
+
+  /** Feature 009 FR-002: a label on or off at once, back if the save fails. */
+  function toggleLabel(labelId: string, on: boolean) {
+    const labelIds = on
+      ? [...new Set([...task.labelIds, labelId])]
+      : task.labelIds.filter((id) => id !== labelId);
+    void apply(() => setTaskLabel(workspaceId, task.ref, labelId, on), { labelIds }).then(
+      (saved) => {
+        if (saved) void queryClient.invalidateQueries({ queryKey: labelKeys.all(workspaceId) });
+      },
+    );
+  }
+
+  async function createAndAdd(name: string) {
+    setError(null);
+    try {
+      const { label } = await createLabel(workspaceId, { name });
+      queryClient.setQueryData(labelKeys.all(workspaceId), (old: typeof labels.data) =>
+        old ? [...old, { ...label, taskCount: 0 }] : old,
+      );
+      toggleLabel(label.id, true);
+    } catch (e) {
+      setError(reason(e));
+    }
+  }
+
+  const taskLabels = labelsOf(task.labelIds, labels.data ?? []);
 
   const people: Person[] = (members.data ?? []).map((m) => ({
     userId: m.userId,
@@ -362,6 +393,28 @@ export function TaskProperties({
           void apply(() => patchTask(workspaceId, task.ref, { dueDate }), { dueDate })
         }
       />
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium text-muted">{t("labels.heading")}</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {taskLabels.map((label) => (
+            <LabelChip
+              key={label.id}
+              label={label}
+              onRemove={editable ? () => toggleLabel(label.id, false) : undefined}
+            />
+          ))}
+          {editable ? (
+            <LabelPicker
+              labels={labels.data ?? []}
+              value={task.labelIds}
+              onToggle={toggleLabel}
+              onCreate={(name) => void createAndAdd(name)}
+            />
+          ) : taskLabels.length === 0 ? (
+            <span className="text-sm text-muted">{t("labels.none")}</span>
+          ) : null}
+        </div>
+      </div>
       {error ? <ErrorText>{error}</ErrorText> : null}
       {complete.dialog}
     </div>

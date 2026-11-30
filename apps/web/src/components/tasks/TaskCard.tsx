@@ -8,9 +8,11 @@ import { isDoneCategory, type Priority } from "@ppm/shared";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDueDate, isOverdue } from "../../lib/due-date";
+import { useTaskLabels } from "../../lib/labels";
 import { TaskDrawerLink } from "../../lib/task-drawer";
 import { isPendingTask, type Task } from "../../lib/tasks";
 import { CalendarIcon, CommentIcon, ParentIcon, PriorityIcon, SubtasksIcon } from "../icons";
+import { LabelChips } from "../labels/LabelChips";
 import { PRIORITY_LEVEL, usePriorityLabel } from "../ui/priority";
 import { Assignees } from "./Assignees";
 
@@ -110,6 +112,7 @@ export function TaskCard({
   const { t } = useTranslation();
   const priorityLabel = usePriorityLabel();
   const priority = task.priority as Priority;
+  const labels = useTaskLabels(task.labelIds);
   return (
     <div
       className={`group relative flex flex-col gap-2 rounded-lg border border-line bg-surface-raised p-3 text-sm shadow-xs transition-shadow duration-150 ${dragging ? "shadow-lg" : "hover:border-line-strong"}`}
@@ -154,6 +157,7 @@ export function TaskCard({
         <CommentCount count={task.commentCount} />
         <DueDate task={task} />
       </div>
+      <LabelChips labels={labels} compact />
     </div>
   );
 }

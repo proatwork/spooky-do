@@ -405,6 +405,18 @@ export default interface Resources {
       "submit": "Send invitation",
       "title": "Invite people to {{workspace}}"
     },
+    "labels": {
+      "add": "Add label",
+      "create": "Create label {{name}}",
+      "find": "Find or create a label",
+      "heading": "Labels",
+      "listLabel": "Labels",
+      "more_one": "{{count}} more label: {{names}}",
+      "more_other": "{{count}} more labels: {{names}}",
+      "none": "No labels",
+      "noneMatch": "No labels match.",
+      "remove": "Remove label {{label}}"
+    },
     "landing": {
       "noWorkspace": "Ask a workspace admin to invite you. Your workspace shows up here once you're added.",
       "noWorkspaceAdmin": "Create a workspace in the admin area to get started.",

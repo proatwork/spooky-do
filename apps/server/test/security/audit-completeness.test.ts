@@ -239,6 +239,19 @@ describe("audit completeness (SC-007)", () => {
       ),
     );
 
+    // Feature 009: deleting a label (creating and using one isn't an admin action).
+    const createdLabel = await call(
+      req(`/api/workspaces/${w}/labels`, {
+        method: "POST",
+        cookie: da.cookie,
+        body: { name: "Audit" },
+      }),
+    );
+    const labelId = (await json<{ label: { id: string } }>(createdLabel)).label.id;
+    await expectOne("label.deleted", () =>
+      call(req(`/api/workspaces/${w}/labels/${labelId}`, { method: "DELETE", cookie: da.cookie })),
+    );
+
     // Feature 007: email setup, test, on and off.
     fakeProvider();
     await expectOne("email.setup_changed", () =>
@@ -289,7 +302,6 @@ describe("audit completeness (SC-007)", () => {
       "template.column_updated",
       "template.column_removed",
       "workflow.settings_changed",
-      "label.deleted",
     ]);
     expect([...seen].sort()).toEqual([...AUDIT_ACTIONS].filter((a) => !pending009.has(a)).sort());
   });

@@ -847,5 +847,17 @@
     "green": "Green",
     "teal": "Teal",
     "graphite": "Graphite"
+  },
+  "labels": {
+    "heading": "Labels",
+    "listLabel": "Labels",
+    "add": "Add label",
+    "find": "Find or create a label",
+    "noneMatch": "No labels match.",
+    "create": "Create label {{name}}",
+    "remove": "Remove label {{label}}",
+    "none": "No labels",
+    "more_one": "{{count}} more label: {{names}}",
+    "more_other": "{{count}} more labels: {{names}}"
   }
 }

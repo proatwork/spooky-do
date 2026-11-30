@@ -32,6 +32,7 @@ import { avatarRoutes } from "./routes/avatars";
 import { commentRoutes } from "./routes/comments";
 import { healthRoutes } from "./routes/health";
 import { invitationRoutes } from "./routes/invitations";
+import { labelRoutes } from "./routes/labels";
 import { meRoutes } from "./routes/me";
 import { notificationRoutes } from "./routes/notifications";
 import { onboardingRoutes } from "./routes/onboarding";
@@ -108,6 +109,7 @@ const routes = app
   .route("/", projectRoutes)
   .route("/", taskRoutes)
   .route("/", commentRoutes)
+  .route("/", labelRoutes)
   .route("/", unsubscribeRoutes);
 
 app.all("/api/*", () => {

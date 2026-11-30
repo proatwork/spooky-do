@@ -385,6 +385,20 @@ Added by feature 009 ([../../009-labels-templates/contracts/http-api.md](../../0
 - **TimelinePage** (004, extended): gains `columns: { [columnId]: { name } }` for every column its
   entries reference (research R6).
 
+### Labels
+
+| Method and path | Role | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /workspaces/{id}/labels` | viewer | — | `{ labels: [Label] }` with `taskCount`, by name | — | 3 |
+| `POST /workspaces/{id}/labels` | member | `{ name, color? }` (`color` defaults to `neutral`) | 201 `{ label }` | `LABEL_NAME_TAKEN`, `LABEL_LIMIT`, `VALIDATION_FAILED` | 4 |
+| `PATCH /workspaces/{id}/labels/{labelId}` | member | `{ name?, color? }` | `{ label }` | `LABEL_NAME_TAKEN`, `VALIDATION_FAILED` | 4 |
+| `DELETE /workspaces/{id}/labels/{labelId}` | admin | — | `{ removedFrom }` (tasks it was on) | — | 4 |
+| `PUT /workspaces/{id}/tasks/{ref}/labels/{labelId}` | member | — | `{ task }`; adding a label it has already is a no-op | `TASK_LABEL_LIMIT`, `PROJECT_ARCHIVED` | 5 |
+| `DELETE /workspaces/{id}/tasks/{ref}/labels/{labelId}` | member | — | `{ task }`; removing one it lacks is a no-op | `PROJECT_ARCHIVED` | 5 |
+
+Labels and tasks of another workspace answer `NOT_FOUND`. Add and remove publish `TASK_UPDATED`
+and write `label.attached` / `label.detached`. Delete writes the `label.deleted` audit entry.
+
 ### Error codes
 
 | Code | Status |

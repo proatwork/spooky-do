@@ -73,6 +73,8 @@ export const TaskSchema = z
     updatedAt: z.number(),
     archivedAt: z.number().nullable(),
     archivedBy: z.string().nullable(),
+    // Feature 009 research R1: names and colours come from the workspace's label list.
+    labelIds: z.array(z.string()),
   })
   .openapi("Task");
 

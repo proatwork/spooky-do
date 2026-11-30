@@ -63,6 +63,8 @@ export interface Task {
   updatedAt: number;
   archivedAt: number | null;
   archivedBy: string | null;
+  /** Feature 009: the task's labels; names and colours come from the workspace's label list. */
+  labelIds: string[];
 }
 
 export interface TaskRow {
@@ -88,13 +90,16 @@ export interface TaskRow {
   updated_at: number;
   archived_at: number | null;
   archived_by: string | null;
+  /** Feature 009: a JSON array of label IDs (research R1). */
+  label_ids: string;
 }
 
 /** Columns every task response needs; `description` only when one task is opened. */
 export const TASK_SELECT = sql`t.id, p.key as project_key, t.number, t.project_id, t.title,
   t.column_id, t.status_category, t.rank, t.priority, t.due_date, t.parent_id, t.depth,
   t.descendant_count, t.descendant_done_count, t.comment_count, t.created_by, t.created_at,
-  t.updated_by, t.updated_at, t.archived_at, t.archived_by`;
+  t.updated_by, t.updated_at, t.archived_at, t.archived_by,
+  (select json_group_array(tl.label_id) from task_label tl where tl.task_id = t.id) as label_ids`;
 
 export function toTask(
   row: TaskRow,
@@ -125,6 +130,7 @@ export function toTask(
     updatedAt: row.updated_at,
     archivedAt: row.archived_at,
     archivedBy: row.archived_by,
+    labelIds: JSON.parse(row.label_ids ?? "[]") as string[],
   };
 }
 
@@ -764,20 +770,23 @@ export async function getTask(
 }
 
 /** Refuses writes to an archived task or project (spec FR-029). */
-function assertWritable(task: { archivedAt: number | null; projectArchivedAt: number | null }) {
+export function assertWritable(task: {
+  archivedAt: number | null;
+  projectArchivedAt: number | null;
+}) {
   if (task.projectArchivedAt !== null || task.archivedAt !== null) {
     throw new AppError("PROJECT_ARCHIVED");
   }
 }
 
 /** The write guard every single-task edit shares: the task and its project are still live. */
-function liveTask(id: string) {
+export function liveTask(id: string) {
   return sql<boolean>`exists (select 1 from task t join project p on p.id = t.project_id
     where t.id = ${id} and t.archived_at is null and p.archived_at is null)`;
 }
 
 /** The task as it is after a write, in the same batch (one query). */
-function readBack(db: Db, scope: WorkspaceScope, id: string): Compilable[] {
+export function readBack(db: Db, scope: WorkspaceScope, id: string): Compilable[] {
   const ids = sql`select ${id}`;
   return [
     raw(
@@ -790,7 +799,7 @@ function readBack(db: Db, scope: WorkspaceScope, id: string): Compilable[] {
   ];
 }
 
-function fromReadBack(results: { rows: Record<string, unknown>[] }[]): Task {
+export function fromReadBack(results: { rows: Record<string, unknown>[] }[]): Task {
   const [row, assignees, ancestors] = results.slice(-3) as [
     { rows: Record<string, unknown>[] },
     { rows: Record<string, unknown>[] },

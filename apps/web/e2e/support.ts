@@ -7,6 +7,7 @@
  *   NAME_TAKEN or ALREADY_MEMBER.
  */
 import { execFileSync } from "node:child_process";
+import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page, type TestInfo } from "@playwright/test";
 
 /** The deployment admin created by us1-claim.spec.ts. */
@@ -375,4 +376,25 @@ export function seedNotifications(opts: {
      SELECT id, '${userId}', '${userId}', 0 FROM task
      WHERE project_id = '${projectId}' AND status_category NOT IN ('done', 'cancelled');`,
   );
+}
+
+const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/**
+ * axe on the page's own content (`#content`) once it has settled, as email.spec.ts and
+ * notifications.spec.ts check theirs. Skipped in Firefox, where axe crashes its page process.
+ */
+export async function expectContentAccessible(page: Page, screen: string, browserName: string) {
+  if (browserName === "firefox") return;
+  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => document.getAnimations().length === 0);
+  const { violations } = await new AxeBuilder({ page })
+    .include("#content")
+    .withTags(WCAG_22_AA)
+    .exclude("[data-base-ui-focus-guard]")
+    .analyze();
+  expect(
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+    `${screen}: axe violations`,
+  ).toEqual([]);
 }

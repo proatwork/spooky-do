@@ -323,6 +323,7 @@ export async function createTaskAtTop(
     updatedAt: now,
     archivedAt: null,
     archivedBy: null,
+    labelIds: [],
   } as Task;
   const replace = (from: Task, to: Task | null) =>
     queryClient.setQueryData<InfiniteData<TaskPage>>(columnKey, (old) =>

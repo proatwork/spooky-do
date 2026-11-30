@@ -98,7 +98,7 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 
 **Independent Test**: spec US1.
 
-- [ ] T011 [US1] Tests first in `apps/server/test/routes/labels.test.ts`:
+- [X] T011 [US1] Tests first in `apps/server/test/routes/labels.test.ts`:
   - list, create, add and remove (no-ops when already in place);
   - `LABEL_NAME_TAKEN` across letter case and NFKC;
   - `LABEL_LIMIT` at 200 and `TASK_LABEL_LIMIT` at 20, both under concurrency;
@@ -108,16 +108,18 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - `TASK_UPDATED` published;
   - no notifications for label changes;
   - `labelIds` on board pages, list pages, My tasks and the task detail.
-- [ ] T012 [US1] `apps/server/src/repositories/labels.ts` (new): `listLabels` (with `taskCount`), `createLabel`, `updateLabel`, `deleteLabel`, `attachLabel` and `detachLabel`, with guarded inserts and the same-workspace check (research R1; data-model.md `label.name`, `label.name_key`, `label.color`, `task_label`). Add `labelIds` to `TASK_SELECT` in `apps/server/src/repositories/tasks.ts` (and the My tasks query).
-- [ ] T013 [US1] `apps/server/src/routes/labels.ts` (new): the label and task-label endpoints with zod-openapi schemas, mounted in `apps/server/src/index.ts`. `labelIds` goes in the Task schema. Regenerate the OpenAPI snapshot.
-- [ ] T014 [P] [US1] Sentences for `label.attached` and `label.detached` in `packages/shared/src/sentences.ts`, with catalogue keys in `apps/web/src/i18n/en.json`. Shared sentence tests.
-- [ ] T015 [US1] Web:
+- [X] T012 [US1] `apps/server/src/repositories/labels.ts` (new): `listLabels` (with `taskCount`), `createLabel`, `updateLabel`, `deleteLabel`, `attachLabel` and `detachLabel`, with guarded inserts and the same-workspace check (research R1; data-model.md `label.name`, `label.name_key`, `label.color`, `task_label`). Add `labelIds` to `TASK_SELECT` in `apps/server/src/repositories/tasks.ts` (and the My tasks query).
+- [X] T013 [US1] `apps/server/src/routes/labels.ts` (new): the label and task-label endpoints with zod-openapi schemas, mounted in `apps/server/src/index.ts`. `labelIds` goes in the Task schema. Regenerate the OpenAPI snapshot.
+- [X] T014 [P] [US1] Sentences for `label.attached` and `label.detached` in `packages/shared/src/sentences.ts`, with catalogue keys in `apps/web/src/i18n/en.json`. Shared sentence tests.
+- [X] T015 [US1] Web:
   - `apps/web/src/lib/labels.ts` (new): the labels query per workspace, plus create, attach and detach as optimistic mutations;
   - `components/labels/LabelPicker.tsx` and `LabelChips.tsx` (new), per ui-contract "Labels on tasks";
   - a Labels row in `TaskProperties.tsx`;
   - chips in `TaskCard.tsx` and `TaskTree.tsx` (3 plus "+n");
   - jsdom tests for picker filtering, "Create label", the toggle, Viewer read-only and the limit message.
-- [ ] T016 [US1] E2E `apps/web/e2e/labels.spec.ts`: quickstart 1, with a second page seeing the label live, keyboard-only labelling and axe on the task detail (Chromium during development).
+- [X] T016 [US1] E2E `apps/web/e2e/labels.spec.ts`: quickstart 1, with a second page seeing the label live, keyboard-only labelling and axe on the task detail (Chromium during development).
+
+*Notes: My tasks rows don't carry `labelIds` (FR-004 names the detail, card and list row only). Cards and rows read names from the workspace's cached label list and refetch it once when a task names a label they don't know (`useTaskLabels`), so labels created by someone else show live. The isolation matrix covers the label routes already (part of T041).*
 
 **Checkpoint**: US1 works on its own.
 

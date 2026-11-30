@@ -64,12 +64,19 @@ export function task(overrides: Record<string, unknown> = {}) {
     updatedAt: 1,
     archivedAt: null,
     archivedBy: null,
+    labelIds: [] as string[],
     ...overrides,
   };
 }
 
 /** An empty page of a timeline or activity (feature 004). */
-export const EMPTY_TIMELINE = { items: [], nextCursor: null, people: {}, tasks: {} };
+export const EMPTY_TIMELINE = {
+  items: [],
+  nextCursor: null,
+  people: {},
+  tasks: {},
+  columns: {},
+};
 
 /** A signed-in member (or `role`) with the ONB project and `tasks` spread over its columns. */
 export function projectHandlers(

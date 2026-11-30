@@ -5,10 +5,12 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useTaskLabels } from "../../lib/labels";
 import { type Column, rememberExpanded, rememberedExpanded } from "../../lib/projects";
 import { TaskDrawerLink } from "../../lib/task-drawer";
 import { childrenQuery, columnItems, type ListSort, type Task } from "../../lib/tasks";
 import { ChevronIcon } from "../icons";
+import { LabelChips } from "../labels/LabelChips";
 import { UserAvatar } from "../UserAvatar";
 import { Button } from "../ui/button";
 import { PriorityBadge } from "../ui/priority";
@@ -181,6 +183,7 @@ function Row({
   const hasChildren = task.progress.total > 0;
   const open = rest.expanded.has(task.id);
   const column = rest.columns.find((c) => c.id === task.columnId);
+  const labels = useTaskLabels(task.labelIds);
   return (
     <li>
       <div
@@ -208,6 +211,7 @@ function Row({
           <span className="break-words">{task.title}</span>
         </TaskDrawerLink>
         <span className="text-xs text-muted">{column?.name}</span>
+        <LabelChips labels={labels} compact />
         <PriorityBadge priority={task.priority} compact />
         <DueDate task={task} />
         <Progress done={task.progress.done} total={task.progress.total} />

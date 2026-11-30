@@ -116,6 +116,13 @@ const CLASSIFICATION: Record<string, Kind> = {
   "PUT /api/me/digest": "self",
   "GET /api/unsubscribe/{token}": "public",
   "POST /api/unsubscribe/{token}": "public",
+  // Feature 009: labels belong to one workspace (FR-024).
+  "GET /api/workspaces/{id}/labels": "workspace",
+  "POST /api/workspaces/{id}/labels": "workspace",
+  "PATCH /api/workspaces/{id}/labels/{labelId}": "workspace",
+  "DELETE /api/workspaces/{id}/labels/{labelId}": "workspace",
+  "PUT /api/workspaces/{id}/tasks/{ref}/labels/{labelId}": "workspace",
+  "DELETE /api/workspaces/{id}/tasks/{ref}/labels/{labelId}": "workspace",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */
@@ -134,6 +141,8 @@ const BODIES: Record<string, unknown> = {
   "PATCH /api/workspaces/{id}/projects/{key}": { name: "Hijacked" },
   "POST /api/workspaces/{id}/tasks/{ref}/comments": { body: "Sneaky" },
   "PATCH /api/workspaces/{id}/comments/{commentId}": { body: "Hijacked" },
+  "POST /api/workspaces/{id}/labels": { name: "Sneaky" },
+  "PATCH /api/workspaces/{id}/labels/{labelId}": { name: "Hijacked" },
 };
 
 /** Fills `{param}` placeholders; anything not given becomes a harmless dummy value. */
@@ -201,6 +210,16 @@ describe("route isolation matrix", () => {
     );
     expect(commentInB.status).toBe(201);
     const { comment } = (await commentInB.json()) as { comment: { id: string } };
+    // Feature 009: a real label in B.
+    const labelInB = await call(
+      req(`/api/workspaces/${b.id}/labels`, {
+        method: "POST",
+        cookie: bOwner.cookie,
+        body: { name: "Secret label" },
+      }),
+    );
+    expect(labelInB.status).toBe(201);
+    const { label } = (await labelInB.json()) as { label: { id: string } };
 
     for (const route of await ourRoutes()) {
       if (CLASSIFICATION[route] !== "workspace") continue;
@@ -215,6 +234,7 @@ describe("route isolation matrix", () => {
             ref: task.ref,
             columnId: "wfc_todo",
             commentId: comment.id,
+            labelId: label.id,
           }),
           {
             method,
