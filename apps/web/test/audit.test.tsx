@@ -130,6 +130,148 @@ describe("audit sentences", () => {
       }),
       "Ada turned on Require company email domains",
     ],
+    // Feature 009 (FR-018).
+    [
+      "a new workflow",
+      entry({
+        action: "template.created",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+        details: { from: { id: "wft_starter", name: "Starter" } },
+      }),
+      "Ada created the workflow Support from Starter",
+    ],
+    [
+      "a renamed workflow",
+      entry({
+        action: "template.updated",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+        details: { from: { name: "Support" }, to: { name: "Help desk" } },
+      }),
+      "Ada renamed the workflow Support to Help desk",
+    ],
+    [
+      "a deleted workflow",
+      entry({
+        action: "template.deleted",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+      }),
+      "Ada deleted the workflow Support",
+    ],
+    [
+      "an added column",
+      entry({
+        action: "template.column_added",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+        details: { column: { id: "c1", name: "QA", category: "in_progress" } },
+      }),
+      "Ada added the column QA to the workflow Support",
+    ],
+    [
+      "a renamed column",
+      entry({
+        action: "template.column_updated",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+        details: {
+          column: { id: "c1", name: "Review" },
+          name: { from: "Review", to: "In review" },
+        },
+      }),
+      "Ada renamed the column Review to In review in the workflow Support",
+    ],
+    [
+      "a column's new category",
+      entry({
+        action: "template.column_updated",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+        details: {
+          column: { id: "c1", name: "Review" },
+          category: { from: "in_progress", to: "done" },
+        },
+      }),
+      "Ada changed the category of Review to Done in the workflow Support",
+    ],
+    [
+      "a moved column",
+      entry({
+        action: "template.column_updated",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+        details: { column: { id: "c1", name: "Review" }, moved: true },
+      }),
+      "Ada moved the column Review in the workflow Support",
+    ],
+    [
+      "a recoloured column",
+      entry({
+        action: "template.column_updated",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+        details: { column: { id: "c1", name: "Review" }, color: { from: "neutral", to: "teal" } },
+      }),
+      "Ada changed the column Review in the workflow Support",
+    ],
+    [
+      "a removed column with tasks",
+      entry({
+        action: "template.column_removed",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+        details: { column: { id: "c1", name: "Review" }, movedTo: { id: "c2", name: "Done" } },
+      }),
+      "Ada removed the column Review from the workflow Support; its tasks moved to Done",
+    ],
+    [
+      "a removed empty column",
+      entry({
+        action: "template.column_removed",
+        target: { type: "template", id: "wft_1", snapshot: { name: "Support" } },
+        details: { column: { id: "c1", name: "Review" } },
+      }),
+      "Ada removed the column Review from the workflow Support",
+    ],
+    [
+      "a workspace's new default workflow",
+      entry({
+        action: "workflow.settings_changed",
+        target: { type: "workspace", id: "hr", snapshot: {} },
+        details: { defaultTemplateId: "wft_1" },
+      }),
+      "Ada changed the default workflow of HR",
+    ],
+    [
+      "the detach lock turned off",
+      entry({
+        action: "workflow.settings_changed",
+        target: { type: "workspace", id: "hr", snapshot: {} },
+        details: { allowDetach: false },
+      }),
+      "Ada stopped projects in HR from having their own columns",
+    ],
+    [
+      "the detach lock turned on",
+      entry({
+        action: "workflow.settings_changed",
+        target: { type: "workspace", id: "hr", snapshot: {} },
+        details: { allowDetach: true },
+      }),
+      "Ada let projects in HR have their own columns",
+    ],
+    [
+      "the company default workflow",
+      entry({
+        action: "workflow.settings_changed",
+        target: { type: "settings", id: null, snapshot: {} },
+        workspaceId: null,
+        details: { defaultTemplateId: "wft_1" },
+      }),
+      "Ada changed the company default workflow",
+    ],
+    [
+      "a deleted label",
+      entry({
+        action: "label.deleted",
+        target: { type: "label", id: "lbl_1", snapshot: { name: "Bug", color: "rose" } },
+        details: { removedFrom: 3 },
+      }),
+      "Ada deleted the label Bug in HR",
+    ],
   ];
 
   it.each(cases)("reads %s as a sentence", (_, e, sentence) => {

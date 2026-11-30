@@ -1206,6 +1206,12 @@
               "$ref": "#/components/schemas/Column"
             }
           },
+          "movingColumns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovingColumn"
+            }
+          },
           "isCompanyDefault": {
             "type": "boolean"
           },
@@ -1233,6 +1239,7 @@
           "scope",
           "version",
           "columns",
+          "movingColumns",
           "isCompanyDefault",
           "usage"
         ]

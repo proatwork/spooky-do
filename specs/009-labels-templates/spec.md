@@ -434,7 +434,7 @@ The session and access checks take 2 of each budget (feature 001).
 | Template usage | Admins | Template editor | "Used by {count} projects" (company: "Used by {count} projects in {workspaces} workspaces") |
 | Company template | Workspace Admins | Workflows | Badge "Company"; "Only deployment admins can change this template. Copy it to change your own version." |
 | Default template | Admins | Workflows | Badge "Default"; action "Make default" |
-| Category crossing done | Admins | Confirmation | "{count} tasks in {projects} projects will count as done." (or "…will count as not done.") |
+| Category crossing done | Admins | Confirmation | "{count} tasks in {projects} projects will count as done." / "{count} tasks in {projects} projects will count as not done." |
 | Remove column | Admins | Confirmation | "Move {count} tasks in {projects} projects to {target} and remove {column}?" (empty: "Remove {column}?") |
 | Column being removed | Everyone on the board | Column header | "Moving tasks to {target}…" |
 | Drop refused | The person | Toast | "This column is being removed." |

@@ -13,7 +13,7 @@ import {
 } from "@ppm/shared";
 import type { MiddlewareHandler } from "hono";
 import type { AppEnv } from "../http/context";
-import { ColumnSchema } from "../http/project-schemas";
+import { ColumnSchema, MovingColumnSchema } from "../http/project-schemas";
 import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
 import { announceTemplate, wakeMoves } from "../jobs/workflow";
@@ -43,6 +43,7 @@ export const TemplateSchema = z
     scope: z.enum(["company", "workspace", "project"]),
     version: z.number(),
     columns: z.array(ColumnSchema),
+    movingColumns: z.array(MovingColumnSchema),
     isCompanyDefault: z.boolean(),
     isWorkspaceDefault: z.boolean().optional(),
     usage: z.object({ projects: z.number(), workspaces: z.number().optional() }),

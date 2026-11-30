@@ -2,6 +2,9 @@
  * The project board (feature 003 User Story 1; contracts/ui-contract.md "Board"). Columns come
  * from the project's workflow template. Cards move by dragging (pointer, touch or keyboard, with
  * announcements) or with "Move to…". A move shows at once and goes back if the save fails.
+ *
+ * A column being removed (feature 009 FR-014) shows just before the column its tasks are moving
+ * to, until its last task has moved. Its cards can be dragged out; nothing can be dropped in.
  */
 import {
   type Announcements,
@@ -30,7 +33,7 @@ import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/r
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
-import type { Column, Project } from "../../lib/projects";
+import { type Column, type MovingColumn, type Project, projectKeys } from "../../lib/projects";
 import {
   adjustColumnTotal,
   cacheTask,
@@ -53,7 +56,7 @@ import { Menu, MenuItem } from "../ui/menu";
 import { Select } from "../ui/select";
 import { ErrorState, Skeleton } from "../ui/states";
 import { useArchiveTask } from "./ArchiveTask";
-import { ColumnHeader } from "./ColumnHeader";
+import { ColumnHeader, movingNoteId } from "./ColumnHeader";
 import { useCompleteParentGuard } from "./CompleteParent";
 import { NewTaskDialog } from "./NewTaskDialog";
 import { TaskCard } from "./TaskCard";
@@ -64,12 +67,31 @@ const DRAG_DISTANCE_PX = 6;
 const TOUCH_DELAY_MS = 200;
 const TOUCH_TOLERANCE_PX = 6;
 const COLUMN_PREFIX = "column:";
+/** The move answer when the target column started being removed (feature 009). */
+const COLUMN_REMOVING = "COLUMN_REMOVING";
 
 interface BoardProps {
   workspaceId: string;
   project: Project;
   columns: Column[];
+  /** Columns being removed, each with the live column its tasks move to (feature 009). */
+  movingColumns?: MovingColumn[];
   canEdit: boolean;
+}
+
+/** Live columns in order, each moving column just before the one its tasks go to. */
+function boardOrder(columns: Column[], moving: MovingColumn[]) {
+  const live = new Set(columns.map((c) => c.id));
+  return [
+    ...columns.flatMap((column) => [
+      ...moving
+        .filter((m) => m.movingTo === column.id)
+        .map((m) => ({ column: m, movingTo: column })),
+      { column, movingTo: undefined },
+    ]),
+    // Its target should always be live; if not, it still shows rather than hiding tasks.
+    ...moving.filter((m) => !live.has(m.movingTo)).map((m) => ({ column: m, movingTo: undefined })),
+  ];
 }
 
 type Snapshot = [readonly unknown[], InfiniteData<TaskPage> | undefined][];
@@ -96,7 +118,7 @@ const collision: CollisionDetection = (args) => {
     : closestCorners({ ...args, droppableContainers: columnsOnly });
 };
 
-export function Board({ workspaceId, project, columns, canEdit }: BoardProps) {
+export function Board({ workspaceId, project, columns, movingColumns = [], canEdit }: BoardProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const projectKey = project.key;
@@ -121,10 +143,13 @@ export function Board({ workspaceId, project, columns, canEdit }: BoardProps) {
   const columnKey = (columnId: string) => taskKeys.column(workspaceId, projectKey, columnId);
   const itemsOf = (columnId: string) =>
     columnItems(queryClient.getQueryData<InfiniteData<TaskPage>>(columnKey(columnId)));
+  /** Every column with cards on screen: the live ones and those being removed. */
+  const allColumns: (Column | MovingColumn)[] = [...columns, ...movingColumns];
   const columnOf = (id: string) => columns.find((c) => c.id === id);
-  const columnName = (id: string) => columnOf(id)?.name ?? "";
+  const isMoving = (id: string) => movingColumns.some((c) => c.id === id);
+  const columnName = (id: string) => allColumns.find((c) => c.id === id)?.name ?? "";
   const findTask = (id: string) => {
-    for (const c of columns) {
+    for (const c of allColumns) {
       const task = itemsOf(c.id).find((x) => x.id === id);
       if (task) return task;
     }
@@ -152,14 +177,14 @@ export function Board({ workspaceId, project, columns, canEdit }: BoardProps) {
     columnId: string,
     index: number,
   ): { snapshot: Snapshot; list: Task[] } {
-    const snapshot: Snapshot = columns.map((c) => [
+    const snapshot: Snapshot = allColumns.map((c) => [
       columnKey(c.id),
       queryClient.getQueryData<InfiniteData<TaskPage>>(columnKey(c.id)),
     ]);
     const category = columns.find((c) => c.id === columnId)?.category ?? task.statusCategory;
     const moved = { ...task, columnId, statusCategory: category };
     let list: Task[] = [];
-    for (const c of columns) {
+    for (const c of allColumns) {
       queryClient.setQueryData<InfiniteData<TaskPage>>(columnKey(c.id), (old) => {
         if (!old) return old;
         const without = columnItems(old).filter((x) => x.id !== task.id);
@@ -183,7 +208,7 @@ export function Board({ workspaceId, project, columns, canEdit }: BoardProps) {
     // An older refetch landing after the move would put the card back where it was.
     const reload = holdLoads(
       queryClient,
-      columns.map((c) => columnKey(c.id)),
+      allColumns.map((c) => columnKey(c.id)),
     );
     const at = list.findIndex((x) => x.id === task.id);
     // The end of the loaded cards isn't the column's end while pages remain: let the server
@@ -207,6 +232,10 @@ export function Board({ workspaceId, project, columns, canEdit }: BoardProps) {
     } catch (e) {
       for (const [key, data] of snapshot) queryClient.setQueryData(key, data);
       setError(e instanceof ApiError ? e.message : t("tasks.saveFailed"));
+      // The column started being removed since the board loaded: show it as such.
+      if (e instanceof ApiError && e.code === COLUMN_REMOVING) {
+        void queryClient.invalidateQueries({ queryKey: projectKeys.one(workspaceId, projectKey) });
+      }
     } finally {
       reload();
     }
@@ -225,6 +254,13 @@ export function Board({ workspaceId, project, columns, canEdit }: BoardProps) {
     if (!to) return;
     const from = itemsOf(task.columnId).findIndex((x) => x.id === task.id);
     if (to.columnId === task.columnId && to.index === from) return;
+    // A column being removed takes no tasks (spec Edge Cases); the card stays where it was.
+    if (isMoving(to.columnId)) {
+      setError(t("workflows.columnRemoving"));
+      return;
+    }
+    // The column went away mid-drag (WORKFLOW_CHANGED): the card goes back where it started.
+    if (!columnOf(to.columnId)) return;
     complete.guard(task, columnOf(to.columnId), () => move(task, to.columnId, to.index));
   }
 
@@ -270,12 +306,14 @@ export function Board({ workspaceId, project, columns, canEdit }: BoardProps) {
       >
         {/* `relative` keeps visually hidden labels in off-screen columns inside the scroller. */}
         <div className="relative -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0">
-          {columns.map((column) => (
+          {boardOrder(columns, movingColumns).map(({ column, movingTo }) => (
             <BoardColumn
               key={column.id}
               workspaceId={workspaceId}
               projectKey={projectKey}
               column={column}
+              moving={"movingTo" in column}
+              movingTo={movingTo}
               canEdit={canEdit}
               onMoveTo={setMoving}
               onArchive={archive.request}
@@ -308,7 +346,8 @@ export function Board({ workspaceId, project, columns, canEdit }: BoardProps) {
           workspaceId={workspaceId}
           project={project}
           columns={columns}
-          column={adding.column}
+          // Live columns only: after WORKFLOW_CHANGED the chosen one may be gone or moving.
+          column={columnOf(adding.column.id) ?? columns[0] ?? adding.column}
           onClose={() => setAdding(null)}
         />
       ) : null}
@@ -322,6 +361,8 @@ function BoardColumn({
   workspaceId,
   projectKey,
   column,
+  moving,
+  movingTo,
   canEdit,
   onMoveTo,
   onArchive,
@@ -330,6 +371,10 @@ function BoardColumn({
   workspaceId: string;
   projectKey: string;
   column: Column;
+  /** Being removed: no add button, and drops into it are refused. */
+  moving: boolean;
+  /** Where its tasks are going. */
+  movingTo: Column | undefined;
   canEdit: boolean;
   onMoveTo: (task: Task) => void;
   onArchive: (task: Task) => void;
@@ -337,9 +382,13 @@ function BoardColumn({
 }) {
   const { t } = useTranslation();
   const query = useInfiniteQuery(columnTasksQuery(workspaceId, projectKey, column.id));
-  const { setNodeRef, isOver } = useDroppable({ id: `${COLUMN_PREFIX}${column.id}` });
+  // A moving column stays a drop target, so a drop on its empty space resolves to it and is
+  // refused, instead of falling through to the nearest live column.
+  const { setNodeRef, isOver: over } = useDroppable({ id: `${COLUMN_PREFIX}${column.id}` });
+  const isOver = over && !moving;
   const items = columnItems(query.data);
   const headingId = `column-${column.id}`;
+  const movingNote = moving && movingTo ? movingNoteId(headingId) : undefined;
 
   return (
     <div
@@ -350,7 +399,8 @@ function BoardColumn({
         column={column}
         nameId={headingId}
         count={query.data ? (columnTotal(query.data) ?? items.length) : undefined}
-        onAdd={canEdit ? onAdd : undefined}
+        onAdd={canEdit && !moving ? onAdd : undefined}
+        movingTo={moving ? (movingTo?.name ?? "") : undefined}
       />
       {query.isError && !query.data ? (
         <ErrorState
@@ -362,7 +412,11 @@ function BoardColumn({
         <Skeleton rows={2} />
       ) : (
         <SortableContext items={items.map((x) => x.id)} strategy={verticalListSortingStrategy}>
-          <ul aria-labelledby={headingId} className="flex min-h-12 flex-col gap-2">
+          <ul
+            aria-labelledby={headingId}
+            aria-describedby={movingNote}
+            className="flex min-h-12 flex-col gap-2"
+          >
             {items.map((task) => (
               <SortableCard
                 key={task.id}

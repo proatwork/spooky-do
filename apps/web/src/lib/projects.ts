@@ -8,6 +8,8 @@ export type ProjectListItem = InferResponseType<ProjectsEndpoint["$get"], 200>[n
 export type ProjectWithColumns = InferResponseType<ProjectsEndpoint[":key"]["$get"], 200>;
 export type Project = ProjectWithColumns["project"];
 export type Column = ProjectWithColumns["columns"][number];
+/** A column being removed, with the live column its tasks move to (feature 009). */
+export type MovingColumn = ProjectWithColumns["movingColumns"][number];
 
 export const projectKeys = {
   all: (workspaceId: string) => ["projects", workspaceId] as const,

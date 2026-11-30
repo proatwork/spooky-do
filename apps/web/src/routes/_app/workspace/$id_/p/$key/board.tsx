@@ -21,6 +21,7 @@ function BoardPage() {
       workspaceId={id}
       project={project.data.project}
       columns={project.data.columns}
+      movingColumns={project.data.movingColumns}
       canEdit={canEdit && project.data.project.archivedAt === null}
     />
   );

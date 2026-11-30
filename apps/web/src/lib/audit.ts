@@ -3,6 +3,7 @@
  * sentences built from their snapshots, so they stay readable after renames, deactivations and
  * archiving. Member and invitation entries carry only a workspace id; the name is looked up.
  */
+import { STATUS_CATEGORIES, type StatusCategory } from "@ppm/shared";
 import { infiniteQueryOptions } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import type { TFunction } from "i18next";
@@ -49,6 +50,20 @@ const VIA_INVITATION = "invitation";
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+/** A name kept in the details as `{ name }`, e.g. a template's old name or a column. */
+function named(value: unknown): string {
+  return value && typeof value === "object" ? text((value as { name?: unknown }).name) : "";
+}
+
+/** The `to` side of a `{ from, to }` change in the details. */
+function changedTo(value: unknown): unknown {
+  return value && typeof value === "object" ? (value as { to?: unknown }).to : undefined;
+}
+
+function isCategory(value: unknown): value is StatusCategory {
+  return (STATUS_CATEGORIES as readonly unknown[]).includes(value);
 }
 
 /** "@acme.com, @example.org"; the server stores domains without the "@". */
@@ -118,6 +133,56 @@ function sentences(t: TFunction): Record<string, Sentence> {
     "email.disabled": (_, v) => t("audit.emailDisabled", v),
     "settings.enforcement_changed": (e, v) =>
       e.details.enabled === true ? t("audit.enforcementOn", v) : t("audit.enforcementOff", v),
+    // Feature 009 (FR-018): templates by their name at the time, columns by theirs.
+    "template.created": (e, v) => t("audit.templateCreated", { ...v, from: named(e.details.from) }),
+    "template.updated": (e, v) =>
+      t("audit.templateRenamed", {
+        ...v,
+        from: named(e.details.from) || v.target,
+        to: named(e.details.to) || v.target,
+      }),
+    "template.deleted": (_, v) => t("audit.templateDeleted", v),
+    "template.column_added": (e, v) =>
+      t("audit.columnAdded", { ...v, column: named(e.details.column) }),
+    "template.column_updated": (e, v) => {
+      const column = named(e.details.column);
+      const name = e.details.name as { from?: unknown; to?: unknown } | undefined;
+      const category = changedTo(e.details.category);
+      if (name && text(name.to)) {
+        return t("audit.columnRenamed", {
+          ...v,
+          from: text(name.from) || column,
+          to: text(name.to),
+        });
+      }
+      if (isCategory(category)) {
+        return t("audit.columnRecategorised", {
+          ...v,
+          column,
+          category: t(`workflows.categories.${category}`),
+        });
+      }
+      if (e.details.moved === true) return t("audit.columnMoved", { ...v, column });
+      return t("audit.columnChanged", { ...v, column });
+    },
+    "template.column_removed": (e, v) => {
+      const column = named(e.details.column);
+      const movedTo = named(e.details.movedTo);
+      return movedTo
+        ? t("audit.columnRemovedMoved", { ...v, column, movedTo })
+        : t("audit.columnRemoved", { ...v, column });
+    },
+    // The details name template ids, not names, so these stay general.
+    "workflow.settings_changed": (e, v) => {
+      if (!e.workspaceId) return t("audit.companyDefaultChanged", v);
+      const changesDefault = e.details.defaultTemplateId !== undefined;
+      const lock = e.details.allowDetach;
+      if (changesDefault && lock === undefined) return t("audit.workflowDefaultChanged", v);
+      if (!changesDefault && lock === true) return t("audit.detachOn", v);
+      if (!changesDefault && lock === false) return t("audit.detachOff", v);
+      return t("audit.workflowSettingsChanged", v);
+    },
+    "label.deleted": (_, v) => t("audit.labelDeleted", v),
   };
 }
 

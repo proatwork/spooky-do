@@ -9,6 +9,8 @@ description: "Task list for feature 009: labels and workflow templates"
 **Prerequisites**: plan.md, spec.md, research.md (R1–R13), data-model.md, contracts/http-api.md,
 contracts/ui-contract.md, quickstart.md
 
+**E2E dropped (owner, 2026-11-30):** "let's ditch the E2E and rely on unit tests for now". No new Playwright specs or e2e runs; the e2e parts of T024, T028, T031, T034, T037, T040, T043 and T045 are skipped, and `e2e/labels.spec.ts` (written before the decision, green in Chromium once) stays as is.
+
 **Tests**: required. Constitution XI makes tests part of done, including every re-map kind with
 the counter check (research R8). Within each story, write the tests first and see them fail. During
 development, run only the new e2e specs in Chromium; the full three-browser suite runs once in the
@@ -131,7 +133,7 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 
 **Independent Test**: spec US3.
 
-- [ ] T017 [US3] Tests first in `apps/server/test/routes/templates.test.ts`:
+- [X] T017 [US3] Tests first in `apps/server/test/routes/templates.test.ts`:
   - list and get with usage, create from a visible template, rename;
   - add, rename, recolour, icon, category, reorder (`after`) and delete-template rules;
   - `TEMPLATE_CHANGED` on a stale `version`, with `details.template`;
@@ -142,14 +144,14 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - the audit entries;
   - a category change crossing done creating `column_move` rows, with `usage` counts;
   - `WORKFLOW_CHANGE_RUNNING`.
-- [ ] T018 [US3] `apps/server/src/repositories/templates.ts` (new):
+- [X] T018 [US3] `apps/server/src/repositories/templates.ts` (new):
   - scope resolution: company, workspace or project, as seen from a workspace (research R3, R11);
   - list with usage; copy-create;
   - versioned writes in one batch (R7): rename, add, update and reorder columns (ranks via `rankBetween`, renumbered when needed);
   - delete with usage refusal; usage counts;
   - workflow settings;
   - audit through `auditInsert` (data-model.md `workflow_template.version`, `workflow_template.name_key`, `workflow_column.rank`, `workspace_workflow.default_template_id`).
-- [ ] T019 [US3] Re-map tests first in `apps/server/test/jobs/workflow.test.ts`:
+- [X] T019 [US3] Re-map tests first in `apps/server/test/jobs/workflow.test.ts`:
   - a `category` move updates `status_category` in chunks and fixes ancestors' `descendant_done_count`, including an archived subtree and an archived project;
   - the counter recompute helper (`test/support/counters.ts`, new) matches after every scenario;
   - the worker re-enqueues after `WORKFLOW_MAX_CHUNKS`;
@@ -158,21 +160,23 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - a same-column reorder during a `category` re-map doesn't double-count;
   - the announce job pages linked projects and publishes `WORKFLOW_CHANGED`;
   - a failed enqueue is recovered by the cron.
-- [ ] T020 [US3] `apps/server/src/repositories/workflow-moves.ts` (new) and `apps/server/src/jobs/workflow.ts` (new). Also the fan-out in `apps/server/src/notifications/fan-out.ts` skips `task.moved` with `changes.reason`:
+- [X] T020 [US3] `apps/server/src/repositories/workflow-moves.ts` (new) and `apps/server/src/jobs/workflow.ts` (new). Also the fan-out in `apps/server/src/notifications/fan-out.ts` skips `task.moved` with `changes.reason`:
   - `startMoves` uses `insert…select` over linked projects (research R5);
   - `processChunk`: about 3 set-based statements per chunk, guarded on the tasks' pre-state (research R5, R8): summed ancestor deltas, `update … from json_each`, `changeEventsForTasks`;
   - the drain loop, and `announce` (R9);
   - routing in `apps/server/src/jobs/handlers.ts` by `batch.queue`, plus the cron wake-up.
-- [ ] T021 [US3] `apps/server/src/routes/templates.ts` (new): `templateRoutes` for the workspace scope (contracts "Workspace templates and settings"), mounted in `index.ts`. Template writes enqueue an announce, and category changes start moves. Regenerate OpenAPI.
-- [ ] T022 [P] [US3] Web data layer: `apps/web/src/lib/workflows.ts` (new) with template queries and mutations, conflict handling and settings. `WORKFLOW_CHANGED` handling in `apps/web/src/lib/project-live.ts`.
-- [ ] T023 [US3] Web screens:
+- [X] T021 [US3] `apps/server/src/routes/templates.ts` (new): `templateRoutes` for the workspace scope (contracts "Workspace templates and settings"), mounted in `index.ts`. Template writes enqueue an announce, and category changes start moves. Regenerate OpenAPI.
+- [X] T022 [P] [US3] Web data layer: `apps/web/src/lib/workflows.ts` (new) with template queries and mutations, conflict handling and settings. `WORKFLOW_CHANGED` handling in `apps/web/src/lib/project-live.ts`.
+- [X] T023 [US3] Web screens:
   - `routes/_app/workspace/$id/workflows.tsx` and `workflows.$templateId.tsx` (new);
   - `components/workflows/{TemplateCard,TemplateEditor,ColumnRow}.tsx` (new), per ui-contract: dnd-kit sortable with keyboard and announcements, Move up and Move down, the confirmations, the conflict notice, read-only modes;
   - the "Workflows" sidebar entry in `WorkspaceNav.tsx`;
   - audit page sentences for `template.*` and `workflow.settings_changed` (`label.deleted` in US2);
   - catalogue keys;
   - jsdom tests for reordering by keyboard and buttons, the category confirmation, the conflict reload, and Member read-only.
-- [ ] T024 [US3] E2E in `apps/web/e2e/workflows.spec.ts`: quickstart 3 and 4 (create from Starter, add columns, reorder by keyboard, make the default, new project board, a live rename on a second page), plus axe on Workflows and the editor.
+- [X] T024 [US3] E2E in `apps/web/e2e/workflows.spec.ts`: quickstart 3 and 4 (create from Starter, add columns, reorder by keyboard, make the default, new project board, a live rename on a second page), plus axe on Workflows and the editor.
+
+*Notes: the workflow screens were built by a delegated agent (its own reviewers ran on 5 files). The codebase has no toast primitive, so the refused-drop message uses the board's alert line. Add column opens a small Name + Category dialog; icon and colour are then set in the row. `Template` gained `movingColumns` so the editor lists columns still moving their tasks.*
 
 **Checkpoint**: US3 works on its own; US1 still passes.
 
@@ -184,7 +188,7 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 
 **Independent Test**: spec US4.
 
-- [ ] T025 [US4] Tests first, in `apps/server/test/jobs/workflow.test.ts` and `apps/server/test/routes/templates.test.ts`:
+- [X] T025 [US4] Tests first, in `apps/server/test/jobs/workflow.test.ts` and `apps/server/test/routes/templates.test.ts`:
   - removing an empty column needs no target;
   - removing a column with tasks needs a target (`COLUMN_TARGET_REQUIRED`); `LAST_COLUMN`;
   - the column is soft-removed with `replaced_by`;
@@ -194,12 +198,14 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - drops into the removed column are refused;
   - the timeline after removal names both columns;
   - 3 projects on one template.
-- [ ] T026 [US4] Implement removal: delete-column in `templates.ts` starts `removed` moves. `getProjectWithColumns` returns `movingColumns` (same batch, budget 3). The column-page endpoint accepts moving columns. Add the timeline sentence for `task.moved` with `reason: removed`, in `packages/shared/src/sentences.ts`.
-- [ ] T027 [US4] Web:
+- [X] T026 [US4] Implement removal: delete-column in `templates.ts` starts `removed` moves. `getProjectWithColumns` returns `movingColumns` (same batch, budget 3). The column-page endpoint accepts moving columns. Add the timeline sentence for `task.moved` with `reason: removed`, in `packages/shared/src/sentences.ts`.
+- [X] T027 [US4] Web:
   - the board renders moving columns before their targets (`Board.tsx`, `ColumnHeader.tsx`), with no add button, the drop-refused toast, and drags out allowed;
   - the remove-column dialog with its target select in `TemplateEditor.tsx`;
   - jsdom tests.
-- [ ] T028 [US4] E2E: quickstart 5 in `apps/web/e2e/workflows.spec.ts`.
+- [X] T028 [US4] E2E: quickstart 5 in `apps/web/e2e/workflows.spec.ts`.
+
+*Notes: preview budget is 4, not 3 (the project's columns, then the target template; contract updated). `GET /projects/{key}` carries `template` at the top level beside `project`, not inside it. The template routes for both views come from one generic factory that reads validated input through a small typed helper, since zod-openapi's types don't follow the generic. Tests that check work in flight write `column_move` rows directly, because the real queue consumer in the test runtime can drain moves queued by earlier tests.*
 
 **Checkpoint**: MVP (US1 + US3 + US4) complete.
 
@@ -209,8 +215,8 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 
 **Goal**: rename, recolour and delete labels from workspace settings.
 
-- [ ] T029 [US2] Tests first: delete as admin only, returning `removedFrom`, writing the `label.deleted` audit entry, removing it from every task, and keeping old timeline names; Members can rename and recolour; `taskCount` counts live tasks only. In `apps/server/test/routes/labels.test.ts`.
-- [ ] T030 [US2] Server: delete and rename in `labels.ts` and the routes, if they're not complete from US1; the audit entry.
+- [X] T029 [US2] Tests first: delete as admin only, returning `removedFrom`, writing the `label.deleted` audit entry, removing it from every task, and keeping old timeline names; Members can rename and recolour; `taskCount` counts live tasks only. In `apps/server/test/routes/labels.test.ts`.
+- [X] T030 [US2] Server: delete and rename in `labels.ts` and the routes, if they're not complete from US1; the audit entry.
 - [ ] T031 [US2] Web:
   - `routes/_app/workspace/$id/labels.tsx` (new) and `components/labels/LabelsTable.tsx` (new), per ui-contract: inline rename, colour menu, delete confirmation, empty state, New label;
   - the "Labels" sidebar entry;
@@ -223,15 +229,15 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 
 **Goal**: deployment admins manage company templates in Admin.
 
-- [ ] T032 [US5] Tests first in `apps/server/test/routes/admin-templates.test.ts`:
+- [X] T032 [US5] Tests first in `apps/server/test/routes/admin-templates.test.ts`:
   - deployment admin only;
   - CRUD and columns through `/admin/templates`;
   - the company default, and workspaces without their own default following it;
   - `TEMPLATE_IN_USE` with counts only (no project names from other workspaces);
   - usage with `workspaces`;
   - edits announced to projects in several workspaces.
-- [ ] T033 [US5] `templateRoutes` for the company scope under `/api/admin/templates`, and `PUT /api/admin/workflow-settings`, in `apps/server/src/routes/templates.ts`. Regenerate OpenAPI.
-- [ ] T034 [US5] Web:
+- [X] T033 [US5] `templateRoutes` for the company scope under `/api/admin/templates`, and `PUT /api/admin/workflow-settings`, in `apps/server/src/routes/templates.ts`. Regenerate OpenAPI.
+- [X] T034 [US5] Web:
   - `routes/_app/admin/workflows.tsx` and `workflows.$templateId.tsx` (new), reusing `TemplateCard` and `TemplateEditor`;
   - the "Workflows" entry in `AdminNav.tsx`;
   - "Copy to this workspace" on company cards in workspace Workflows;
@@ -242,15 +248,15 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 
 ## Phase 8: User Story 6 – Choose a template for a new project (Priority: P2)
 
-- [ ] T035 [US6] Tests first: create with `templateId` (visible templates only, another workspace's refused); the default is used when it's omitted; `project.template` in reads; budget 4.
-- [ ] T036 [US6] Server: `createProject` resolves the template and the default in one batch, in `apps/server/src/repositories/projects.ts`, replacing `STARTER_TEMPLATE_ID`. Add `project.template` to `ProjectSchema`.
+- [X] T035 [US6] Tests first: create with `templateId` (visible templates only, another workspace's refused); the default is used when it's omitted; `project.template` in reads; budget 4.
+- [X] T036 [US6] Server: `createProject` resolves the template and the default in one batch, in `apps/server/src/repositories/projects.ts`, replacing `STARTER_TEMPLATE_ID`. Add `project.template` to `ProjectSchema`.
 - [ ] T037 [US6] Web: a Workflow select with a column preview in the new-project form (`components/projects/…`); the "Uses the {template} workflow." line in project settings; jsdom tests; e2e step in `workflows.spec.ts`.
 
 ---
 
 ## Phase 9: User Story 7 – Detach, switch and link (Priority: P3)
 
-- [ ] T038 [US7] Tests first, in `apps/server/test/routes/project-workflow.test.ts` and `apps/server/test/jobs/workflow.test.ts`:
+- [X] T038 [US7] Tests first, in `apps/server/test/routes/project-workflow.test.ts` and `apps/server/test/jobs/workflow.test.ts`:
   - the preview's default mapping and counts;
   - detach copies the columns into a project template, re-maps with `detached`, and leaves other projects unchanged;
   - the detached template is editable through workspace routes but not renamable;
@@ -260,7 +266,7 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - Admin only; archived projects refused;
   - `WORKFLOW_CHANGE_RUNNING`;
   - the counters check.
-- [ ] T039 [US7] Server: `GET …/workflow/preview` and `POST …/workflow` in `apps/server/src/routes/projects.ts`, with the repository functions in `templates.ts` and `workflow-moves.ts`. Add the activity sentence for `project.workflow_changed` in `packages/shared/src/sentences.ts`.
+- [X] T039 [US7] Server: `GET …/workflow/preview` and `POST …/workflow` in `apps/server/src/routes/projects.ts`, with the repository functions in `templates.ts` and `workflow-moves.ts`. Add the activity sentence for `project.workflow_changed` in `packages/shared/src/sentences.ts`.
 - [ ] T040 [US7] Web:
   - the workflow section in `routes/_app/workspace/$id_/p/$key/settings.tsx`;
   - `components/workflows/MappingDialog.tsx` (new);
@@ -273,10 +279,10 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 
 ## Phase 10: Polish & Cross-Cutting Concerns
 
-- [ ] T041 [P] Isolation matrix: add every new endpoint to `apps/server/test/isolation/*` (SC-006). Budgets: an `expectBudget` test for every new endpoint, so `test/budgets/coverage.test.ts` passes.
-- [ ] T042 [P] Bench in `apps/server/test/bench/workflows.test.ts`: remove a column holding 10,000 tasks (with subtasks), with drain time and the counter check (SC-003, 5 minutes); rename a company template on 2,000 projects with the announce steps.
+- [X] T041 [P] Isolation matrix: add every new endpoint to `apps/server/test/isolation/*` (SC-006). Budgets: an `expectBudget` test for every new endpoint, so `test/budgets/coverage.test.ts` passes.
+- [X] T042 [P] Bench in `apps/server/test/bench/workflows.test.ts`: remove a column holding 10,000 tasks (with subtasks), with drain time and the counter check (SC-003, 5 minutes); rename a company template on 2,000 projects with the announce steps.
 - [ ] T043 [P] Keyboard and a11y e2e additions in `apps/web/e2e/keyboard.spec.ts` and `a11y.spec.ts`: the label picker, column reordering, the mapping dialog, and every new page in both themes (SC-007).
-- [ ] T044 [P] Docs:
+- [X] T044 [P] Docs:
   - `docs/self-hosting.md` creates `ppm-workflow` and `ppm-workflow-dlq` (the deploy workflow already creates missing queues; check it lists them);
   - `MANUAL.md` covers the workflow queue in dev and the manual wake-up.
 - [ ] T045 Full gates: `pnpm check`, `pnpm typecheck`, `pnpm build`, `pnpm openapi:check`, `pnpm i18n:check`, `pnpm test`, then the full `pnpm test:e2e` in three browsers; fix failures.

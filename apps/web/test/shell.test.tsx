@@ -18,6 +18,7 @@ const ENG: Ws = { id: "eng", name: "Engineering", role: "admin", archived: false
 const HR: Ws = { id: "hr", name: "HR", role: "member", archived: false };
 const ADMIN_PAGES = [
   "Workspaces",
+  "Workflows",
   "Users",
   "Sign-in methods",
   "Email",
@@ -72,10 +73,10 @@ afterEach(() => {
 });
 
 describe("workspace sidebar", () => {
-  it("shows a member Home and Members, marking the current page", async () => {
+  it("shows a member Home, Members and Workflows, marking the current page", async () => {
     shell("/workspace/hr/members");
     const nav = await main();
-    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members"]);
+    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members", "Workflows"]);
     expect(within(nav).getByRole("link", { name: "Members" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -87,7 +88,14 @@ describe("workspace sidebar", () => {
   it("adds Settings and Audit log for the workspace's admins", async () => {
     shell("/workspace/eng");
     const nav = await main();
-    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members", "Settings", "Audit log"]);
+    expect(linkNames(nav)).toEqual([
+      "Home",
+      "My tasks",
+      "Members",
+      "Workflows",
+      "Settings",
+      "Audit log",
+    ]);
     expect(within(nav).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -134,12 +142,12 @@ describe("workspace sidebar", () => {
   it("keeps the last workspace's pages on pages outside a workspace", async () => {
     shell("/profile", { lastWorkspaceId: "hr" });
     const nav = await main();
-    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members"]);
+    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members", "Workflows"]);
   });
 });
 
 describe("admin view (FR-004)", () => {
-  it("lists only the 6 admin pages, after Back to the last workspace", async () => {
+  it("lists only the 7 admin pages, after Back to the last workspace", async () => {
     shell("/admin/users", { isDeploymentAdmin: true, lastWorkspaceId: "hr" });
     const nav = await main();
     await vi.waitFor(() => expect(linkNames(nav)).toEqual(["Back to HR", ...ADMIN_PAGES]));

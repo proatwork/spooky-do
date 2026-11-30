@@ -43,6 +43,8 @@ export interface Template {
   scope: TemplateScope;
   version: number;
   columns: Column[];
+  /** Removed columns whose tasks are still moving, with where to (spec FR-014). */
+  movingColumns: (Column & { movingTo: string })[];
   isCompanyDefault: boolean;
   isWorkspaceDefault?: boolean;
   usage: { projects: number; workspaces?: number };
@@ -90,7 +92,7 @@ function defaultsQuery(db: Db, view: TemplateView): Compilable {
   );
 }
 
-/** The templates `ids` selects, their live columns and usage: one batch of four reads. */
+/** The templates `ids` selects, their live and moving columns and usage: one batch of five reads. */
 function templateReads(db: Db, view: TemplateView, ids: RawBuilder<unknown>): Compilable[] {
   return [
     raw(
@@ -106,6 +108,15 @@ function templateReads(db: Db, view: TemplateView, ids: RawBuilder<unknown>): Co
     ),
     raw(
       db,
+      sql`select c.id, c.template_id, c.name, c.category, c.color, c.icon,
+          c.replaced_by as moving_to
+        from workflow_column c where c.template_id in (${ids}) and c.removed_at is not null
+          and c.replaced_by is not null
+          and exists (select 1 from column_move m where m.from_column_id = c.id)
+        order by c.rank, c.id`,
+    ),
+    raw(
+      db,
       sql`select template_id, count(*) as projects, count(distinct workspace_id) as workspaces
         from project where template_id in (${ids}) group by template_id`,
     ),
@@ -116,7 +127,13 @@ function templateReads(db: Db, view: TemplateView, ids: RawBuilder<unknown>): Co
 type Rows = { rows: Record<string, unknown>[] };
 
 function toTemplates(view: TemplateView, results: Rows[]): Template[] {
-  const [templates, columns, usage, defaults] = results.slice(-4) as [Rows, Rows, Rows, Rows];
+  const [templates, columns, moving, usage, defaults] = results.slice(-5) as [
+    Rows,
+    Rows,
+    Rows,
+    Rows,
+    Rows,
+  ];
   const d = defaults.rows[0] ?? {};
   const companyDefault = (d.company_default as string | undefined) ?? STARTER_TEMPLATE_ID;
   const workspaceDefault = (d.workspace_default as string | null | undefined) ?? companyDefault;
@@ -125,6 +142,19 @@ function toTemplates(view: TemplateView, results: Rows[]): Template[] {
     const list = byTemplate.get(c.template_id) ?? [];
     list.push({ id: c.id, name: c.name, category: c.category, color: c.color, icon: c.icon });
     byTemplate.set(c.template_id, list);
+  }
+  const movingByTemplate = new Map<string, (Column & { movingTo: string })[]>();
+  for (const c of moving.rows as unknown as (ColumnRow & { moving_to: string })[]) {
+    const list = movingByTemplate.get(c.template_id) ?? [];
+    list.push({
+      id: c.id,
+      name: c.name,
+      category: c.category,
+      color: c.color,
+      icon: c.icon,
+      movingTo: c.moving_to,
+    });
+    movingByTemplate.set(c.template_id, list);
   }
   const uses = new Map(
     (usage.rows as { template_id: string; projects: number; workspaces: number }[]).map((u) => [
@@ -141,6 +171,7 @@ function toTemplates(view: TemplateView, results: Rows[]): Template[] {
       scope,
       version: Number(row.version),
       columns: byTemplate.get(row.id) ?? [],
+      movingColumns: movingByTemplate.get(row.id) ?? [],
       isCompanyDefault: row.id === companyDefault,
       ...(view.kind === "workspace" ? { isWorkspaceDefault: row.id === workspaceDefault } : {}),
       usage: {

@@ -14,7 +14,7 @@ are as in 001. Viewers get `FORBIDDEN` for every write. People outside the works
 - **MovingColumn:** `{ id, name, category, color, icon, movingTo }`. `movingTo` is a live column's
   id.
 - **Template:**
-  - `{ id, name, scope: "company" | "workspace" | "project", version, columns: [Column],
+  - `{ id, name, scope: "company" | "workspace" | "project", version, columns: [Column], movingColumns: [MovingColumn],
     isCompanyDefault, isWorkspaceDefault?, usage: { projects, workspaces? } }`.
   - `usage.workspaces` appears only for company templates.
   - `isWorkspaceDefault` appears when read through a workspace route.
@@ -67,7 +67,7 @@ The same shapes and rules under `/admin`. All are `requireDeploymentAdmin`.
 
 | Method and path | Request | Response | Errors | Budget |
 |---|---|---|---|---|
-| `GET /admin/templates` | — | `{ templates: [Template], defaultTemplateId }` | — | 3 |
+| `GET /admin/templates` | — | `{ templates: [Template], settings: WorkflowSettings }` (the company default is the template with `isCompanyDefault`) | — | 3 |
 | `POST /admin/templates` | `{ name, fromTemplateId }` (a company template) | 201 `{ template }` | as workspace | 5 |
 | `GET /admin/templates/{tid}` | — | `{ template }` | — | 3 |
 | `PATCH /admin/templates/{tid}` | `{ name, version }` | `{ template }` | as workspace | 5 |

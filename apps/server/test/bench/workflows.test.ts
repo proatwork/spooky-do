@@ -35,7 +35,7 @@ describe("workflows at the defined size", () => {
       { name: "Done", category: "done" },
     ]);
     await linkProject(project.id, tpl.id);
-    const [doing, done] = tpl.columns as [{ id: string }, { id: string }];
+    const [doing, done] = tpl.columns as unknown as [{ id: string }, { id: string }];
     // 2,000 parents in Done, each with 4 subtasks in Doing (8,000), plus 0 more: 10,000 in all.
     await env.DB.batch([
       env.DB.prepare(

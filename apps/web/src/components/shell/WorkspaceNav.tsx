@@ -1,9 +1,9 @@
 /**
  * The workspace's part of the sidebar, as Kaneo's (feature 005 FR-017, research R8): an "Overview"
- * group with Home and Members for everyone, Settings and Audit log for its admins (deployment
- * admins count as admins everywhere, 002 FR-016a), and a "Projects" group with the workspace's
- * live projects by name, the current one marked, and "Add project" for Members and Admins. Each
- * group collapses, remembered in this browser.
+ * group with Home, Members and Workflows (feature 009) for everyone, Settings and Audit log for
+ * its admins (deployment admins count as admins everywhere, 002 FR-016a), and a "Projects" group
+ * with the workspace's live projects by name, the current one marked, and "Add project" for
+ * Members and Admins. Each group collapses, remembered in this browser.
  */
 import { parseTaskRef } from "@ppm/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -176,6 +176,11 @@ function WorkspacePages({ workspace }: { workspace: MeWorkspace }) {
       <li>
         <NavLink to="/workspace/$id/members" params={params}>
           {t("workspace.members")}
+        </NavLink>
+      </li>
+      <li>
+        <NavLink to="/workspace/$id/workflows" params={params}>
+          {t("workspace.workflows")}
         </NavLink>
       </li>
       {workspace.role === "admin" ? (

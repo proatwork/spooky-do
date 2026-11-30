@@ -30,12 +30,16 @@ import { Route as AppAdminSignInRouteImport } from './routes/_app/admin/sign-in'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppAdminWorkspacesRouteImport } from './routes/_app/admin/workspaces'
 import { Route as AppWorkspaceIdRouteRouteImport } from './routes/_app/workspace/$id/route'
+import { Route as AppAdminWorkflowsIndexRouteImport } from './routes/_app/admin/workflows/index'
+import { Route as AppAdminWorkflowsTemplateIdRouteImport } from './routes/_app/admin/workflows/$templateId'
 import { Route as AppWorkspaceIdIndexRouteImport } from './routes/_app/workspace/$id/index'
 import { Route as AppWorkspaceIdAuditRouteImport } from './routes/_app/workspace/$id/audit'
 import { Route as AppWorkspaceIdMembersRouteImport } from './routes/_app/workspace/$id/members'
 import { Route as AppWorkspaceIdMyTasksRouteImport } from './routes/_app/workspace/$id/my-tasks'
 import { Route as AppWorkspaceIdSettingsRouteImport } from './routes/_app/workspace/$id/settings'
 import { Route as AppWorkspaceIdProjectsArchivedRouteImport } from './routes/_app/workspace/$id/projects/archived'
+import { Route as AppWorkspaceIdWorkflowsIndexRouteImport } from './routes/_app/workspace/$id/workflows/index'
+import { Route as AppWorkspaceIdWorkflowsTemplateIdRouteImport } from './routes/_app/workspace/$id/workflows/$templateId'
 import { Route as AppWorkspaceIdPKeyRouteRouteImport } from './routes/_app/workspace/$id_/p/$key/route'
 import { Route as AppWorkspaceIdTRefRouteImport } from './routes/_app/workspace/$id_/t/$ref'
 import { Route as AppWorkspaceIdPKeyIndexRouteImport } from './routes/_app/workspace/$id_/p/$key/index'
@@ -149,6 +153,17 @@ const AppWorkspaceIdRouteRoute = AppWorkspaceIdRouteRouteImport.update({
   path: '/workspace/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminWorkflowsIndexRoute = AppAdminWorkflowsIndexRouteImport.update({
+  id: '/workflows/',
+  path: '/workflows/',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminWorkflowsTemplateIdRoute =
+  AppAdminWorkflowsTemplateIdRouteImport.update({
+    id: '/workflows/$templateId',
+    path: '/workflows/$templateId',
+    getParentRoute: () => AppAdminRouteRoute,
+  } as any)
 const AppWorkspaceIdIndexRoute = AppWorkspaceIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -178,6 +193,18 @@ const AppWorkspaceIdProjectsArchivedRoute =
   AppWorkspaceIdProjectsArchivedRouteImport.update({
     id: '/projects/archived',
     path: '/projects/archived',
+    getParentRoute: () => AppWorkspaceIdRouteRoute,
+  } as any)
+const AppWorkspaceIdWorkflowsIndexRoute =
+  AppWorkspaceIdWorkflowsIndexRouteImport.update({
+    id: '/workflows/',
+    path: '/workflows/',
+    getParentRoute: () => AppWorkspaceIdRouteRoute,
+  } as any)
+const AppWorkspaceIdWorkflowsTemplateIdRoute =
+  AppWorkspaceIdWorkflowsTemplateIdRouteImport.update({
+    id: '/workflows/$templateId',
+    path: '/workflows/$templateId',
     getParentRoute: () => AppWorkspaceIdRouteRoute,
   } as any)
 const AppWorkspaceIdPKeyRouteRoute = AppWorkspaceIdPKeyRouteRouteImport.update({
@@ -245,14 +272,18 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AppAdminUsersRoute
   '/admin/workspaces': typeof AppAdminWorkspacesRoute
   '/admin/': typeof AppAdminIndexRoute
+  '/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
   '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
   '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
+  '/admin/workflows/': typeof AppAdminWorkflowsIndexRoute
   '/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/workspace/$id/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
   '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
+  '/workspace/$id/workflows/$templateId': typeof AppWorkspaceIdWorkflowsTemplateIdRoute
   '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/workspace/$id/workflows/': typeof AppWorkspaceIdWorkflowsIndexRoute
   '/workspace/$id/p/$key/activity': typeof AppWorkspaceIdPKeyActivityRoute
   '/workspace/$id/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
@@ -279,13 +310,17 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AppAdminUsersRoute
   '/admin/workspaces': typeof AppAdminWorkspacesRoute
   '/admin': typeof AppAdminIndexRoute
+  '/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
   '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
   '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
+  '/admin/workflows': typeof AppAdminWorkflowsIndexRoute
   '/workspace/$id': typeof AppWorkspaceIdIndexRoute
   '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
+  '/workspace/$id/workflows/$templateId': typeof AppWorkspaceIdWorkflowsTemplateIdRoute
   '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/workspace/$id/workflows': typeof AppWorkspaceIdWorkflowsIndexRoute
   '/workspace/$id/p/$key/activity': typeof AppWorkspaceIdPKeyActivityRoute
   '/workspace/$id/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
@@ -316,14 +351,18 @@ export interface FileRoutesById {
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/admin/workspaces': typeof AppAdminWorkspacesRoute
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
   '/_app/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
   '/_app/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
   '/_app/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/_app/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
+  '/_app/admin/workflows/': typeof AppAdminWorkflowsIndexRoute
   '/_app/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/_app/workspace/$id_/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
   '/_app/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
+  '/_app/workspace/$id/workflows/$templateId': typeof AppWorkspaceIdWorkflowsTemplateIdRoute
   '/_app/workspace/$id_/t/$ref': typeof AppWorkspaceIdTRefRoute
+  '/_app/workspace/$id/workflows/': typeof AppWorkspaceIdWorkflowsIndexRoute
   '/_app/workspace/$id_/p/$key/activity': typeof AppWorkspaceIdPKeyActivityRoute
   '/_app/workspace/$id_/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/_app/workspace/$id_/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
@@ -354,14 +393,18 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/workspaces'
     | '/admin/'
+    | '/admin/workflows/$templateId'
     | '/workspace/$id/audit'
     | '/workspace/$id/members'
     | '/workspace/$id/my-tasks'
     | '/workspace/$id/settings'
+    | '/admin/workflows/'
     | '/workspace/$id/'
     | '/workspace/$id/p/$key'
     | '/workspace/$id/projects/archived'
+    | '/workspace/$id/workflows/$templateId'
     | '/workspace/$id/t/$ref'
+    | '/workspace/$id/workflows/'
     | '/workspace/$id/p/$key/activity'
     | '/workspace/$id/p/$key/archive'
     | '/workspace/$id/p/$key/board'
@@ -388,13 +431,17 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/workspaces'
     | '/admin'
+    | '/admin/workflows/$templateId'
     | '/workspace/$id/audit'
     | '/workspace/$id/members'
     | '/workspace/$id/my-tasks'
     | '/workspace/$id/settings'
+    | '/admin/workflows'
     | '/workspace/$id'
     | '/workspace/$id/projects/archived'
+    | '/workspace/$id/workflows/$templateId'
     | '/workspace/$id/t/$ref'
+    | '/workspace/$id/workflows'
     | '/workspace/$id/p/$key/activity'
     | '/workspace/$id/p/$key/archive'
     | '/workspace/$id/p/$key/board'
@@ -424,14 +471,18 @@ export interface FileRouteTypes {
     | '/_app/admin/users'
     | '/_app/admin/workspaces'
     | '/_app/admin/'
+    | '/_app/admin/workflows/$templateId'
     | '/_app/workspace/$id/audit'
     | '/_app/workspace/$id/members'
     | '/_app/workspace/$id/my-tasks'
     | '/_app/workspace/$id/settings'
+    | '/_app/admin/workflows/'
     | '/_app/workspace/$id/'
     | '/_app/workspace/$id_/p/$key'
     | '/_app/workspace/$id/projects/archived'
+    | '/_app/workspace/$id/workflows/$templateId'
     | '/_app/workspace/$id_/t/$ref'
+    | '/_app/workspace/$id/workflows/'
     | '/_app/workspace/$id_/p/$key/activity'
     | '/_app/workspace/$id_/p/$key/archive'
     | '/_app/workspace/$id_/p/$key/board'
@@ -599,6 +650,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/workflows/': {
+      id: '/_app/admin/workflows/'
+      path: '/workflows'
+      fullPath: '/admin/workflows/'
+      preLoaderRoute: typeof AppAdminWorkflowsIndexRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/workflows/$templateId': {
+      id: '/_app/admin/workflows/$templateId'
+      path: '/workflows/$templateId'
+      fullPath: '/admin/workflows/$templateId'
+      preLoaderRoute: typeof AppAdminWorkflowsTemplateIdRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/workspace/$id/': {
       id: '/_app/workspace/$id/'
       path: '/'
@@ -639,6 +704,20 @@ declare module '@tanstack/react-router' {
       path: '/projects/archived'
       fullPath: '/workspace/$id/projects/archived'
       preLoaderRoute: typeof AppWorkspaceIdProjectsArchivedRouteImport
+      parentRoute: typeof AppWorkspaceIdRouteRoute
+    }
+    '/_app/workspace/$id/workflows/': {
+      id: '/_app/workspace/$id/workflows/'
+      path: '/workflows'
+      fullPath: '/workspace/$id/workflows/'
+      preLoaderRoute: typeof AppWorkspaceIdWorkflowsIndexRouteImport
+      parentRoute: typeof AppWorkspaceIdRouteRoute
+    }
+    '/_app/workspace/$id/workflows/$templateId': {
+      id: '/_app/workspace/$id/workflows/$templateId'
+      path: '/workflows/$templateId'
+      fullPath: '/workspace/$id/workflows/$templateId'
+      preLoaderRoute: typeof AppWorkspaceIdWorkflowsTemplateIdRouteImport
       parentRoute: typeof AppWorkspaceIdRouteRoute
     }
     '/_app/workspace/$id_/p/$key': {
@@ -708,6 +787,8 @@ interface AppAdminRouteRouteChildren {
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminWorkspacesRoute: typeof AppAdminWorkspacesRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminWorkflowsTemplateIdRoute: typeof AppAdminWorkflowsTemplateIdRoute
+  AppAdminWorkflowsIndexRoute: typeof AppAdminWorkflowsIndexRoute
 }
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
@@ -718,6 +799,8 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminWorkspacesRoute: AppAdminWorkspacesRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminWorkflowsTemplateIdRoute: AppAdminWorkflowsTemplateIdRoute,
+  AppAdminWorkflowsIndexRoute: AppAdminWorkflowsIndexRoute,
 }
 
 const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
@@ -731,6 +814,8 @@ interface AppWorkspaceIdRouteRouteChildren {
   AppWorkspaceIdSettingsRoute: typeof AppWorkspaceIdSettingsRoute
   AppWorkspaceIdIndexRoute: typeof AppWorkspaceIdIndexRoute
   AppWorkspaceIdProjectsArchivedRoute: typeof AppWorkspaceIdProjectsArchivedRoute
+  AppWorkspaceIdWorkflowsTemplateIdRoute: typeof AppWorkspaceIdWorkflowsTemplateIdRoute
+  AppWorkspaceIdWorkflowsIndexRoute: typeof AppWorkspaceIdWorkflowsIndexRoute
 }
 
 const AppWorkspaceIdRouteRouteChildren: AppWorkspaceIdRouteRouteChildren = {
@@ -740,6 +825,9 @@ const AppWorkspaceIdRouteRouteChildren: AppWorkspaceIdRouteRouteChildren = {
   AppWorkspaceIdSettingsRoute: AppWorkspaceIdSettingsRoute,
   AppWorkspaceIdIndexRoute: AppWorkspaceIdIndexRoute,
   AppWorkspaceIdProjectsArchivedRoute: AppWorkspaceIdProjectsArchivedRoute,
+  AppWorkspaceIdWorkflowsTemplateIdRoute:
+    AppWorkspaceIdWorkflowsTemplateIdRoute,
+  AppWorkspaceIdWorkflowsIndexRoute: AppWorkspaceIdWorkflowsIndexRoute,
 }
 
 const AppWorkspaceIdRouteRouteWithChildren =

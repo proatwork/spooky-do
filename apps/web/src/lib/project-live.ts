@@ -63,7 +63,10 @@ export function projectLiveUrl(origin: string, workspaceId: string, projectId: s
 /**
  * Applies one hub message: refetch what it names. A task's timeline sits under its task key and a
  * project's activity under the project's task key (feature 004 `timelineKeys`), so comment
- * messages and 003's task messages refresh them with everything else.
+ * messages and 003's task messages refresh them with everything else. Feature 009's ref-less
+ * `WORKFLOW_CHANGED` (columns added, renamed, reordered, recoloured or removed, or a re-map
+ * finished) needs nothing more: the project (its columns and moving columns) and every column
+ * page are refetched like for any other message.
  */
 export function applyProjectMessage(
   queryClient: QueryClient,

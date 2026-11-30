@@ -93,6 +93,18 @@ curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*+*+*+*+*&time=$(( $(
 
 `EMAIL_API_BASE_URL` is for development and tests only; leave it unset in production.
 
+## Workflow changes locally (feature 009)
+
+Removing a column, changing a column's category, detaching or linking a project move tasks in
+the background on the `ppm-workflow` queue, which `wrangler dev` runs locally. The pending work
+is the `column_move` table; while it has rows, the board shows the old columns as "Moving tasks
+to …". If a move seems stuck, the minute cron wakes the worker for moves older than a minute:
+
+```bash
+curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"
+cd apps/server && npx wrangler d1 execute DB --local --command "select * from column_move"
+```
+
 ## Before the first e2e run
 
 ```bash

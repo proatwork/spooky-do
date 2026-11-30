@@ -109,6 +109,18 @@ describe("columns in feature 009", () => {
     ]);
     expect(body.columns.map((c) => c.name)).not.toContain("Review");
     expect(body.template.scope).toBe("workspace");
+    // The template editor shows it too, until the move finishes (FR-014).
+    const editor = await call(
+      req(`/api/workspaces/${t.workspaceId}/templates/${body.template.id}`, {
+        cookie: t.viewer.cookie,
+      }),
+    );
+    const { template } = await json<{
+      template: { movingColumns: { id: string; movingTo: string }[] };
+    }>(editor);
+    expect(template.movingColumns).toEqual([
+      expect.objectContaining({ id: review.id, movingTo: done.id }),
+    ]);
     const tasks: ApiTask[] = await columnTasks(t, project.key, review.id);
     expect(tasks.map((x) => x.ref)).toEqual([task.ref]);
     const other = await createTask(t, project.key, { title: "Other", columnId: done.id });
