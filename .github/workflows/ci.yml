@@ -75,6 +75,11 @@ jobs:
       - name: Bundle for deploy
         working-directory: apps/server
         run: pnpm exec wrangler deploy --dry-run --outdir dist
+      - name: Bundle the plugin Workers for deploy
+        run: |
+          for plugin in plugins/sample; do
+            (cd "$plugin" && pnpm exec wrangler deploy --dry-run --outdir dist)
+          done
 
   # Constitution II: CI must test the upgrade from the previous release. There is no release yet,
   # so this job is a placeholder until the first tag exists.

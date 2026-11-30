@@ -68,6 +68,6 @@ living contract.
 
 ## Phase 9: Polish
 
-- [ ] T019 [P] Deploy plugins before the core in `.github/workflows/deploy.yml`, and create the new queues. Update `docs/self-hosting.md` and `MANUAL.md` (multi-config `wrangler dev`, the sample plugin).
-- [ ] T020 [P] Bench: fan out a 10,000-task re-map to 10 installations, and drain it within limits.
+- [x] T019 [P] Deploy plugins before the core in `.github/workflows/deploy.yml`, and create the new queues. Update `docs/self-hosting.md` and `MANUAL.md` (multi-config `wrangler dev`, the sample plugin).
+- [x] T020 [P] Bench: fan out a 10,000-task re-map to 10 installations, and drain it within limits.
 - [ ] T021 Full gates and reviewers; fix the findings.

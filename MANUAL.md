@@ -49,6 +49,8 @@ nothing else: code, packages and the `ppm.appearance` browser key keep the PPM n
 | `pnpm test` | Unit and Worker-runtime tests for every package |
 | `pnpm test:e2e` | Browser tests in Chromium, Firefox and WebKit against `wrangler dev` |
 | `pnpm openapi:check` | Fails if the API's OpenAPI document changed without a snapshot update |
+| `pnpm plugins:docs` | Regenerates `docs/plugins/REFERENCE.md` and `docs/plugins/schemas/` from the code |
+| `pnpm plugins:docs:check` | Fails if the plugin reference differs from what the code generates (CI) |
 | `pnpm i18n:check` | Fails on missing translation keys or spec-wording drift |
 | `pnpm db:migrate:local` | Applies D1 migrations to the local database |
 | `pnpm db:types` | Regenerates the Kysely database types from the migrations (`--verify` only checks) |
@@ -104,6 +106,23 @@ to …". If a move seems stuck, the minute cron wakes the worker for moves older
 curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"
 cd apps/server && npx wrangler d1 execute DB --local --command "select * from column_move"
 ```
+
+## Plugins locally (feature 011)
+
+`pnpm dev` runs the core and every plugin Worker in one `wrangler dev` (`-c wrangler.jsonc -c
+../../plugins/sample/wrangler.jsonc`), so the core's service bindings reach them and the
+`ppm-plugins` queue runs locally. Install the sample plugin from Workspace → Plugins, complete a
+task, and its delivery log shows the delivery. Retries and scheduled runs are woken by the minute
+cron; the sample's daily run is at 06:00 UTC:
+
+```bash
+curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"                       # due retries
+curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*+*+*+*+*&time=$(date -u -j -f %FT%T 2026-12-01T06:00:00 +%s)000"
+cd apps/server && npx wrangler d1 execute DB --local --command "select event, status, attempts, last_answer from plugin_delivery order by created_at desc limit 10"
+```
+
+A plugin's own tests: `pnpm --filter @ppm/plugin-sample test` (Workers runtime, fake event
+harness). To write a plugin, start from `plugins/sample/README.md` and `docs/plugins/GUIDE.md`.
 
 ## Before the first e2e run
 

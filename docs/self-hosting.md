@@ -24,6 +24,9 @@ one company.
 | `EVENTS` | The `ppm-events` Queue: after every change, it wakes the job that turns changes into notifications (feature 006). Failed runs go to the `ppm-events-dlq` dead-letter queue. |
 | `EMAIL_QUEUE` | The `ppm-email` Queue: digest scans and one message per digest email (feature 007). Messages that keep failing go to the `ppm-email-dlq` dead-letter queue. |
 | `WORKFLOW_QUEUE` | The `ppm-workflow` Queue: moves tasks in batches after a column is removed, a column's category changes or a project's workflow changes, and tells open boards about template changes (feature 009). Failed runs go to the `ppm-workflow-dlq` dead-letter queue. |
+| `PLUGIN_QUEUE` | The `ppm-plugins` Queue: wakes the job that sends events and scheduled runs to plugins (feature 011). Retries are kept on each delivery, not in the queue. Failed wake-ups go to the `ppm-plugins-dlq` dead-letter queue. |
+| `PLUGIN_RATE_LIMITER` | A Workers Rate Limiting binding: 60 API calls a minute per plugin installation. |
+| `PLUGIN_SAMPLE` | A service binding to the `ppm-plugin-sample` Worker (`plugins/sample`). Each plugin the deployment offers is one such binding; remove a binding to stop offering that plugin. |
 
 Two Cron Triggers run on the Worker: every minute, a sweep re-wakes the notification job if a
 change has waited more than 30 seconds or a workflow change has waited more than a minute, and
@@ -85,6 +88,9 @@ wrangler queues create ppm-email                        # once per account
 wrangler queues create ppm-email-dlq                    # once per account
 wrangler queues create ppm-workflow                     # once per account
 wrangler queues create ppm-workflow-dlq                 # once per account
+wrangler queues create ppm-plugins                      # once per account
+wrangler queues create ppm-plugins-dlq                  # once per account
+(cd ../../plugins/sample && wrangler deploy)            # every plugin, before the core
 wrangler d1 migrations apply DB --remote                # always before deploying
 wrangler deploy
 ```
@@ -92,10 +98,39 @@ wrangler deploy
 Open the deployment's URL, enter the setup code and create the first admin account.
 
 The repository's `deploy` workflow (`.github/workflows/deploy.yml`) does the same steps: it creates
-any queue that's missing, applies the migrations, then deploys. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and
+any queue that's missing, deploys the plugin Workers, applies the migrations, then deploys the core. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`.
 
+## Plugins (feature 011)
+
+Plugins come with the deployment: each one in `plugins/<name>/` is its own Worker, bound to the
+core in `apps/server/wrangler.jsonc` under `services`. Workspace admins install them from
+Workspace → Plugins. Plugin Workers have no database, storage or secret bindings; they act only
+through the API with a short-lived token.
+
+- **Deploy order:** a plugin's Worker must exist before the core that binds it.
+- **Stop offering a plugin:** remove its binding and registry entry, then deploy. Installations
+  stay, marked unavailable, until a workspace admin uninstalls them.
+- ‼️ **Check once after the first deploy:** plugins call the API at the address the installing
+  admin used. A Worker fetching another Worker in the same Cloudflare account by URL can be
+  refused depending on how the core is routed (a custom domain works; some `workers.dev` and
+  same-zone route setups don't). Install the sample plugin, complete a task, and check its
+  delivery log shows "Delivered". If it shows failures, serve the core on a custom domain.
+
 ## Upgrades
+
+**Upgrading to feature 011 (plugins):** create the plugin queues and deploy the sample plugin once
+before deploying the core:
+
+```bash
+cd apps/server
+wrangler queues create ppm-plugins
+wrangler queues create ppm-plugins-dlq
+(cd ../../plugins/sample && wrangler deploy)
+```
+
+Migration `0009` adds the plugin tables and rebuilds the audit log to accept plugin actions; no
+plugin is installed anywhere until a workspace admin installs one.
 
 **Upgrading to feature 006 (notifications):** create the queues once before deploying, or the
 deploy fails:
