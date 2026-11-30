@@ -1,4 +1,5 @@
 /** The plugin kit (feature 011 research R12). The fake harness is `@ppm/plugin-kit/harness`. */
+export { checkOutboundUrl, type UnsafeUrlReason } from "@ppm/shared";
 export {
   API_PREFIX,
   ApiCallError,
@@ -26,6 +27,7 @@ export {
   API_FETCH,
   createPlugin,
   type EventContext,
+  type HandlerResult,
   type PluginEnv,
   type PluginHandlers,
   type PluginWorker,

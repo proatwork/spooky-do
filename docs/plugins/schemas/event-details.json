@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "app",
+            "api",
+            "mcp",
+            "plugin"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "via"
+      ],
+      "description": "Who made the change."
+    },
+    "project": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "key",
+            "name"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The project. Null without `projects:read` or `tasks:read`."
+    },
+    "task": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "ref": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "columnId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "description": "The column's name now."
+            },
+            "statusCategory": {
+              "type": "string",
+              "enum": [
+                "backlog",
+                "todo",
+                "in_progress",
+                "done",
+                "cancelled"
+              ]
+            },
+            "fromColumnId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fromStatus": {
+              "description": "`task.status_changed` only: the old column.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fromStatusCategory": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "todo",
+                    "in_progress",
+                    "done",
+                    "cancelled"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "priority": {
+              "type": "string"
+            },
+            "fromPriority": {
+              "description": "`task.priority_changed` only.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "parentId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "depth": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "archived": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "ref",
+            "title",
+            "columnId",
+            "status",
+            "statusCategory",
+            "fromColumnId",
+            "fromStatus",
+            "fromStatusCategory",
+            "priority",
+            "fromPriority",
+            "parentId",
+            "depth",
+            "archived"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The task, as it is now. Null for project events, or without `tasks:read`."
+    },
+    "comment": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "body": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "body"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Comment events only. `body` is null without `comments:read`, or once the comment is deleted."
+    },
+    "summary": {
+      "type": "string",
+      "description": "One English sentence saying what happened."
+    },
+    "url": {
+      "type": "string",
+      "description": "The task or project in the app."
+    }
+  },
+  "required": [
+    "event",
+    "actor",
+    "project",
+    "task",
+    "comment",
+    "summary",
+    "url"
+  ],
+  "description": "The details of one event a plugin was sent."
+}

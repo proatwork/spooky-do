@@ -89,8 +89,17 @@ export const EVENT_CATALOG = [
     status: "fires",
     trigger: "A task or subtask is created.",
     firedBy: ANYONE,
-    data: z.object({ taskId: id, columnId: id, parentId: nullableId }),
-    example: { taskId: "t1", columnId: "c1", parentId: null },
+    data: z.object({
+      taskId: id,
+      columnId: id,
+      parentId: nullableId,
+      depth: z
+        .int()
+        .positive()
+        .nullable()
+        .describe("1 for a top-level task, 2 for its subtask, and so on. Null before 012."),
+    }),
+    example: { taskId: "t1", columnId: "c1", parentId: null, depth: 1 },
     scopes: ["tasks:read"],
   },
   {
@@ -125,8 +134,20 @@ export const EVENT_CATALOG = [
     status: "fires",
     trigger: "A move changes the task's status category.",
     firedBy: ANYONE,
-    data: z.object({ taskId: id, columnId: id, fromCategory: category, category }),
-    example: { taskId: "t1", columnId: "c2", fromCategory: "todo", category: "in_progress" },
+    data: z.object({
+      taskId: id,
+      columnId: id,
+      fromColumnId: nullableId,
+      fromCategory: category,
+      category,
+    }),
+    example: {
+      taskId: "t1",
+      columnId: "c2",
+      fromColumnId: "c1",
+      fromCategory: "todo",
+      category: "in_progress",
+    },
     scopes: ["tasks:read"],
   },
   {
@@ -155,8 +176,12 @@ export const EVENT_CATALOG = [
     status: "fires",
     trigger: "A task's priority changes.",
     firedBy: ANYONE,
-    data: z.object({ taskId: id, priority: z.string() }),
-    example: { taskId: "t1", priority: "high" },
+    data: z.object({
+      taskId: id,
+      priority: z.string(),
+      fromPriority: z.string().nullable().describe("Null before 012."),
+    }),
+    example: { taskId: "t1", priority: "high", fromPriority: "medium" },
     scopes: ["tasks:read"],
   },
   {
@@ -413,13 +438,24 @@ export function deriveEvents(
       ];
     case "task.created":
       return [
-        one("task.created", { taskId, columnId: str(c.columnId), parentId: str(c.parentId) }),
+        one("task.created", {
+          taskId,
+          columnId: str(c.columnId),
+          parentId: str(c.parentId),
+          depth: typeof c.depth === "number" ? c.depth : null,
+        }),
       ];
     case "task.updated": {
       const changed = Object.keys(c).filter((k) => !k.startsWith("from"));
       const out = [one("task.updated", { taskId, changed })];
       if (str(c.priority) !== null)
-        out.push(one("task.priority_changed", { taskId, priority: c.priority }));
+        out.push(
+          one("task.priority_changed", {
+            taskId,
+            priority: c.priority,
+            fromPriority: str(c.fromPriority),
+          }),
+        );
       return out;
     }
     case "task.moved": {
@@ -437,7 +473,13 @@ export function deriveEvents(
       const from = asCategory(c.fromCategory) ?? (fromColumnId ? categoryOf(fromColumnId) : null);
       if (to !== null && from !== null && to !== from) {
         out.push(
-          one("task.status_changed", { taskId, columnId, fromCategory: from, category: to }),
+          one("task.status_changed", {
+            taskId,
+            columnId,
+            fromColumnId,
+            fromCategory: from,
+            category: to,
+          }),
         );
         if (isDone(to) && !isDone(from))
           out.push(one("task.completed", { taskId, columnId, category: to }));

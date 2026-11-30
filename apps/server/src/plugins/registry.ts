@@ -5,9 +5,11 @@
  */
 import type { PluginManifest } from "@ppm/plugin-kit";
 import sample from "@ppm/plugin-sample/manifest";
+import webhooks from "@ppm/plugin-webhooks/manifest";
 import {
   PLUGIN_DEFAULT_QUERY_BUDGET,
   PLUGIN_DEFAULT_TIMEOUT_MS,
+  PLUGIN_MAX_ATTEMPTS_BY_POLICY,
   PLUGIN_MAX_QUERY_BUDGET,
   PLUGIN_MAX_TIMEOUT_MS,
 } from "@ppm/shared";
@@ -21,6 +23,7 @@ export interface RegisteredPlugin {
 
 export const PLUGIN_REGISTRY: readonly RegisteredPlugin[] = [
   { binding: "PLUGIN_SAMPLE", manifest: sample },
+  { binding: "PLUGIN_WEBHOOKS", manifest: webhooks },
 ];
 
 export function registeredPlugin(pluginId: string): RegisteredPlugin | undefined {
@@ -39,6 +42,16 @@ export function pluginBinding(env: object, pluginId: string): Fetcher | null {
 export function timeoutFor(pluginId: string): number {
   const asked = registeredPlugin(pluginId)?.manifest.limits?.timeoutMs ?? PLUGIN_DEFAULT_TIMEOUT_MS;
   return Math.min(asked, PLUGIN_MAX_TIMEOUT_MS);
+}
+
+/** Attempts a delivery to this plugin gets, from its retry policy (feature 012 R4). */
+export function maxAttemptsFor(manifest: PluginManifest): number {
+  return PLUGIN_MAX_ATTEMPTS_BY_POLICY[manifest.delivery?.retries ?? "standard"];
+}
+
+/** How many installations of this plugin a workspace may have (feature 012 R1). */
+export function instancesMax(manifest: PluginManifest): number {
+  return manifest.instances?.max ?? 1;
 }
 
 /**

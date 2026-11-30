@@ -300,9 +300,10 @@ describe("audit completeness (SC-007)", () => {
     );
     const installationId = (await json<{ installation: { id: string } }>(installed)).installation
       .id;
+    const installationPath = `/api/workspaces/${w}/installations/${installationId}`;
     await expectOne("plugin.settings_changed", () =>
       call(
-        req(pluginPath, {
+        req(installationPath, {
           method: "PATCH",
           cookie: da.cookie,
           body: { settings: { greeting: "Hi" } },
@@ -314,7 +315,13 @@ describe("audit completeness (SC-007)", () => {
       .bind(installationId)
       .run();
     await expectOne("plugin.scopes_approved", () =>
-      call(req(pluginPath, { method: "PATCH", cookie: da.cookie, body: { approveScopes: true } })),
+      call(
+        req(installationPath, {
+          method: "PATCH",
+          cookie: da.cookie,
+          body: { approveScopes: true },
+        }),
+      ),
     );
     await env.DB.batch([
       env.DB.prepare(
@@ -331,10 +338,38 @@ describe("audit completeness (SC-007)", () => {
       ).bind(installationId),
     ]);
     await expectOne("plugin.replayed", () =>
-      call(req(`${pluginPath}/deliveries/pd-audit/replay`, { method: "POST", cookie: da.cookie })),
+      call(
+        req(`${installationPath}/deliveries/pd-audit/redeliver`, {
+          method: "POST",
+          cookie: da.cookie,
+        }),
+      ),
+    );
+    // Feature 012: turning off and on, and a regenerated secret (a webhook has one).
+    await expectOne("plugin.disabled", () =>
+      call(req(`${installationPath}/disable`, { method: "POST", cookie: da.cookie })),
+    );
+    await expectOne("plugin.enabled", () =>
+      call(req(`${installationPath}/enable`, { method: "POST", cookie: da.cookie })),
     );
     await expectOne("plugin.uninstalled", () =>
-      call(req(pluginPath, { method: "DELETE", cookie: da.cookie })),
+      call(req(installationPath, { method: "DELETE", cookie: da.cookie })),
+    );
+    const webhook = await call(
+      req(`/api/workspaces/${w}/plugins/webhooks`, {
+        method: "POST",
+        cookie: da.cookie,
+        body: { name: "Audit", settings: { url: "https://hooks.example.com/audit" } },
+      }),
+    );
+    const webhookId = (await json<{ installation: { id: string } }>(webhook)).installation.id;
+    await expectOne("plugin.secret_regenerated", () =>
+      call(
+        req(`/api/workspaces/${w}/installations/${webhookId}/settings/secret/regenerate`, {
+          method: "POST",
+          cookie: da.cookie,
+        }),
+      ),
     );
 
     // Feature 007: email setup, test, on and off.

@@ -62,8 +62,12 @@ export const ERROR_STATUS = {
   // Feature 011 (contracts/http-api.md "Plugins").
   ALREADY_INSTALLED: 409,
   PLUGIN_UNAVAILABLE: 409,
-  NOT_FAILED: 409,
   STORAGE_FULL: 409,
+  // Feature 012 (contracts/http-api.md).
+  NOT_FINISHED: 409,
+  INSTALLATION_LIMIT: 409,
+  PLUGIN_DISABLED: 409,
+  UNSAFE_URL: 422,
   QUERY_BUDGET_EXCEEDED: 429,
   INTERNAL_ERROR: 500,
 } as const;

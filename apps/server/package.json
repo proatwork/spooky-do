@@ -21,6 +21,7 @@
     "@hono/zod-openapi": "1.6.3",
     "@ppm/plugin-kit": "workspace:*",
     "@ppm/plugin-sample": "workspace:*",
+    "@ppm/plugin-webhooks": "workspace:*",
     "@ppm/shared": "workspace:*",
     "better-auth": "1.7.26",
     "hono": "4.13.19",

@@ -13,7 +13,11 @@
           "type": "integer",
           "exclusiveMinimum": 0,
           "maximum": 9007199254740991,
-          "description": "1 on the first try, up to 5."
+          "description": "1 on the first try, up to 5 (standard retries) or 8 (extended); see `delivery` in the manifest."
+        },
+        "test": {
+          "description": "True for a test an admin sent: the event is the catalog example, its IDs don't exist, and it isn't retried.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -27,7 +31,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The installation: one per plugin per workspace."
+          "description": "The installation: one per plugin per workspace, or several for a plugin with `instances`."
         },
         "workspaceId": {
           "type": "string",

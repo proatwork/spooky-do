@@ -1,9 +1,11 @@
 /** Memberships (better-auth `member`, data-model.md `member.role`, `member.user_id`). */
 
+import { sql } from "kysely";
 import { newId } from "../lib/ids";
 import type { WorkspaceRole } from "../permissions/roles";
 import { auditInsert, auditWhenChanged } from "./audit";
 import { getDb } from "./db";
+import { disableCreatedBy } from "./plugins";
 import type { WorkspaceScope } from "./scope";
 
 /** One query: the workspace and, if any, the user's membership in it. */
@@ -245,6 +247,14 @@ export async function removeMember(
       workspaceId: scope.workspaceId,
       details: { role: current.role, left: opts.bySelf },
     }),
+    // Feature 012 R14: what they installed stops, since it can only send what they could see.
+    ...disableCreatedBy(
+      d1,
+      scope.workspaceId,
+      target.userId,
+      sql<boolean>`not exists (select 1 from member where "organizationId" = ${scope.workspaceId}
+        and "userId" = ${target.userId})`,
+    ),
   ]);
   if (!deleted?.rows.length) return { ok: false, reason: "last_admin" };
   return { ok: true, from: current.role };

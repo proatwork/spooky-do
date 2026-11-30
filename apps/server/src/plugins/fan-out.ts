@@ -11,15 +11,22 @@ import {
   toPluginEvent,
 } from "@ppm/shared";
 import type { DeliveryCandidate } from "../repositories/plugin-deliveries";
-import { PLUGIN_REGISTRY, type RegisteredPlugin } from "./registry";
+import { maxAttemptsFor, PLUGIN_REGISTRY, type RegisteredPlugin } from "./registry";
 
-/** `{name}@{version}` → the plugin IDs subscribed to it. */
-export function subscriptions(registry: readonly RegisteredPlugin[]): Map<string, string[]> {
-  const out = new Map<string, string[]>();
+interface Subscriber {
+  pluginId: string;
+  /** From the plugin's retry policy (012 R4). */
+  maxAttempts: number;
+}
+
+/** `{name}@{version}` → the plugins subscribed to it. */
+export function subscriptions(registry: readonly RegisteredPlugin[]): Map<string, Subscriber[]> {
+  const out = new Map<string, Subscriber[]>();
   for (const { manifest } of registry) {
+    const subscriber = { pluginId: manifest.id, maxAttempts: maxAttemptsFor(manifest) };
     for (const e of manifest.events) {
       const key = `${e.name}@${e.version}`;
-      out.set(key, [...(out.get(key) ?? []), manifest.id]);
+      out.set(key, [...(out.get(key) ?? []), subscriber]);
     }
   }
   return out;
@@ -46,11 +53,13 @@ export function pluginFanOut(registry: readonly RegisteredPlugin[] = PLUGIN_REGI
           console.error("plugin event too large, dropped", derived.name);
           continue;
         }
-        for (const pluginId of plugins) {
+        for (const { pluginId, maxAttempts } of plugins) {
           out.push({
             changeEventId: change.id,
             workspaceId: change.workspaceId,
             pluginId,
+            projectId: change.projectId,
+            maxAttempts,
             event: derived.name,
             version: derived.version,
             key: derived.key,

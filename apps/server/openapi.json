@@ -2297,7 +2297,8 @@
                 "labels:read",
                 "labels:write",
                 "members:read",
-                "storage"
+                "storage",
+                "events:read"
               ]
             }
           },
@@ -2319,6 +2320,31 @@
               "type": "string"
             }
           },
+          "instances": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "max": {
+                "type": "number"
+              },
+              "itemName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "max",
+              "itemName"
+            ]
+          },
+          "retries": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "extended"
+            ]
+          },
           "available": {
             "type": "boolean"
           }
@@ -2333,6 +2359,8 @@
           "settings",
           "schedules",
           "outboundHosts",
+          "instances",
+          "retries",
           "available"
         ]
       },
@@ -2363,13 +2391,17 @@
             "items": {
               "type": "string"
             }
+          },
+          "generated": {
+            "type": "boolean"
           }
         },
         "required": [
           "key",
           "label",
           "type",
-          "required"
+          "required",
+          "generated"
         ]
       },
       "PluginInstallation": {
@@ -2379,6 +2411,9 @@
             "type": "string"
           },
           "pluginId": {
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           },
           "robot": {
@@ -2409,7 +2444,8 @@
                 "labels:read",
                 "labels:write",
                 "members:read",
-                "storage"
+                "storage",
+                "events:read"
               ]
             }
           },
@@ -2426,7 +2462,8 @@
                 "labels:read",
                 "labels:write",
                 "members:read",
-                "storage"
+                "storage",
+                "events:read"
               ]
             }
           },
@@ -2454,6 +2491,52 @@
               ]
             }
           },
+          "events": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "projectIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "disabledReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "failures",
+              "creator_left",
+              "admin",
+              null
+            ]
+          },
+          "disabledAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "consecutiveFailures": {
+            "type": "number"
+          },
           "installedAt": {
             "type": "number"
           },
@@ -2475,10 +2558,17 @@
         "required": [
           "id",
           "pluginId",
+          "name",
           "robot",
           "scopes",
           "pendingScopes",
           "settings",
+          "events",
+          "projectIds",
+          "status",
+          "disabledReason",
+          "disabledAt",
+          "consecutiveFailures",
           "installedAt",
           "installedBy",
           "counts"
@@ -2513,6 +2603,12 @@
           "attempts": {
             "type": "number"
           },
+          "maxAttempts": {
+            "type": "number"
+          },
+          "test": {
+            "type": "boolean"
+          },
           "nextAttemptAt": {
             "type": [
               "number",
@@ -2546,6 +2642,8 @@
           "idempotencyKey",
           "status",
           "attempts",
+          "maxAttempts",
+          "test",
           "nextAttemptAt",
           "lastStatus",
           "lastAnswer",
@@ -12467,6 +12565,35 @@
                         }
                       ]
                     }
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "events": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "minItems": 1,
+                    "maxItems": 27
+                  },
+                  "projectIds": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
                   }
                 },
                 "required": [
@@ -12486,10 +12613,17 @@
                   "properties": {
                     "installation": {
                       "$ref": "#/components/schemas/PluginInstallation"
+                    },
+                    "secrets": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
-                    "installation"
+                    "installation",
+                    "secrets"
                   ]
                 }
               }
@@ -12546,7 +12680,9 @@
             }
           }
         }
-      },
+      }
+    },
+    "/api/workspaces/{id}/installations/{installationId}": {
       "patch": {
         "parameters": [
           {
@@ -12563,7 +12699,7 @@
               "maxLength": 64
             },
             "required": true,
-            "name": "pluginId",
+            "name": "installationId",
             "in": "path"
           }
         ],
@@ -12589,6 +12725,35 @@
                         }
                       ]
                     }
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "events": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "minItems": 1,
+                    "maxItems": 27
+                  },
+                  "projectIds": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
                   },
                   "approveScopes": {
                     "type": "boolean"
@@ -12685,7 +12850,7 @@
               "maxLength": 64
             },
             "required": true,
-            "name": "pluginId",
+            "name": "installationId",
             "in": "path"
           }
         ],
@@ -12736,7 +12901,384 @@
         }
       }
     },
-    "/api/workspaces/{id}/plugins/{pluginId}/deliveries": {
+    "/api/workspaces/{id}/installations/{installationId}/disable": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "installationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "installation": {
+                      "$ref": "#/components/schemas/PluginInstallation"
+                    }
+                  },
+                  "required": [
+                    "installation"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{id}/installations/{installationId}/enable": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "installationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "installation": {
+                      "$ref": "#/components/schemas/PluginInstallation"
+                    }
+                  },
+                  "required": [
+                    "installation"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{id}/installations/{installationId}/settings/{key}/regenerate": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "installationId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "key",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "installation": {
+                      "$ref": "#/components/schemas/PluginInstallation"
+                    },
+                    "secrets": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "installation",
+                    "secrets"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{id}/installations/{installationId}/test": {
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "installationId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "event"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "delivery": {
+                      "$ref": "#/components/schemas/PluginDelivery"
+                    }
+                  },
+                  "required": [
+                    "delivery"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{id}/installations/{installationId}/deliveries": {
       "get": {
         "parameters": [
           {
@@ -12753,7 +13295,7 @@
               "maxLength": 64
             },
             "required": true,
-            "name": "pluginId",
+            "name": "installationId",
             "in": "path"
           },
           {
@@ -12851,7 +13393,7 @@
         }
       }
     },
-    "/api/workspaces/{id}/plugins/{pluginId}/deliveries/{deliveryId}/replay": {
+    "/api/workspaces/{id}/installations/{installationId}/deliveries/{deliveryId}/redeliver": {
       "post": {
         "parameters": [
           {
@@ -12868,7 +13410,7 @@
               "maxLength": 64
             },
             "required": true,
-            "name": "pluginId",
+            "name": "installationId",
             "in": "path"
           },
           {
@@ -12943,7 +13485,7 @@
         }
       }
     },
-    "/api/workspaces/{id}/plugins/{pluginId}/deliveries/replay-failed": {
+    "/api/workspaces/{id}/installations/{installationId}/deliveries/redeliver-failed": {
       "post": {
         "parameters": [
           {
@@ -12960,7 +13502,7 @@
               "maxLength": 64
             },
             "required": true,
-            "name": "pluginId",
+            "name": "installationId",
             "in": "path"
           }
         ],
@@ -13014,6 +13556,281 @@
             }
           },
           "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plugin/events/{eventId}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ]
+                    },
+                    "actor": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "via": {
+                          "type": "string",
+                          "enum": [
+                            "app",
+                            "api",
+                            "mcp",
+                            "plugin"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "via"
+                      ],
+                      "description": "Who made the change."
+                    },
+                    "project": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "key",
+                        "name"
+                      ],
+                      "description": "The project. Null without `projects:read` or `tasks:read`."
+                    },
+                    "task": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "columnId": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "description": "The column's name now."
+                        },
+                        "statusCategory": {
+                          "type": "string",
+                          "enum": [
+                            "backlog",
+                            "todo",
+                            "in_progress",
+                            "done",
+                            "cancelled"
+                          ]
+                        },
+                        "fromColumnId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "fromStatus": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "`task.status_changed` only: the old column."
+                        },
+                        "fromStatusCategory": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "backlog",
+                            "todo",
+                            "in_progress",
+                            "done",
+                            "cancelled",
+                            null
+                          ]
+                        },
+                        "priority": {
+                          "type": "string"
+                        },
+                        "fromPriority": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "`task.priority_changed` only."
+                        },
+                        "parentId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "depth": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "archived": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "ref",
+                        "title",
+                        "columnId",
+                        "status",
+                        "statusCategory",
+                        "fromColumnId",
+                        "fromStatus",
+                        "fromStatusCategory",
+                        "priority",
+                        "fromPriority",
+                        "parentId",
+                        "depth",
+                        "archived"
+                      ],
+                      "description": "The task, as it is now. Null for project events, or without `tasks:read`."
+                    },
+                    "comment": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "body"
+                      ],
+                      "description": "Comment events only. `body` is null without `comments:read`, or once the comment is deleted."
+                    },
+                    "summary": {
+                      "type": "string",
+                      "description": "One English sentence saying what happened."
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "The task or project in the app."
+                    }
+                  },
+                  "required": [
+                    "event",
+                    "actor",
+                    "project",
+                    "task",
+                    "comment",
+                    "summary",
+                    "url"
+                  ],
+                  "description": "The details of one event a plugin was sent."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Error",
             "content": {
               "application/json": {

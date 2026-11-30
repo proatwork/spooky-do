@@ -30,7 +30,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The installation: one per plugin per workspace."
+          "description": "The installation: one per plugin per workspace, or several for a plugin with `instances`."
         },
         "workspaceId": {
           "type": "string",

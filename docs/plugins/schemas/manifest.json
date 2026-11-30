@@ -83,7 +83,8 @@
           "labels:read",
           "labels:write",
           "members:read",
-          "storage"
+          "storage",
+          "events:read"
         ]
       },
       "description": "What the plugin's token may do. Ask for the fewest that work."
@@ -127,6 +128,10 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "generated": {
+            "description": "`secret` fields only: the core generates the value (`whsec_` and 32 random bytes) and shows it to the admin once. Admins can regenerate it but never type it.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -150,10 +155,58 @@
     "outboundHosts": {
       "type": "array",
       "items": {
-        "type": "string",
-        "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+          },
+          {
+            "type": "string",
+            "const": "*"
+          }
+        ]
       },
-      "description": "Every external hostname the plugin calls, without scheme or port. Reviewed; AI model providers aren't allowed."
+      "description": "Every external hostname the plugin calls, without scheme or port. Reviewed; AI model providers aren't allowed. `*` means \"the addresses admins enter\" in `url` settings: only for plugins with a `url` setting, which must check each address with `checkOutboundUrl` before calling it."
+    },
+    "instances": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 50,
+          "description": "How many installations a workspace may have, at most 50."
+        },
+        "itemName": {
+          "type": "string",
+          "pattern": "^[a-z][a-z ]{0,29}$",
+          "description": "What one installation is called, lowercase, as in \"Add webhook\"."
+        }
+      },
+      "required": [
+        "max",
+        "itemName"
+      ],
+      "additionalProperties": false,
+      "description": "Lets admins add the plugin more than once per workspace, each with its own name, settings, events, projects and delivery log. All of them share one robot member. Leave it out for a plugin installed once."
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "retries": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "extended"
+          ],
+          "description": "`standard`: 5 attempts over about an hour. `extended`: 8 attempts over about 24 hours, for plugins that call systems which may be down for a while."
+        }
+      },
+      "required": [
+        "retries"
+      ],
+      "additionalProperties": false,
+      "description": "How failed deliveries are retried. Default `standard`."
     },
     "limits": {
       "type": "object",

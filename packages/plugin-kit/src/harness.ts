@@ -289,6 +289,8 @@ export interface DeliverOptions {
   settings?: PluginSettings;
   attempt?: number;
   deliveryId?: string;
+  /** Sends it as an admin's test event (`delivery.test`). */
+  test?: boolean;
   installation?: Installation;
 }
 
@@ -299,7 +301,11 @@ export function deliver(
   options: DeliverOptions,
 ): Promise<Response> {
   const body: EventsRequest = {
-    delivery: { id: options.deliveryId ?? "dlv1", attempt: options.attempt ?? 1 },
+    delivery: {
+      id: options.deliveryId ?? "dlv1",
+      attempt: options.attempt ?? 1,
+      ...(options.test ? { test: true } : {}),
+    },
     installation: options.installation ?? { ...FAKE_INSTALLATION, workspaceId: event.workspaceId },
     event,
     settings: options.settings ?? {},

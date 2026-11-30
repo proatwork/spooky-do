@@ -505,24 +505,30 @@ Added by feature 010 ([../../010-search/contracts/http-api.md](../../010-search/
 - `jump` is set when the query is only a task reference that resolves within the scope.
 - Results respect access exactly as task reads do. Archived tasks appear only with `is:archived`.
 
-## Plugins (feature 011)
+## Plugins (features 011, 012)
 
-Added by feature 011 ([../../011-plugins/contracts/http-api.md](../../011-plugins/contracts/http-api.md)).
-The plugin protocol, event catalog and scopes are in the generated
-[docs/plugins/REFERENCE.md](../../../docs/plugins/REFERENCE.md).
+Added by features 011 ([../../011-plugins/contracts/http-api.md](../../011-plugins/contracts/http-api.md))
+and 012 ([../../012-webhooks/contracts/http-api.md](../../012-webhooks/contracts/http-api.md)): webhooks
+are installations of the `webhooks` plugin. The plugin protocol, event catalog, scopes and webhook
+payload are in the generated [docs/plugins/REFERENCE.md](../../../docs/plugins/REFERENCE.md).
 
 ### Shapes
 
 - **Plugin:** `{ id, name, version, description, events: [{ name, version }], scopes: [scope],
-  settings: [Field], schedules: [cron], outboundHosts: [host], available }`. `available` is
-  false when the deployment no longer binds it.
+  settings: [Field], schedules: [cron], outboundHosts: [host], instances: { max, itemName } |
+  null, retries: "standard" | "extended", available }`. `available` is false when the deployment
+  no longer binds it; `instances` is set for plugins added more than once per workspace.
 - **Field:** `{ key, label, type: "text" | "url" | "secret" | "select" | "boolean", required,
-  options? }`.
-- **Installation:** `{ id, pluginId, robot: { userId, name }, scopes, pendingScopes, settings,
-  installedAt, installedBy, counts: { failed } }`. Secret settings read `{ set: boolean }`.
+  options?, generated }`. A generated field's value is made by the core and shown once.
+- **Installation:** `{ id, pluginId, name, robot: { userId, name }, scopes, pendingScopes,
+  settings, events: [name] | null, projectIds: [id] | null, status: "active" | "disabled",
+  disabledReason: "failures" | "creator_left" | "admin" | null, disabledAt,
+  consecutiveFailures, installedAt, installedBy, counts: { failed } }`. Secret settings read
+  `{ set: boolean }`; for Members and Viewers, `url` settings do too. `events` null means all the
+  manifest's; `projectIds` null means the whole workspace.
 - **PluginDelivery:** `{ id, event, eventVersion, subjectId, idempotencyKey, status: "pending" |
-  "delivered" | "failed", attempts, nextAttemptAt, lastStatus, lastAnswer, createdAt, updatedAt
-  }`.
+  "delivered" | "failed", attempts, maxAttempts, test, nextAttemptAt, lastStatus, lastAnswer,
+  createdAt, updatedAt }`.
 - **Member** (001, extended): gains `robot`, true for a plugin's own member.
 
 ### Workspace admins
@@ -530,12 +536,16 @@ The plugin protocol, event catalog and scopes are in the generated
 | Method and path | Role | Request | Response | Errors | Budget |
 |---|---|---|---|---|---|
 | `GET /workspaces/{id}/plugins` | viewer | — | `{ plugins: [Plugin], installations: [Installation] }` | — | 3 |
-| `POST /workspaces/{id}/plugins/{pluginId}` | admin | `{ settings }` | 201 `{ installation }` | `ALREADY_INSTALLED`, `PLUGIN_UNAVAILABLE`, `VALIDATION_FAILED` | 4 |
-| `PATCH /workspaces/{id}/plugins/{pluginId}` | admin | `{ settings?, approveScopes? }`; a setting left out keeps its value, `null` clears it | `{ installation }` | `VALIDATION_FAILED`, `PLUGIN_UNAVAILABLE` | 4 |
-| `DELETE /workspaces/{id}/plugins/{pluginId}` | admin | — | 204 | — | 4 |
-| `GET /workspaces/{id}/plugins/{pluginId}/deliveries?status&cursor` | admin | — | `{ items: [PluginDelivery], nextCursor }` | — | 3 |
-| `POST /workspaces/{id}/plugins/{pluginId}/deliveries/{deliveryId}/replay` | admin | — | `{ delivery }` | `NOT_FAILED` | 4 |
-| `POST /workspaces/{id}/plugins/{pluginId}/deliveries/replay-failed` | admin | — | `{ queued }` (at most 500) | — | 4 |
+| `POST /workspaces/{id}/plugins/{pluginId}` | admin | `{ settings, name?, events?, projectIds? }`; `name` is required exactly for multi-instance plugins | 201 `{ installation, secrets: { key: value } }` (generated values, shown once) | `ALREADY_INSTALLED`, `INSTALLATION_LIMIT`, `PLUGIN_UNAVAILABLE`, `UNSAFE_URL`, `VALIDATION_FAILED` | 5 |
+| `PATCH /workspaces/{id}/installations/{installationId}` | admin | `{ settings?, name?, events?, projectIds?, approveScopes? }`; a setting left out keeps its value, `null` clears it | `{ installation }` | `VALIDATION_FAILED`, `UNSAFE_URL`, `PLUGIN_UNAVAILABLE` | 5 |
+| `DELETE /workspaces/{id}/installations/{installationId}` | admin | — | 204 | — | 5 |
+| `POST /workspaces/{id}/installations/{installationId}/disable` | admin | — | `{ installation }` | — | 5 |
+| `POST /workspaces/{id}/installations/{installationId}/enable` | admin | — | `{ installation }` | `PLUGIN_UNAVAILABLE` | 5 |
+| `POST /workspaces/{id}/installations/{installationId}/settings/{key}/regenerate` | admin | — | `{ installation, secrets: { key: value } }` | `NOT_FOUND` (not a generated field) | 5 |
+| `POST /workspaces/{id}/installations/{installationId}/test` | admin | `{ event }` | `{ delivery }`, after the one attempt | `PLUGIN_UNAVAILABLE`, `VALIDATION_FAILED` | 4 |
+| `GET /workspaces/{id}/installations/{installationId}/deliveries?status&cursor` | admin | — | `{ items: [PluginDelivery], nextCursor }` | — | 3 |
+| `POST /workspaces/{id}/installations/{installationId}/deliveries/{deliveryId}/redeliver` | admin | — | `{ delivery }` | `NOT_FINISHED`, `PLUGIN_DISABLED` | 4 |
+| `POST /workspaces/{id}/installations/{installationId}/deliveries/redeliver-failed` | admin | — | `{ queued }` (at most 500) | `PLUGIN_DISABLED` | 4 |
 
 Members routes refuse a plugin's member with `FORBIDDEN` ("This member is a plugin. Manage it in
 Workspace → Plugins.").
@@ -549,6 +559,7 @@ to do that."), `RATE_LIMITED` (60 calls a minute per installation), `QUERY_BUDGE
 
 | Method and path | Scope | Request | Response | Errors | Budget |
 |---|---|---|---|---|---|
+| `GET /plugin/events/{eventId}` | `events:read` | — | `{ event, actor, project, task, comment, summary, url }` (012 research R8) | `NOT_FOUND` (not an event this installation was sent) | 2 |
 | `GET /plugin/storage?prefix&cursor` | `storage` | — | `{ items: [{ key, updatedAt }], nextCursor }` | — | 3 |
 | `GET /plugin/storage/{key}` | `storage` | — | `{ key, value }` | `NOT_FOUND` | 3 |
 | `PUT /plugin/storage/{key}` | `storage` | `{ value }` (string, at most 64 KB) | `{ key }` | `STORAGE_FULL`, `VALIDATION_FAILED`, `WORKSPACE_ARCHIVED` | 3 |
@@ -559,9 +570,12 @@ to do that."), `RATE_LIMITED` (60 calls a minute per installation), `QUERY_BUDGE
 | Code | Status |
 |---|---|
 | `ALREADY_INSTALLED` | 409 |
+| `INSTALLATION_LIMIT` | 409 |
 | `PLUGIN_UNAVAILABLE` | 409 |
-| `NOT_FAILED` | 409 |
+| `PLUGIN_DISABLED` | 409 |
+| `NOT_FINISHED` | 409 |
 | `STORAGE_FULL` | 409 |
+| `UNSAFE_URL` | 422 |
 | `QUERY_BUDGET_EXCEEDED` | 429 |
 
 ## Live channel

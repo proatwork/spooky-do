@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1,
+      "description": "The payload version."
+    },
+    "id": {
+      "type": "string",
+      "description": "The event ID: the same on every attempt and redelivery. Drop ones you've handled."
+    },
+    "event": {
+      "type": "string",
+      "description": "The event name, e.g. `task.status_changed`."
+    },
+    "occurredAt": {
+      "type": "number",
+      "description": "When the change happened, epoch milliseconds."
+    },
+    "sequence": {
+      "type": "number",
+      "description": "Per task or project; a higher one is newer. Events can arrive in any order."
+    },
+    "test": {
+      "type": "boolean",
+      "description": "True for a test an admin sent; its IDs don't exist."
+    },
+    "workspace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "description": "The workspace."
+    },
+    "project": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "key",
+            "name"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The project. Null on test events, or when it can't be read any more."
+    },
+    "actor": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "app",
+            "api",
+            "mcp",
+            "plugin"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "via"
+      ],
+      "description": "Who made the change, and through what."
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "project",
+            "task"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "ref": {
+          "description": "What the API takes in paths: the task number (`ONB-12`) or the project key (`ONB`). Null if the subject is gone.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "ref"
+      ],
+      "description": "What changed: a task or a project, with its ID and its number or key."
+    },
+    "data": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "The event's IDs and changed fields, as the event catalog documents them."
+    },
+    "task": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "ref": {
+              "type": "string",
+              "description": "The task number, e.g. `PLAT-7`."
+            },
+            "title": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "description": "The column it's in now."
+            },
+            "statusCategory": {
+              "type": "string",
+              "enum": [
+                "backlog",
+                "todo",
+                "in_progress",
+                "done",
+                "cancelled"
+              ]
+            },
+            "fromStatus": {
+              "description": "`task.status_changed`: the column it left.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fromStatusCategory": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "todo",
+                    "in_progress",
+                    "done",
+                    "cancelled"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "priority": {
+              "type": "string"
+            },
+            "fromPriority": {
+              "description": "`task.priority_changed`: the old priority.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "parentId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "depth": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "description": "1 for a top-level task, 2 for its subtask, …"
+            }
+          },
+          "required": [
+            "id",
+            "ref",
+            "title",
+            "status",
+            "statusCategory",
+            "fromStatus",
+            "fromStatusCategory",
+            "priority",
+            "fromPriority",
+            "parentId",
+            "depth"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The task as it is now. Null for project events and when it can't be read."
+    },
+    "comment": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "body": {
+              "description": "Markdown, cut at 2,000 characters.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "body",
+            "truncated"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`comment.created` only."
+    },
+    "summary": {
+      "type": "string",
+      "description": "One plain-English sentence saying what happened."
+    },
+    "url": {
+      "type": "string",
+      "description": "The task or project in the app."
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "event",
+    "occurredAt",
+    "sequence",
+    "test",
+    "workspace",
+    "project",
+    "actor",
+    "subject",
+    "data",
+    "task",
+    "comment",
+    "summary",
+    "url"
+  ],
+  "description": "The JSON body of every webhook request."
+}

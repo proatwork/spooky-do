@@ -152,11 +152,20 @@ const CLASSIFICATION: Record<string, Kind> = {
   // installation (test/plugins/storage.test.ts covers isolation between installations).
   "GET /api/workspaces/{id}/plugins": "workspace",
   "POST /api/workspaces/{id}/plugins/{pluginId}": "workspace",
-  "PATCH /api/workspaces/{id}/plugins/{pluginId}": "workspace",
-  "DELETE /api/workspaces/{id}/plugins/{pluginId}": "workspace",
-  "GET /api/workspaces/{id}/plugins/{pluginId}/deliveries": "workspace",
-  "POST /api/workspaces/{id}/plugins/{pluginId}/deliveries/{deliveryId}/replay": "workspace",
-  "POST /api/workspaces/{id}/plugins/{pluginId}/deliveries/replay-failed": "workspace",
+  // Feature 012: one installation's routes, found only in the caller's workspace.
+  "PATCH /api/workspaces/{id}/installations/{installationId}": "workspace",
+  "DELETE /api/workspaces/{id}/installations/{installationId}": "workspace",
+  "POST /api/workspaces/{id}/installations/{installationId}/disable": "workspace",
+  "POST /api/workspaces/{id}/installations/{installationId}/enable": "workspace",
+  "POST /api/workspaces/{id}/installations/{installationId}/settings/{key}/regenerate": "workspace",
+  "POST /api/workspaces/{id}/installations/{installationId}/test": "workspace",
+  "GET /api/workspaces/{id}/installations/{installationId}/deliveries": "workspace",
+  "POST /api/workspaces/{id}/installations/{installationId}/deliveries/{deliveryId}/redeliver":
+    "workspace",
+  "POST /api/workspaces/{id}/installations/{installationId}/deliveries/redeliver-failed":
+    "workspace",
+  // The calling plugin's own events only (test/plugins/webhooks.test.ts).
+  "GET /api/plugin/events/{eventId}": "self",
   "GET /api/plugin/storage": "self",
   "GET /api/plugin/storage/{key}": "self",
   "PUT /api/plugin/storage/{key}": "self",
@@ -189,7 +198,8 @@ const BODIES: Record<string, unknown> = {
   "PUT /api/workspaces/{id}/workflow-settings": { allowDetach: false },
   "POST /api/workspaces/{id}/projects/{key}/workflow": { action: "detach" },
   "POST /api/workspaces/{id}/plugins/{pluginId}": { settings: {} },
-  "PATCH /api/workspaces/{id}/plugins/{pluginId}": { approveScopes: true },
+  "PATCH /api/workspaces/{id}/installations/{installationId}": { approveScopes: true },
+  "POST /api/workspaces/{id}/installations/{installationId}/test": { event: "task.created" },
   "PUT /api/plugin/storage/{key}": { value: "x" },
 };
 

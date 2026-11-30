@@ -7,10 +7,18 @@
     },
     "priority": {
       "type": "string"
+    },
+    "fromPriority": {
+      "description": "Null before 012.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [
     "taskId",
-    "priority"
+    "priority",
+    "fromPriority"
   ]
 }

@@ -21,6 +21,10 @@ export interface ApiInstallation {
 export const pluginsPath = (workspaceId: string, pluginId = SAMPLE) =>
   `/api/workspaces/${workspaceId}/plugins/${pluginId}`;
 
+/** One installation's routes (feature 012 R15). */
+export const installationPath = (workspaceId: string, installationId: string) =>
+  `/api/workspaces/${workspaceId}/installations/${installationId}`;
+
 export async function installSample(
   t: Pick<Team, "workspaceId" | "admin">,
   settings: Record<string, unknown> = {},

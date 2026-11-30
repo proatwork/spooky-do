@@ -13,11 +13,25 @@
         "string",
         "null"
       ]
+    },
+    "depth": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "1 for a top-level task, 2 for its subtask, and so on. Null before 012."
     }
   },
   "required": [
     "taskId",
     "columnId",
-    "parentId"
+    "parentId",
+    "depth"
   ]
 }

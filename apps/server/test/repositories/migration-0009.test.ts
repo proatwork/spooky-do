@@ -1,6 +1,6 @@
 /**
  * Feature 011 migration (data-model.md): the audit rebuild keeps every row and index and accepts
- * the plugin actions; robots default to off; one live installation per plugin and workspace; one
+ * the plugin actions; robots default to off (0010 replaced the live-installation index); one
  * delivery per installation and idempotency key; one run per installation, schedule and minute.
  */
 
@@ -52,10 +52,14 @@ describe("0009_plugins.sql", () => {
     await expect(insert("plugin.exploded", "plugin").run()).rejects.toThrow(
       /CHECK constraint failed/,
     );
-    expect(new Set(await checkList("audit_log_entry", "action"))).toEqual(new Set(AUDIT_ACTIONS));
+    // 0010 adds the 012 actions on top of 0009's.
+    const added012 = new Set(["plugin.disabled", "plugin.enabled", "plugin.secret_regenerated"]);
+    expect(new Set(await checkList("audit_log_entry", "action"))).toEqual(
+      new Set(AUDIT_ACTIONS.filter((a) => !added012.has(a))),
+    );
   });
 
-  it("keeps people non-robots, and one live installation per plugin and workspace", async () => {
+  it('keeps people non-robots; 0010 moved "one live installation" into the install batch', async () => {
     const t = await team();
     const row = await env.DB.prepare('select robot from "user" where id = ?')
       .bind(t.member.id)
@@ -69,6 +73,7 @@ describe("0009_plugins.sql", () => {
         .run();
     await install("i1", 1);
     await install("i2");
-    await expect(install("i3")).rejects.toThrow(/UNIQUE/);
+    // Multi-instance plugins (012 R1): the database no longer refuses a second live one.
+    await expect(install("i3")).resolves.toBeTruthy();
   });
 });

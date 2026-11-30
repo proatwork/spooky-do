@@ -26,7 +26,7 @@ export interface Account {
 }
 
 export interface AuditLogEntry {
-  action: "deployment.claimed" | "workspace.created" | "workspace.renamed" | "workspace.archived" | "workspace.restored" | "workspace.auto_join_changed" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.resent" | "invitation.revoked" | "invitation.accepted" | "user.deactivated" | "user.reactivated" | "user.sessions_ended" | "user.password_reset_by_admin" | "deployment_admin.granted" | "deployment_admin.revoked" | "provider.credentials_changed" | "provider.tested" | "provider.enabled" | "provider.disabled" | "settings.domains_changed" | "settings.enforcement_changed" | "email.setup_changed" | "email.tested" | "email.enabled" | "email.disabled" | "template.created" | "template.updated" | "template.deleted" | "template.column_added" | "template.column_updated" | "template.column_removed" | "workflow.settings_changed" | "label.deleted" | "plugin.installed" | "plugin.settings_changed" | "plugin.scopes_approved" | "plugin.uninstalled" | "plugin.replayed";
+  action: "deployment.claimed" | "workspace.created" | "workspace.renamed" | "workspace.archived" | "workspace.restored" | "workspace.auto_join_changed" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.resent" | "invitation.revoked" | "invitation.accepted" | "user.deactivated" | "user.reactivated" | "user.sessions_ended" | "user.password_reset_by_admin" | "deployment_admin.granted" | "deployment_admin.revoked" | "provider.credentials_changed" | "provider.tested" | "provider.enabled" | "provider.disabled" | "settings.domains_changed" | "settings.enforcement_changed" | "email.setup_changed" | "email.tested" | "email.enabled" | "email.disabled" | "template.created" | "template.updated" | "template.deleted" | "template.column_added" | "template.column_updated" | "template.column_removed" | "workflow.settings_changed" | "label.deleted" | "plugin.installed" | "plugin.settings_changed" | "plugin.scopes_approved" | "plugin.uninstalled" | "plugin.replayed" | "plugin.disabled" | "plugin.enabled" | "plugin.secret_regenerated";
   actor_snapshot: string;
   actor_user_id: string | null;
   at: number;
@@ -235,7 +235,7 @@ export interface Organization {
 
 export interface PluginDelivery {
   attempts: Generated<number>;
-  change_event_id: string;
+  change_event_id: string | null;
   created_at: number;
   event: string;
   event_version: number;
@@ -244,20 +244,28 @@ export interface PluginDelivery {
   installation_id: string;
   last_answer: string | null;
   last_status: number | null;
+  max_attempts: Generated<number>;
   next_attempt_at: number;
   payload: string;
   sequence: number;
   status: Generated<"pending" | "delivered" | "failed">;
   subject_id: string;
+  test: Generated<0 | 1>;
   updated_at: number;
 }
 
 export interface PluginInstallation {
   base_url: string;
+  consecutive_failures: Generated<number>;
+  disabled_at: number | null;
+  disabled_reason: "failures" | "creator_left" | "admin" | null;
+  events: string | null;
   id: string;
   installed_at: number;
   installed_by: string;
+  name: string | null;
   plugin_id: string;
+  project_ids: string | null;
   robot_user_id: string;
   scopes: Generated<string>;
   scopes_version: Generated<number>;

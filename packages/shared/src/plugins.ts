@@ -14,14 +14,40 @@ export const PLUGIN_SCOPES = [
   "labels:write",
   "members:read",
   "storage",
+  "events:read",
 ] as const;
 export type PluginScope = (typeof PLUGIN_SCOPES)[number];
 
 /** Each delivery's and run's token lasts this long (spec FR-011). */
 export const PLUGIN_TOKEN_TTL_MS = 15 * 60_000;
-/** Waits between attempts, and attempts in all (spec FR-008). */
-export const PLUGIN_RETRY_DELAYS_S = [60, 300, 900, 2400] as const;
-export const PLUGIN_MAX_ATTEMPTS = 5;
+/**
+ * Waits between attempts (011 FR-008, 012 FR-004): the nth retry waits the nth delay. The standard
+ * policy uses the first four (5 attempts over about an hour); the extended one all seven (8
+ * attempts over about 24 hours). Each delivery row carries its own `max_attempts`.
+ */
+export const PLUGIN_RETRY_DELAYS_S = [60, 300, 900, 2400, 7200, 21_600, 54_000] as const;
+export const PLUGIN_RETRY_POLICIES = ["standard", "extended"] as const;
+export type PluginRetryPolicy = (typeof PLUGIN_RETRY_POLICIES)[number];
+export const PLUGIN_MAX_ATTEMPTS_BY_POLICY: Record<PluginRetryPolicy, number> = {
+  standard: 5,
+  extended: 8,
+};
+/** The most attempts any policy makes. */
+export const PLUGIN_MAX_ATTEMPTS = PLUGIN_MAX_ATTEMPTS_BY_POLICY.extended;
+/** An installation is disabled when this many deliveries in a row end failed (012 FR-005). */
+export const PLUGIN_AUTO_DISABLE_AFTER = 5;
+/** Why an installation is disabled (012 data-model.md). */
+export const PLUGIN_DISABLED_REASONS = ["failures", "creator_left", "admin"] as const;
+export type PluginDisabledReason = (typeof PLUGIN_DISABLED_REASONS)[number];
+/** The most installations of one plugin a manifest may allow per workspace (012 R1). */
+export const PLUGIN_INSTANCES_MAX = 50;
+/** An installation's name (012 FR-001). */
+export const INSTALLATION_NAME_MAX_LENGTH = 60;
+/** Generated secret settings: random bytes and prefix (012 R6). */
+export const GENERATED_SECRET_BYTES = 32;
+export const GENERATED_SECRET_PREFIX = "whsec_";
+/** The outbound host a manifest lists for "the addresses admins enter" (012 R7). */
+export const ANY_OUTBOUND_HOST = "*";
 /** Per-call timeout (spec Clarifications "Limits"). */
 export const PLUGIN_DEFAULT_TIMEOUT_MS = 10_000;
 export const PLUGIN_MAX_TIMEOUT_MS = 30_000;
@@ -62,4 +88,5 @@ export const PLUGIN_SCOPE_KEYS: Record<PluginScope, string> = {
   "labels:write": "plugins.scopes.labelsWrite",
   "members:read": "plugins.scopes.membersRead",
   storage: "plugins.scopes.storage",
+  "events:read": "plugins.scopes.eventsRead",
 };

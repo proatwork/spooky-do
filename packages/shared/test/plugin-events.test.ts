@@ -85,6 +85,34 @@ describe("deriveEvents (research R7)", () => {
     ]);
   });
 
+  it("carries the old and new column and category on a status change (012 R13)", () => {
+    const status = derive("task.moved", {
+      columnId: "c3",
+      fromColumnId: "c1",
+      category: "done",
+      fromCategory: "todo",
+    }).find(([n]) => n === "task.status_changed");
+    expect(status?.[2]).toEqual({
+      taskId: "t1",
+      columnId: "c3",
+      fromColumnId: "c1",
+      fromCategory: "todo",
+      category: "done",
+    });
+  });
+
+  it("carries the parent and depth of a new task, null depth before 012 (R13)", () => {
+    expect(derive("task.created", { columnId: "c1", parentId: "t0", depth: 2 })[0]?.[2]).toEqual({
+      taskId: "t1",
+      columnId: "c1",
+      parentId: "t0",
+      depth: 2,
+    });
+    expect(derive("task.created", { columnId: "c1", parentId: null })[0]?.[2]).toMatchObject({
+      depth: null,
+    });
+  });
+
   it("raises a reopening on leaving done, and nothing more for a reorder", () => {
     expect(
       derive("task.moved", {
@@ -120,10 +148,27 @@ describe("deriveEvents (research R7)", () => {
   });
 
   it("maps updates, priority, comments, labels and projects; ignores the rest", () => {
-    expect(derive("task.updated", { title: "New", fromTitle: "Old", priority: "high" })).toEqual([
+    expect(
+      derive("task.updated", {
+        title: "New",
+        fromTitle: "Old",
+        priority: "high",
+        fromPriority: "low",
+      }),
+    ).toEqual([
       ["task.updated", "ce1:task.updated", { taskId: "t1", changed: ["title", "priority"] }],
-      ["task.priority_changed", "ce1:task.priority_changed", { taskId: "t1", priority: "high" }],
+      [
+        "task.priority_changed",
+        "ce1:task.priority_changed",
+        { taskId: "t1", priority: "high", fromPriority: "low" },
+      ],
     ]);
+    // Recorded before 012: no old priority.
+    expect(derive("task.updated", { priority: "high" })[1]?.[2]).toEqual({
+      taskId: "t1",
+      priority: "high",
+      fromPriority: null,
+    });
     expect(derive("comment.edited", { commentId: "m1" }).map(([n]) => n)).toEqual([
       "comment.updated",
     ]);

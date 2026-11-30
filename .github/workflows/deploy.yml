@@ -40,7 +40,7 @@ jobs:
       # plugin is deployed first. Keep this list in step with `services` in apps/server/wrangler.jsonc.
       - name: Deploy the plugin Workers
         run: |
-          for plugin in plugins/sample; do
+          for plugin in plugins/sample plugins/webhooks; do
             (cd "$plugin" && pnpm exec wrangler deploy)
           done
         env:

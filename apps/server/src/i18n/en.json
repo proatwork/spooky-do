@@ -55,7 +55,10 @@
     "DETACH_LOCKED": "This workspace doesn't let projects have their own columns. A workspace admin can change that in Settings → Workflows.",
     "ALREADY_INSTALLED": "This plugin is already installed in this workspace.",
     "PLUGIN_UNAVAILABLE": "This plugin isn't available in this deployment any more. Uninstall it, or ask the deployment admin.",
-    "NOT_FAILED": "Only failed deliveries can be replayed.",
+    "NOT_FINISHED": "This delivery is still being sent.",
+    "INSTALLATION_LIMIT": "A workspace can have up to {{max}} of these.",
+    "PLUGIN_DISABLED": "This is turned off. Turn it on first.",
+    "UNSAFE_URL": "This address can't receive webhooks. Use a public https address.",
     "STORAGE_FULL": "This plugin's storage is full.",
     "QUERY_BUDGET_EXCEEDED": "This request did more work than a plugin is allowed in one call."
   },
@@ -65,6 +68,11 @@
     "ROBOT_MEMBER": "This member is a plugin. Manage it in Workspace → Plugins."
   },
   "email": {
+    "pluginDisabled": {
+      "subject": "The {{item}} {{name}} in {{workspace}} was turned off",
+      "body": "It failed {{failures}} deliveries in a row, so it was stopped. Fix the problem, then turn it back on in Workspace → Plugins.",
+      "button": "Open Plugins"
+    },
     "invitation": {
       "subject": "{{inviter}} invited you to {{workspace}}",
       "body": "Join {{workspace}} as {{role}}. This invitation expires on {{date}}.",
@@ -99,5 +107,17 @@
     "failed": "{{provider}} rejected the credentials: {{reason}}. Check the client ID and secret.",
     "wrongTenant": "the account signed in from another Microsoft tenant than {{tenant}}",
     "popupTitle": "Sign-in test"
+  },
+  "eventSummary": {
+    "task": "{{ref}} “{{title}}”",
+    "aTask": "a task",
+    "projectCreated": "{{person}} created the project {{key}} “{{name}}”.",
+    "projectCreatedUnnamed": "{{person}} created a project.",
+    "taskCreated": "{{person}} created {{task}}.",
+    "commented": "{{person}} commented on {{task}}.",
+    "priorityChanged": "{{person}} changed the priority of {{task}} from {{from}} to {{to}}.",
+    "prioritySet": "{{person}} set the priority of {{task}} to {{to}}.",
+    "moved": "{{person}} moved {{task}} from {{from}} to {{to}}.",
+    "changed": "{{person}} changed {{task}}."
   }
 }

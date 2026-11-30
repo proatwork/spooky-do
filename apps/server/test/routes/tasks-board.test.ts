@@ -157,6 +157,7 @@ describe("creating tasks with properties", () => {
       title: "Order a laptop",
       columnId: todo,
       parentId: null,
+      depth: 1,
       rank: task.rank,
       priority: "high",
       dueDate: "2026-12-01",
@@ -181,6 +182,7 @@ describe("creating tasks with properties", () => {
         title: task.title,
         columnId: todo,
         parentId: null,
+        depth: 1,
         rank: task.rank,
       });
     }
@@ -190,6 +192,7 @@ describe("creating tasks with properties", () => {
       title: "Urgent",
       columnId: todo,
       parentId: null,
+      depth: 1,
       rank: urgent.rank,
       priority: "urgent",
     });

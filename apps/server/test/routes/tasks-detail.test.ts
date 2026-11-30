@@ -72,6 +72,7 @@ describe("editing a task", () => {
       fromTitle: "Prepare laptop",
       descriptionChanged: true,
       priority: "high",
+      fromPriority: "none",
       dueDate: "2026-12-04",
     });
   });

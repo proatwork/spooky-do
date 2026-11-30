@@ -7,11 +7,15 @@ import { manifestSchema } from "@ppm/plugin-kit";
 import { PLUGIN_RATE_LIMIT_PER_MINUTE } from "@ppm/shared";
 import { describe, expect, it } from "vitest";
 import sampleConfig from "../../../../plugins/sample/wrangler.jsonc?raw";
+import webhooksConfig from "../../../../plugins/webhooks/wrangler.jsonc?raw";
 import { PLUGIN_REGISTRY } from "../../src/plugins/registry";
 import wrangler from "../../wrangler.jsonc?raw";
 
 /** Every plugin's wrangler.jsonc, by service name. Add a plugin's config here with its entry. */
-const PLUGIN_CONFIGS: Record<string, string> = { "ppm-plugin-sample": sampleConfig };
+const PLUGIN_CONFIGS: Record<string, string> = {
+  "ppm-plugin-sample": sampleConfig,
+  "ppm-plugin-webhooks": webhooksConfig,
+};
 
 const parse = (jsonc: string) =>
   JSON.parse(jsonc.replace(/^\s*\/\/.*$/gm, "").replace(/,(\s*[}\]])/g, "$1")) as Record<

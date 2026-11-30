@@ -6,6 +6,8 @@
  */
 import type { PluginManifest } from "@ppm/plugin-kit";
 import { matchesCron, PLUGIN_ANSWER_MAX_LENGTH, PLUGIN_CALLS_IN_FLIGHT } from "@ppm/shared";
+import { pluginDisabledEmail } from "../email/plugin-disabled";
+import { fromOf, senderForSetup } from "../email/sender";
 import { readConfig } from "../env";
 import { errorMessage } from "../i18n";
 import { PLUGIN_REGISTRY, pluginBinding, registeredPlugin, timeoutFor } from "../plugins/registry";
@@ -13,7 +15,9 @@ import { decryptedSettings, type StoredSettings } from "../plugins/settings";
 import { mintPluginToken } from "../plugins/token";
 import { clock } from "../ports/clock";
 import { type PluginJob, wakePlugins } from "../ports/jobs";
+import { getSetup } from "../repositories/email-setup";
 import {
+  type AutoDisabled,
   type ClaimedDelivery,
   claimDueDeliveries,
   claimRuns,
@@ -25,7 +29,7 @@ import {
   pendingRun,
   recordOutcomes,
 } from "../repositories/plugin-deliveries";
-import { UNINSTALLED_ANSWER } from "../repositories/plugins";
+import { DISABLED_ANSWER, UNINSTALLED_ANSWER, workspaceAdminEmails } from "../repositories/plugins";
 
 /** The plugin protocol's paths (research R10). The host part is ignored by service bindings. */
 export const PLUGIN_EVENTS_URL = "https://plugin/events";
@@ -102,47 +106,110 @@ async function callContext(env: Env, target: DeliveryTarget, manifest: PluginMan
   };
 }
 
-/** Why a delivery or run can't be sent at all, or null when it can. */
-function refusal(env: Env, target: DeliveryTarget | undefined) {
-  if (!target?.live) return { answer: UNINSTALLED_ANSWER, final: true };
+/**
+ * Why a delivery or run can't be sent at all, or null when it can. Every refusal is the core's
+ * doing, so none counts toward auto-disable (012 FR-005). A test may go to a disabled
+ * installation, so an admin can check a fix before turning it back on (012 R9).
+ */
+function refusal(env: Env, target: DeliveryTarget | undefined, opts: { test?: boolean } = {}) {
+  if (!target?.live) return { answer: UNINSTALLED_ANSWER, final: true, coreCaused: true };
+  if (target.disabled && !opts.test) {
+    return { answer: DISABLED_ANSWER, final: true, coreCaused: true };
+  }
   // Archived after the claim: retried like any failure; claims skip archived workspaces.
-  if (target.workspaceArchived) return { answer: errorMessage("WORKSPACE_ARCHIVED"), final: false };
+  if (target.workspaceArchived) {
+    return { answer: errorMessage("WORKSPACE_ARCHIVED"), final: false, coreCaused: true };
+  }
   const entry = registeredPlugin(target.pluginId);
   const binding = pluginBinding(env, target.pluginId);
   // Spec Edge Cases: removed from the deployment; retried like any failure.
-  if (!entry || !binding) return { answer: errorMessage("PLUGIN_UNAVAILABLE"), final: false };
+  if (!entry || !binding) {
+    return { answer: errorMessage("PLUGIN_UNAVAILABLE"), final: false, coreCaused: true };
+  }
   return null;
 }
 
-async function deliverOne(
+/** Calls the plugin with one claimed delivery and says how it went; never throws. */
+export async function deliverOne(
   env: Env,
   d: ClaimedDelivery,
   target: DeliveryTarget | undefined,
 ): Promise<DeliveryOutcome> {
-  const refused = refusal(env, target);
+  const base = {
+    id: d.id,
+    installationId: d.installationId,
+    attempts: d.attempts,
+    maxAttempts: d.maxAttempts,
+    test: d.test,
+  };
+  const refused = refusal(env, target, { test: d.test });
   if (refused || !target) {
-    return {
-      id: d.id,
-      attempts: d.attempts,
-      ok: false,
-      status: null,
-      ...refused,
-    } as DeliveryOutcome;
+    return { ...base, ok: false, status: null, ...refused } as DeliveryOutcome;
   }
   const manifest = registeredPlugin(target.pluginId)?.manifest as PluginManifest;
   const binding = pluginBinding(env, target.pluginId) as Fetcher;
   try {
     const context = await callContext(env, target, manifest);
+    const delivery = { id: d.id, attempt: d.attempts, ...(d.test ? { test: true } : {}) };
     const result = await callPlugin(
       binding,
       PLUGIN_EVENTS_URL,
-      { delivery: { id: d.id, attempt: d.attempts }, ...context, event: JSON.parse(d.payload) },
+      { delivery, ...context, event: JSON.parse(d.payload) },
       timeoutFor(target.pluginId),
     );
-    return { id: d.id, attempts: d.attempts, ...result };
+    return { ...base, ...result };
   } catch (error) {
     console.error("plugin delivery failed", error instanceof Error ? error.name : "unknown");
-    return { id: d.id, attempts: d.attempts, ok: false, status: null, answer: null };
+    return { ...base, ok: false, status: null, answer: null };
+  }
+}
+
+/**
+ * Emails each workspace's admins that an installation was turned off after repeated failures
+ * (012 R16), through the deployment's email provider. Without one set up and on, nothing is sent:
+ * the Plugins page shows it anyway. Never throws.
+ */
+export async function notifyDisabled(env: Env, disabled: readonly AutoDisabled[]): Promise<void> {
+  if (disabled.length === 0) return;
+  try {
+    const setup = await getSetup(env.DB);
+    if (setup?.enabled !== 1) return;
+    const config = readConfig(env as unknown as Record<string, unknown>);
+    const sender = await senderForSetup(setup, config.secretsKey, env.EMAIL_API_BASE_URL);
+    const recipients = await workspaceAdminEmails(
+      env.DB,
+      disabled.map((d) => d.workspaceId),
+    );
+    for (const d of disabled) {
+      const manifest = registeredPlugin(d.pluginId)?.manifest;
+      const item = manifest?.instances?.itemName ?? "plugin";
+      const name = d.name ?? manifest?.name ?? d.pluginId;
+      for (const r of recipients.filter((x) => x.workspaceId === d.workspaceId)) {
+        const message = pluginDisabledEmail({
+          to: r.email,
+          item,
+          name,
+          workspace: r.workspaceName,
+          link: `${setup.app_url}/workspace/${encodeURIComponent(d.workspaceId)}/plugins`,
+        });
+        await sender
+          .send({
+            ...message,
+            from: fromOf(setup),
+            headers: {},
+            // One email per person per disable, even if this runs twice.
+            idempotencyKey: `plugin-disabled:${d.id}:${d.disabledAt}:${r.email}`,
+          })
+          .catch((error: unknown) =>
+            console.error(
+              "plugin disabled email failed",
+              error instanceof Error ? error.name : "unknown",
+            ),
+          );
+      }
+    }
+  } catch (error) {
+    console.error("plugin disabled notice failed", error instanceof Error ? error.name : "unknown");
   }
 }
 
@@ -181,7 +248,7 @@ export async function deliverDue(env: Env, limit?: number): Promise<{ delivered:
       ),
     )
   ).flat();
-  await recordOutcomes(env.DB, outcomes, clock().now());
+  await notifyDisabled(env, await recordOutcomes(env.DB, outcomes, clock().now()));
   // Claims are capped per installation, so a short claim doesn't mean the backlog is empty:
   // keep going until a claim comes back empty.
   await wakePlugins(env.PLUGIN_QUEUE);

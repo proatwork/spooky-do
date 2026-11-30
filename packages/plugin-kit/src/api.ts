@@ -55,6 +55,8 @@ export interface PluginStorage {
 }
 
 export interface ApiClient {
+  /** The deployment's origin: links into the app start here. */
+  readonly baseUrl: string;
   get<T = unknown>(path: string): Promise<T>;
   post<T = unknown>(path: string, body?: unknown): Promise<T>;
   patch<T = unknown>(path: string, body?: unknown): Promise<T>;
@@ -137,6 +139,7 @@ export function apiClient(api: ApiAccess, fetchImpl: FetchLike = runtimeFetch): 
   };
 
   return {
+    baseUrl: api.baseUrl.replace(/\/+$/, ""),
     get: (path) => call("GET", path),
     post: (path, body) => call("POST", path, body),
     patch: (path, body) => call("PATCH", path, body),

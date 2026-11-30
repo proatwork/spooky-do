@@ -5,10 +5,10 @@
  * same rows. Queue messages are only wake-ups.
  */
 import {
+  PLUGIN_AUTO_DISABLE_AFTER,
   PLUGIN_CALLS_IN_FLIGHT,
   PLUGIN_DELIVERY_CLAIM,
   PLUGIN_DELIVERY_RETENTION_MS,
-  PLUGIN_MAX_ATTEMPTS,
   PLUGIN_MAX_TIMEOUT_MS,
   PLUGIN_REPLAY_BATCH,
   PLUGIN_RETRY_DELAYS_S,
@@ -19,6 +19,7 @@ import { type AuditCursor, auditWhenChanged, encodeAuditCursor } from "./audit";
 import { raw } from "./change-events";
 import { type Db, getDb } from "./db";
 import { RETENTION_CHUNK, RETENTION_MAX_CHUNKS } from "./notifications";
+import { DISABLED_ANSWER } from "./plugins";
 import type { WorkspaceScope } from "./scope";
 
 /** One catalog event for one subscribed plugin, before installations are joined in. */
@@ -31,6 +32,10 @@ export interface DeliveryCandidate {
   key: string;
   subjectId: string;
   sequence: number;
+  /** The change's project; null for events not tied to one (012 R3). */
+  projectId: string | null;
+  /** From the plugin's retry policy (012 R4). */
+  maxAttempts: number;
   /** The event as sent, JSON. */
   payload: string;
 }
@@ -69,9 +74,10 @@ function chunks(candidates: readonly DeliveryCandidate[]): string[] {
 }
 
 /**
- * The drain's fan-out (research R7): one `insert … select` per chunk, joining every live
- * installation of the subscribed plugin in the change's workspace (archived ones too: their
- * deliveries wait for a restore). Guarded by the
+ * The drain's fan-out (research R7): one `insert … select` per chunk, joining every live,
+ * enabled installation of the subscribed plugin in the change's workspace (archived ones too:
+ * their deliveries wait for a restore) whose event and project selections take it (012 R3).
+ * Events without a project reach whole-workspace installations only. Guarded by the
  * drain's claim, so they commit only with it; a repeat is ignored by the idempotency key.
  */
 export function fanOutStatements(
@@ -85,14 +91,20 @@ export function fanOutStatements(
     raw(
       db,
       sql`insert into plugin_delivery (id, installation_id, change_event_id, event, event_version,
-          idempotency_key, subject_id, sequence, payload, status, attempts, next_attempt_at,
-          created_at, updated_at)
+          idempotency_key, subject_id, sequence, payload, status, attempts, max_attempts,
+          next_attempt_at, created_at, updated_at)
         select lower(hex(randomblob(16))), i.id, ${field("changeEventId")}, ${field("event")},
           ${field("version")}, ${field("key")}, ${field("subjectId")}, ${field("sequence")},
-          ${field("payload")}, 'pending', 0, ${now}, ${now}, ${now}
+          ${field("payload")}, 'pending', 0, ${field("maxAttempts")}, ${now}, ${now}, ${now}
         from json_each(${json}) j
         join plugin_installation i on i.workspace_id = ${field("workspaceId")}
           and i.plugin_id = ${field("pluginId")} and i.uninstalled_at is null
+          and i.disabled_at is null
+          and (i.events is null
+            or exists (select 1 from json_each(i.events) e where e.value = ${field("event")}))
+          and (i.project_ids is null
+            or exists (select 1 from json_each(i.project_ids) p
+              where p.value = ${field("projectId")}))
         where exists (select 1 from change_event ce where ce.id = ${field("changeEventId")}
           and ce.claim_id = ${claimId})
         on conflict (installation_id, idempotency_key) do nothing`,
@@ -106,6 +118,8 @@ export interface ClaimedDelivery {
   event: string;
   payload: string;
   attempts: number;
+  maxAttempts: number;
+  test: boolean;
 }
 
 /**
@@ -124,7 +138,7 @@ export async function claimDueDeliveries(
       .updateTable("plugin_delivery")
       .set({ status: "failed", last_status: null, last_answer: NO_ANSWER, updated_at: now })
       .where("status", "=", "pending")
-      .where("attempts", ">=", PLUGIN_MAX_ATTEMPTS)
+      .where((eb) => eb("attempts", ">=", eb.ref("max_attempts")))
       .where("next_attempt_at", "<=", now),
     raw(
       db,
@@ -139,11 +153,11 @@ export async function claimDueDeliveries(
               join plugin_installation i on i.id = p.installation_id
               join organization o on o.id = i.workspace_id and o.archivedAt is null
               where p.status = 'pending' and p.next_attempt_at <= ${now}
-                and p.attempts < ${PLUGIN_MAX_ATTEMPTS}
+                and p.attempts < p.max_attempts
               order by p.next_attempt_at limit ${limit * CLAIM_CANDIDATES_FACTOR}) d)
           where lane <= ${PLUGIN_CALLS_IN_FLIGHT}
           order by next_attempt_at limit ${limit})
-        returning id, installation_id, event, payload, attempts`,
+        returning id, installation_id, event, payload, attempts, max_attempts, test`,
     ),
   ]);
   return (claimed?.rows ?? []).map((r) => ({
@@ -152,6 +166,8 @@ export async function claimDueDeliveries(
     event: r.event as string,
     payload: r.payload as string,
     attempts: r.attempts as number,
+    maxAttempts: r.max_attempts as number,
+    test: r.test === 1,
   }));
 }
 
@@ -164,6 +180,7 @@ export interface DeliveryTarget {
   settings: string;
   baseUrl: string;
   live: boolean;
+  disabled: boolean;
   workspaceArchived: boolean;
 }
 
@@ -185,6 +202,7 @@ export async function deliveryTargets(
       "i.settings",
       "i.base_url",
       "i.uninstalled_at",
+      "i.disabled_at",
       "o.archivedAt",
     ])
     .where("i.id", "in", [...new Set(installationIds)])
@@ -201,6 +219,7 @@ export async function deliveryTargets(
         settings: r.settings,
         baseUrl: r.base_url,
         live: r.uninstalled_at === null,
+        disabled: r.disabled_at !== null,
         workspaceArchived: r.archivedAt !== null,
       },
     ]),
@@ -209,36 +228,62 @@ export async function deliveryTargets(
 
 export interface DeliveryOutcome {
   id: string;
+  installationId: string;
   /** The attempt number this outcome is for (the claimed `attempts`). */
   attempts: number;
+  maxAttempts: number;
+  /** Test deliveries never count toward auto-disable (012 FR-009). */
+  test: boolean;
   ok: boolean;
   /** The plugin's HTTP status; null on a timeout or no answer. */
   status: number | null;
   answer: string | null;
   /** Fail now, without further retries (uninstalled, archived workspace). */
   final?: boolean;
+  /** The core caused it (uninstalled, archived, unavailable, disabled): not the plugin's fault. */
+  coreCaused?: boolean;
 }
 
-/** When the next attempt after `attempts` failed ones is due (FR-008: 1, 5, 15, 40 minutes). */
-export function nextAttemptAt(attempts: number, now: number): number | null {
-  if (attempts >= PLUGIN_MAX_ATTEMPTS) return null;
+/**
+ * When the next attempt after `attempts` failed ones is due, or null after the last one (011
+ * FR-008, 012 FR-004: 1, 5, 15, 40 minutes, then 2, 6, 15 hours for extended retries).
+ */
+export function nextAttemptAt(attempts: number, maxAttempts: number, now: number): number | null {
+  if (attempts >= maxAttempts) return null;
   const delay = PLUGIN_RETRY_DELAYS_S[attempts - 1] ?? PLUGIN_RETRY_DELAYS_S.at(-1) ?? 0;
   return now + delay * 1000;
 }
 
-/** Records each attempt's outcome on its row (research R7). One query. */
+/** An installation `recordOutcomes` disabled after repeated failures (012 FR-005). */
+export interface AutoDisabled {
+  id: string;
+  workspaceId: string;
+  pluginId: string;
+  name: string | null;
+  disabledAt: number;
+}
+
+/**
+ * Records each attempt's outcome on its row (research R7), and keeps each installation's run of
+ * failed deliveries (012 R5): a delivery that ends failed adds one, a delivered one resets it;
+ * tests and failures the core caused don't count. Installations that reach
+ * PLUGIN_AUTO_DISABLE_AFTER are disabled, their waiting deliveries failed, and returned. One
+ * query.
+ */
 export async function recordOutcomes(
   d1: D1Database,
   outcomes: readonly DeliveryOutcome[],
   now: number,
-): Promise<void> {
-  if (outcomes.length === 0) return;
+): Promise<AutoDisabled[]> {
+  if (outcomes.length === 0) return [];
   const db = getDb(d1);
-  await db.batch(
-    outcomes.map((o) => {
-      const next = o.ok || o.final ? null : nextAttemptAt(o.attempts, now);
-      const status = o.ok ? "delivered" : next === null ? "failed" : "pending";
-      return db.k
+  const statements: Compilable[] = [];
+  const counted = new Set<string>();
+  for (const o of outcomes) {
+    const next = o.ok || o.final ? null : nextAttemptAt(o.attempts, o.maxAttempts, now);
+    const status = o.ok ? "delivered" : next === null ? "failed" : "pending";
+    statements.push(
+      db.k
         .updateTable("plugin_delivery")
         .set({
           status,
@@ -249,9 +294,60 @@ export async function recordOutcomes(
         })
         .where("id", "=", o.id)
         .where("attempts", "=", o.attempts)
-        .where("status", "=", "pending");
-    }),
+        .where("status", "=", "pending"),
+    );
+    if (o.test || status === "pending" || (!o.ok && o.coreCaused)) continue;
+    counted.add(o.installationId);
+    // Only when the row update above took (`changes()`), so a stale outcome counts nothing.
+    statements.push(
+      raw(
+        db,
+        sql`update plugin_installation set consecutive_failures =
+            ${o.ok ? sql`0` : sql`consecutive_failures + 1`}
+          where id = ${o.installationId} and uninstalled_at is null and changes() > 0`,
+      ),
+    );
+  }
+  if (counted.size === 0) {
+    await db.batch(statements);
+    return [];
+  }
+  const ids = [...counted];
+  const reached = sql`select id from plugin_installation where id in (${sql.join(ids)})
+    and disabled_at is null and uninstalled_at is null
+    and consecutive_failures >= ${PLUGIN_AUTO_DISABLE_AFTER}`;
+  statements.push(
+    raw(
+      db,
+      sql`update plugin_delivery set status = 'failed', last_answer = ${DISABLED_ANSWER},
+          updated_at = ${now}
+        where status = 'pending' and installation_id in (${reached})`,
+    ),
+    raw(
+      db,
+      sql`insert into audit_log_entry (id, at, actor_user_id, actor_snapshot, action, target_type,
+          target_id, target_snapshot, workspace_id, details)
+        select lower(hex(randomblob(16))), ${now}, null, '{}', 'plugin.disabled', 'plugin', i.id,
+          json_object('pluginId', i.plugin_id, 'name', coalesce(i.name, i.plugin_id)),
+          i.workspace_id, '{"reason":"failures"}'
+        from plugin_installation i where i.id in (${reached})`,
+    ),
+    raw(
+      db,
+      sql`update plugin_installation set disabled_at = ${now}, disabled_reason = 'failures',
+          updated_at = ${now}
+        where id in (${reached})
+        returning id, workspace_id, plugin_id, name, disabled_at`,
+    ),
   );
+  const results = await db.batch(statements);
+  return (results.at(-1)?.rows ?? []).map((r) => ({
+    id: r.id as string,
+    workspaceId: r.workspace_id as string,
+    pluginId: r.plugin_id as string,
+    name: (r.name as string | null) ?? null,
+    disabledAt: r.disabled_at as number,
+  }));
 }
 
 /** Whether a delivery is due, for the minute cron's wake-up (research R7). One query. */
@@ -280,6 +376,8 @@ export interface DeliveryView {
   idempotencyKey: string;
   status: DeliveryStatus;
   attempts: number;
+  maxAttempts: number;
+  test: boolean;
   nextAttemptAt: number | null;
   lastStatus: number | null;
   lastAnswer: string | null;
@@ -287,9 +385,10 @@ export interface DeliveryView {
   updatedAt: number;
 }
 
-function liveInstallationId(workspaceId: string, pluginId: string) {
+/** The installation, only while it's live and in the workspace (constitution VI). */
+function liveInstallationId(workspaceId: string, installationId: string) {
   return sql<string>`(select id from plugin_installation where workspace_id = ${workspaceId}
-    and plugin_id = ${pluginId} and uninstalled_at is null)`;
+    and id = ${installationId} and uninstalled_at is null)`;
 }
 
 const DELIVERY_COLUMNS = [
@@ -300,6 +399,8 @@ const DELIVERY_COLUMNS = [
   "idempotency_key",
   "status",
   "attempts",
+  "max_attempts",
+  "test",
   "next_attempt_at",
   "last_status",
   "last_answer",
@@ -315,6 +416,8 @@ type DeliveryRow = {
   idempotency_key: string;
   status: DeliveryStatus;
   attempts: number;
+  max_attempts: number;
+  test: number;
   next_attempt_at: number;
   last_status: number | null;
   last_answer: string | null;
@@ -331,6 +434,8 @@ function toView(r: DeliveryRow): DeliveryView {
     idempotencyKey: r.idempotency_key,
     status: r.status,
     attempts: r.attempts,
+    maxAttempts: r.max_attempts,
+    test: r.test === 1,
     nextAttemptAt: r.status === "pending" ? r.next_attempt_at : null,
     lastStatus: r.last_status,
     lastAnswer: r.last_answer,
@@ -339,17 +444,17 @@ function toView(r: DeliveryRow): DeliveryView {
   };
 }
 
-/** A plugin's delivery log, newest first, 50 a page (FR-010). One query. */
+/** An installation's delivery log, newest first, 50 a page (FR-010). One query. */
 export async function listPluginDeliveries(
   d1: D1Database,
   scope: WorkspaceScope,
-  pluginId: string,
+  installationId: string,
   opts: { status?: DeliveryStatus | undefined; cursor?: AuditCursor | null },
 ): Promise<{ items: DeliveryView[]; nextCursor: string | null }> {
   let q = getDb(d1)
     .k.selectFrom("plugin_delivery")
     .select(DELIVERY_COLUMNS)
-    .where("installation_id", "=", liveInstallationId(scope.workspaceId, pluginId))
+    .where("installation_id", "=", liveInstallationId(scope.workspaceId, installationId))
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(PLUGIN_DELIVERY_PAGE_SIZE + 1);
@@ -370,34 +475,42 @@ export async function listPluginDeliveries(
   };
 }
 
-export type ReplayResult =
+export type RedeliverResult =
   | { ok: true; delivery: DeliveryView }
-  | { ok: false; reason: "not_found" | "not_failed" };
+  | { ok: false; reason: "not_found" | "not_finished" };
+
+const auditTarget = (installationId: string, deliveryId?: string) => ({
+  type: "plugin" as const,
+  id: installationId,
+  snapshot: deliveryId ? { deliveryId } : {},
+});
 
 /**
- * Replays one failed delivery (FR-010): pending again, attempts reset, the same event and
- * idempotency key. Two queries at most (the second only to explain a refusal).
+ * Redelivers one delivered or failed delivery (011 FR-010, 012 FR-010): pending again, attempts
+ * reset, the same event and idempotency key and its own retry policy. Two queries at most (the
+ * second only to explain a refusal).
  */
-export async function replayDelivery(
+export async function redeliverDelivery(
   d1: D1Database,
   scope: WorkspaceScope,
-  pluginId: string,
+  installationId: string,
   deliveryId: string,
-): Promise<ReplayResult> {
+): Promise<RedeliverResult> {
   const db = getDb(d1);
   const now = clock().now();
+  const installation = liveInstallationId(scope.workspaceId, installationId);
   const [updated] = await db.batch([
     db.k
       .updateTable("plugin_delivery")
       .set({ status: "pending", attempts: 0, next_attempt_at: now, updated_at: now })
       .where("id", "=", deliveryId)
-      .where("status", "=", "failed")
-      .where("installation_id", "=", liveInstallationId(scope.workspaceId, pluginId))
+      .where("status", "in", ["failed", "delivered"])
+      .where("installation_id", "=", installation)
       .returning(DELIVERY_COLUMNS),
     auditWhenChanged(d1, {
       action: "plugin.replayed",
       actor: scope.actor,
-      target: { type: "plugin", id: deliveryId, snapshot: { pluginId } },
+      target: auditTarget(installationId, deliveryId),
       workspaceId: scope.workspaceId,
       details: { deliveries: 1 },
     }),
@@ -408,20 +521,20 @@ export async function replayDelivery(
     .selectFrom("plugin_delivery")
     .select("id")
     .where("id", "=", deliveryId)
-    .where("installation_id", "=", liveInstallationId(scope.workspaceId, pluginId))
+    .where("installation_id", "=", installation)
     .executeTakeFirst();
-  return { ok: false, reason: exists ? "not_failed" : "not_found" };
+  return { ok: false, reason: exists ? "not_finished" : "not_found" };
 }
 
-/** Replays up to PLUGIN_REPLAY_BATCH failed deliveries, oldest first. One query. */
-export async function replayFailed(
+/** Redelivers up to PLUGIN_REPLAY_BATCH failed deliveries, oldest first. One query. */
+export async function redeliverFailed(
   d1: D1Database,
   scope: WorkspaceScope,
-  pluginId: string,
+  installationId: string,
 ): Promise<number> {
   const db = getDb(d1);
   const now = clock().now();
-  const installation = liveInstallationId(scope.workspaceId, pluginId);
+  const installation = liveInstallationId(scope.workspaceId, installationId);
   const [updated] = await db.batch([
     raw(
       db,
@@ -433,12 +546,71 @@ export async function replayFailed(
     auditWhenChanged(d1, {
       action: "plugin.replayed",
       actor: scope.actor,
-      target: { type: "plugin", snapshot: { pluginId } },
+      target: auditTarget(installationId),
       workspaceId: scope.workspaceId,
       details: { failed: true },
     }),
   ]);
   return updated?.changes ?? 0;
+}
+
+/**
+ * Records an admin's test delivery once it was tried (012 R9): one attempt, no change event, a
+ * `test:` idempotency key, never retried. One query.
+ */
+export async function recordTestDelivery(
+  d1: D1Database,
+  input: {
+    id: string;
+    installationId: string;
+    event: string;
+    version: number;
+    subjectId: string;
+    payload: string;
+    outcome: Pick<DeliveryOutcome, "ok" | "status" | "answer">;
+  },
+): Promise<DeliveryView> {
+  const now = clock().now();
+  const status = input.outcome.ok ? "delivered" : "failed";
+  await getDb(d1)
+    .k.insertInto("plugin_delivery")
+    .values({
+      id: input.id,
+      installation_id: input.installationId,
+      change_event_id: null,
+      event: input.event,
+      event_version: input.version,
+      idempotency_key: `test:${input.id}`,
+      subject_id: input.subjectId,
+      sequence: 0,
+      payload: input.payload,
+      status,
+      attempts: 1,
+      max_attempts: 1,
+      test: 1,
+      next_attempt_at: now,
+      last_status: input.outcome.status,
+      last_answer: input.outcome.answer,
+      created_at: now,
+      updated_at: now,
+    })
+    .execute();
+  return {
+    id: input.id,
+    event: input.event,
+    eventVersion: input.version,
+    subjectId: input.subjectId,
+    idempotencyKey: `test:${input.id}`,
+    status,
+    attempts: 1,
+    maxAttempts: 1,
+    test: true,
+    nextAttemptAt: null,
+    lastStatus: input.outcome.status,
+    lastAnswer: input.outcome.answer,
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 /** Deletes deliveries and runs older than 30 days, in retention chunks (FR-010). */
@@ -480,7 +652,8 @@ export async function claimRuns(
         sql`insert into plugin_run (id, installation_id, cron, minute, status, created_at)
           select lower(hex(randomblob(16))), i.id, ${cron}, ${minute}, 'pending', ${now}
           from plugin_installation i join organization o on o.id = i.workspace_id
-          where i.plugin_id = ${pluginId} and i.uninstalled_at is null and o.archivedAt is null
+          where i.plugin_id = ${pluginId} and i.uninstalled_at is null and i.disabled_at is null
+            and o.archivedAt is null
           on conflict (installation_id, cron, minute) do nothing
           returning id`,
       ),

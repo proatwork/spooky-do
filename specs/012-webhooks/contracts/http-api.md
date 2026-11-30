@@ -36,14 +36,14 @@ by the paths below (research R15).
 | `POST /workspaces/{id}/installations/{installationId}/settings/{key}/regenerate` | admin | — | `{ installation, secrets: { key: value } }` | `NOT_FOUND` (not a generated field) | 5 |
 | `POST /workspaces/{id}/installations/{installationId}/test` | admin | `{ event }` | `{ delivery }` (after the call) | `PLUGIN_UNAVAILABLE`, `VALIDATION_FAILED` | 4 |
 | `GET /workspaces/{id}/installations/{installationId}/deliveries?status&cursor` | admin | — | `{ items, nextCursor }` | — | 3 |
-| `POST /workspaces/{id}/installations/{installationId}/deliveries/{deliveryId}/redeliver` | admin | — | `{ delivery }` | `NOT_FINISHED` (still pending) | 4 |
-| `POST /workspaces/{id}/installations/{installationId}/deliveries/redeliver-failed` | admin | — | `{ queued }` (at most 500) | — | 4 |
+| `POST /workspaces/{id}/installations/{installationId}/deliveries/{deliveryId}/redeliver` | admin | — | `{ delivery }` | `NOT_FINISHED` (still pending), `PLUGIN_DISABLED` | 4 |
+| `POST /workspaces/{id}/installations/{installationId}/deliveries/redeliver-failed` | admin | — | `{ queued }` (at most 500) | `PLUGIN_DISABLED` | 4 |
 
 ## Plugin API (bearer token)
 
 | Method and path | Scope | Response | Errors | Budget |
 |---|---|---|---|---|
-| `GET /plugin/events/{eventId}` | `events:read` | `{ event: { id, name }, actor, project, task, comment, summary, url }` (research R8) | `NOT_FOUND` (not an event this installation was sent) | the plugin's budget (webhooks: 8) |
+| `GET /plugin/events/{eventId}` | `events:read` | `{ event: { id, name }, actor, project, task, comment, summary, url }` (research R8) | `NOT_FOUND` (not an event this installation was sent) | 2 |
 
 ## New error codes
 
@@ -52,6 +52,7 @@ by the paths below (research R15).
 | `INSTALLATION_LIMIT` | 409 | "A workspace can have up to {max} of these." Admin wording: spec Communication |
 | `UNSAFE_URL` | 422 | "This address can't receive webhooks. Use a public https address." |
 | `NOT_FINISHED` | 409 | "This delivery is still being sent." |
+| `PLUGIN_DISABLED` | 409 | "This is turned off. Turn it on first." (redelivering to a disabled installation) |
 
 `NOT_FAILED` (011) is replaced by `NOT_FINISHED`.
 

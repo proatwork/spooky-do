@@ -36,7 +36,7 @@ jobs:
       - name: Translation keys
         run: pnpm i18n:check
       - name: Runtime tests with coverage thresholds
-        run: pnpm --filter @ppm/server test:coverage && pnpm --filter @ppm/web test && pnpm --filter @ppm/shared test && pnpm --filter @ppm/plugin-kit test && pnpm --filter @ppm/plugin-sample test
+        run: pnpm --filter @ppm/server test:coverage && pnpm --filter @ppm/web test && pnpm --filter @ppm/shared test && pnpm --filter @ppm/plugin-kit test && pnpm --filter @ppm/plugin-sample test && pnpm --filter @ppm/plugin-webhooks test
 
   e2e:
     runs-on: ubuntu-latest
@@ -77,7 +77,7 @@ jobs:
         run: pnpm exec wrangler deploy --dry-run --outdir dist
       - name: Bundle the plugin Workers for deploy
         run: |
-          for plugin in plugins/sample; do
+          for plugin in plugins/sample plugins/webhooks; do
             (cd "$plugin" && pnpm exec wrangler deploy --dry-run --outdir dist)
           done
 

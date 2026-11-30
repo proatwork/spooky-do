@@ -53,9 +53,21 @@ export interface ScheduledContext extends CallContext {
   run: ScheduledRequest["run"];
 }
 
+/**
+ * What a handler may return: a short note for the delivery log, for example what an outside
+ * system answered (at most 200 characters, no secrets).
+ */
+export interface HandlerResult {
+  note: string;
+}
+
 export interface PluginHandlers {
-  /** Handles one event. Throwing (or timing out) makes the core retry the delivery. */
-  onEvent(ctx: EventContext): void | Promise<void>;
+  /**
+   * Handles one event. Throwing (or timing out) makes the core retry the delivery. Returning
+   * `{ note }` puts the note in the delivery log.
+   */
+  // biome-ignore lint/suspicious/noConfusingVoidType: handlers that return nothing must still fit.
+  onEvent(ctx: EventContext): void | HandlerResult | Promise<void | HandlerResult>;
   /** Handles one scheduled run. Without it, `POST /scheduled` answers 404. */
   onScheduled?(ctx: ScheduledContext): void | Promise<void>;
 }
@@ -106,10 +118,14 @@ async function parseBody<S extends z.ZodType>(
   return result.data;
 }
 
-async function run(handler: () => void | Promise<void>): Promise<Response> {
+async function run(
+  // biome-ignore lint/suspicious/noConfusingVoidType: the handlers' own return type.
+  handler: () => void | HandlerResult | Promise<void | HandlerResult>,
+): Promise<Response> {
   try {
-    await handler();
-    return answer(HTTP_OK, { ok: true });
+    const result = (await handler()) as HandlerResult | undefined;
+    const note = result?.note ? { note: result.note.slice(0, SHORT_TEXT_MAX_LENGTH) } : {};
+    return answer(HTTP_OK, { ok: true, ...note });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return failure(HTTP_INTERNAL_ERROR, message || "The plugin failed.");

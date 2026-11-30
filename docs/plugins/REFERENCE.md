@@ -16,7 +16,7 @@ this file lists the exact names, shapes and limits. JSON Schemas are in [schemas
 | 5 | Settings | built | `settings` in the manifest; values arrive with every call |
 | 6 | Plugin storage | built | `storage` scope; `/api/plugin/storage` |
 | 7 | Task decorations | planned | Not available yet. Built with the first plugin that needs it. |
-| 8 | Outbound hosts | built | `outboundHosts` in the manifest; checked in review |
+| 8 | Outbound hosts | built | `outboundHosts` in the manifest; checked in review. `*` for the addresses admins enter |
 
 Planned extension points don't exist yet: no manifest field or API turns them on.
 
@@ -35,7 +35,9 @@ Built with `definePlugin()` from `@ppm/plugin-kit` in the plugin's `src/manifest
 | `scopes` | What the plugin's token may do. Ask for the fewest that work. |
 | `settings` | The settings form. Empty for none. |
 | `schedules` | Cron expressions in UTC, run at `POST /scheduled`. Five fields (minute, hour, day of month, month, day of week) with `*`, numbers, lists, ranges and steps; no names. Day of week is 0–6 from Sunday (7 is Sunday too). |
-| `outboundHosts` | Every external hostname the plugin calls, without scheme or port. Reviewed; AI model providers aren't allowed. |
+| `outboundHosts` | Every external hostname the plugin calls, without scheme or port. Reviewed; AI model providers aren't allowed. `*` means "the addresses admins enter" in `url` settings: only for plugins with a `url` setting, which must check each address with `checkOutboundUrl` before calling it. |
+| `instances` | Lets admins add the plugin more than once per workspace, each with its own name, settings, events, projects and delivery log. All of them share one robot member. Leave it out for a plugin installed once. Optional. |
+| `delivery` | How failed deliveries are retried. Default `standard`. Optional. |
 | `limits` | Per-plugin limits, within the core's maximums. The API rate limit isn't set here: it's fixed at 60 requests a minute per installation by the core's rate-limit binding. Optional. |
 
 ## Protocol
@@ -122,6 +124,13 @@ Call `{api.baseUrl}/api/…` with `Authorization: Bearer {api.token}`. The token
 15 minutes, for this installation's workspace and approved scopes only. Don't store it.
 Every change made with it is attributed to the plugin's own member, `via: "plugin"`.
 
+### Event details
+
+`GET /api/plugin/events/{event.id}` with the `events:read` scope gives the names, one English
+sentence and a link for an event this installation was sent, in one call. Fields the token's
+other scopes don't cover are `null`: the task needs `tasks:read`, the comment text
+`comments:read`. Schema: [schemas/event-details.json](./schemas/event-details.json).
+
 ## Delivery guarantees
 
 - **At least once.** The same event can arrive more than once; `event.id` is its idempotency key
@@ -131,8 +140,17 @@ Every change made with it is attributed to the plugin's own member, `via: "plugi
 - **Order:** not guaranteed. `sequence` grows per subject (task or project): ignore an event
   whose `sequence` is lower than one you've already handled for that subject. Events derived
   from the same change share its `sequence`.
-- **Retries:** after 1, 5, 15, 40 minutes; after attempt 5 the delivery is failed.
-  Admins can replay failed deliveries from the delivery log.
+- **Retries:** the nth retry waits 1, 5, 15, 40, 120, 360, 900 minutes. With
+  `delivery.retries: "standard"` (the default) the delivery fails after attempt 5; with
+  `"extended"` after attempt 8 (about 24 hours). Admins can redeliver any finished delivery from the log.
+- **Auto-disable:** an installation is turned off when 5 deliveries in a row end failed. It then
+  gets nothing until an admin turns it back on; deliveries waiting for a retry fail with
+  `Disabled`. Test events and failures the core caused (uninstalled, archived, unavailable)
+  don't count.
+- **Test events:** an admin can send any of an installation's events as a test:
+  `delivery.test` is true, the event is the catalog example (its IDs don't exist), and it's
+  tried once.
+- **Notes:** an `onEvent` handler may return `{ note }`; the answer carries it to the log.
 - **Size:** an event is at most 64 KB. It carries IDs and the names of changed fields;
   read the rest through the API.
 - **Log:** deliveries are kept 30 days.
@@ -394,7 +412,8 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
   "data": {
     "taskId": "t1",
     "columnId": "c1",
-    "parentId": null
+    "parentId": null,
+    "depth": 1
   }
 }
 ```
@@ -508,6 +527,7 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
   "data": {
     "taskId": "t1",
     "columnId": "c2",
+    "fromColumnId": "c1",
     "fromCategory": "todo",
     "category": "in_progress"
   }
@@ -619,7 +639,8 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
   },
   "data": {
     "taskId": "t1",
-    "priority": "high"
+    "priority": "high",
+    "fromPriority": "medium"
   }
 }
 ```
@@ -1161,6 +1182,75 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 }
 ```
 
+## Webhook payload
+
+What the built-in webhooks plugin POSTs to each receiver (constitution XIV). Schema:
+[schemas/webhook-payload.json](./schemas/webhook-payload.json). Receivers: see
+[docs/webhooks.md](../webhooks.md).
+
+| Header | Value |
+|---|---|
+| `content-type` | `application/json` |
+| `user-agent` | `PPM-Webhooks/1` |
+| `PPM-Signature` | `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>" with the signing secret>` |
+| `PPM-Event` | The event name |
+| `PPM-Event-Id` | The event ID, the same on every attempt |
+| `PPM-Test` | `1` on test events only |
+
+Comment bodies are cut at 2000 characters. Payloads never carry file contents.
+
+```json
+{
+  "version": 1,
+  "id": "0e8f6c2b9d4a4f0b8c1d2e3f4a5b6c7d:task.status_changed",
+  "event": "task.status_changed",
+  "occurredAt": 1796083200000,
+  "sequence": 12,
+  "test": false,
+  "workspace": {
+    "id": "w1"
+  },
+  "project": {
+    "id": "p1",
+    "key": "PLAT",
+    "name": "Platform"
+  },
+  "actor": {
+    "id": "u1",
+    "name": "Bo",
+    "via": "app"
+  },
+  "subject": {
+    "type": "task",
+    "id": "t1",
+    "ref": "PLAT-7"
+  },
+  "data": {
+    "taskId": "t1",
+    "columnId": "c3",
+    "fromColumnId": "c2",
+    "fromCategory": "in_progress",
+    "category": "done"
+  },
+  "task": {
+    "id": "t1",
+    "ref": "PLAT-7",
+    "title": "Fix login",
+    "status": "Done",
+    "statusCategory": "done",
+    "fromStatus": "In progress",
+    "fromStatusCategory": "in_progress",
+    "priority": "high",
+    "fromPriority": null,
+    "parentId": null,
+    "depth": 1
+  },
+  "comment": null,
+  "summary": "Bo moved PLAT-7 “Fix login” from In progress to Done.",
+  "url": "https://ppm.example.com/workspace/w1/t/PLAT-7"
+}
+```
+
 ## Scopes
 
 A plugin's token opens only the operations of the scopes an admin approved. Every other
@@ -1178,6 +1268,7 @@ plugins.
 | `labels:write` | `DELETE /api/workspaces/{id}/tasks/{ref}/labels/{labelId}`<br>`PATCH /api/workspaces/{id}/labels/{labelId}`<br>`POST /api/workspaces/{id}/labels`<br>`PUT /api/workspaces/{id}/tasks/{ref}/labels/{labelId}` |
 | `members:read` | `GET /api/workspaces/{id}/members` |
 | `storage` | `DELETE /api/plugin/storage/{key}`<br>`GET /api/plugin/storage`<br>`GET /api/plugin/storage/{key}`<br>`PUT /api/plugin/storage/{key}` |
+| `events:read` | `GET /api/plugin/events/{eventId}` |
 
 ## Limits
 
@@ -1202,5 +1293,6 @@ Errors are `{ code, message, details? }`.
 | `QUERY_BUDGET_EXCEEDED` | 429 | The request needed more database queries than the plugin's budget. |
 | `WORKSPACE_ARCHIVED` | 409 | The workspace is archived: reads work, writes don't. |
 | `STORAGE_FULL` | 409 | The installation's storage quota is used up. |
+| `UNSAFE_URL` | 422 | Not raised to plugins: admins get it when a `url` setting fails the SSRF guard. |
 | `VALIDATION_FAILED` | 422 | The request body or parameters aren't valid. |
 

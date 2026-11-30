@@ -4,15 +4,19 @@
  * `z.toJSONSchema`, so every field carries a description.
  */
 import {
+  ANY_OUTBOUND_HOST,
   type CatalogEventName,
   EVENT_CATALOG,
   FIRED_EVENT_NAMES,
   isValidCron,
   PLUGIN_DEFAULT_QUERY_BUDGET,
   PLUGIN_DEFAULT_TIMEOUT_MS,
+  PLUGIN_INSTANCES_MAX,
+  PLUGIN_MAX_ATTEMPTS_BY_POLICY,
   PLUGIN_MAX_QUERY_BUDGET,
   PLUGIN_MAX_TIMEOUT_MS,
   PLUGIN_RATE_LIMIT_PER_MINUTE,
+  PLUGIN_RETRY_POLICIES,
   PLUGIN_SCOPES,
 } from "@ppm/shared";
 import { z } from "zod";
@@ -76,8 +80,21 @@ const settingFieldSchema = z
       .min(1)
       .optional()
       .describe("The choices of a `select` field. Required for `select`, not allowed otherwise."),
+    generated: z
+      .boolean()
+      .optional()
+      .describe(
+        "`secret` fields only: the core generates the value (`whsec_` and 32 random bytes) and shows it to the admin once. Admins can regenerate it but never type it.",
+      ),
   })
   .superRefine((field, ctx) => {
+    if (field.generated && field.type !== "secret") {
+      ctx.addIssue({
+        code: "custom",
+        message: "Only secret fields can be generated.",
+        path: ["generated"],
+      });
+    }
     if (field.type === "select" && !field.options) {
       ctx.addIssue({ code: "custom", message: "A select field needs options.", path: ["options"] });
     }
@@ -115,6 +132,32 @@ const limitsSchema = z
     `Per-plugin limits, within the core's maximums. The API rate limit isn't set here: it's fixed at ${PLUGIN_RATE_LIMIT_PER_MINUTE} requests a minute per installation by the core's rate-limit binding.`,
   );
 
+const instancesSchema = z
+  .strictObject({
+    max: z
+      .int()
+      .min(2)
+      .max(PLUGIN_INSTANCES_MAX)
+      .describe(`How many installations a workspace may have, at most ${PLUGIN_INSTANCES_MAX}.`),
+    itemName: z
+      .string()
+      .regex(/^[a-z][a-z ]{0,29}$/)
+      .describe('What one installation is called, lowercase, as in "Add webhook".'),
+  })
+  .describe(
+    "Lets admins add the plugin more than once per workspace, each with its own name, settings, events, projects and delivery log. All of them share one robot member. Leave it out for a plugin installed once.",
+  );
+
+const deliverySchema = z
+  .strictObject({
+    retries: z
+      .enum(PLUGIN_RETRY_POLICIES)
+      .describe(
+        `\`standard\`: ${PLUGIN_MAX_ATTEMPTS_BY_POLICY.standard} attempts over about an hour. \`extended\`: ${PLUGIN_MAX_ATTEMPTS_BY_POLICY.extended} attempts over about 24 hours, for plugins that call systems which may be down for a while.`,
+      ),
+  })
+  .describe("How failed deliveries are retried. Default `standard`.");
+
 export const manifestSchema = z
   .strictObject({
     id: z
@@ -145,10 +188,12 @@ export const manifestSchema = z
         "Cron expressions in UTC, run at `POST /scheduled`. Five fields (minute, hour, day of month, month, day of week) with `*`, numbers, lists, ranges and steps; no names. Day of week is 0–6 from Sunday (7 is Sunday too).",
       ),
     outboundHosts: z
-      .array(z.string().regex(HOSTNAME_PATTERN))
+      .array(z.union([z.string().regex(HOSTNAME_PATTERN), z.literal(ANY_OUTBOUND_HOST)]))
       .describe(
-        "Every external hostname the plugin calls, without scheme or port. Reviewed; AI model providers aren't allowed.",
+        `Every external hostname the plugin calls, without scheme or port. Reviewed; AI model providers aren't allowed. \`${ANY_OUTBOUND_HOST}\` means "the addresses admins enter" in \`url\` settings: only for plugins with a \`url\` setting, which must check each address with \`checkOutboundUrl\` before calling it.`,
       ),
+    instances: instancesSchema.optional(),
+    delivery: deliverySchema.optional(),
     limits: limitsSchema.optional(),
   })
   .superRefine((m, ctx) => {
@@ -167,6 +212,13 @@ export const manifestSchema = z
     );
     unique(m.schedules, "schedule", ctx, "schedules");
     unique(m.outboundHosts, "host", ctx, "outboundHosts");
+    if (m.outboundHosts.includes(ANY_OUTBOUND_HOST) && !m.settings.some((s) => s.type === "url")) {
+      ctx.addIssue({
+        code: "custom",
+        message: `"${ANY_OUTBOUND_HOST}" needs a url setting: it stands for the addresses admins enter.`,
+        path: ["outboundHosts"],
+      });
+    }
   })
   .describe("A plugin's manifest (`src/manifest.ts`, built with `definePlugin`).");
 

@@ -10,7 +10,13 @@ import { app } from "../../src/index";
 import { buildOpenApiDocument } from "../../src/openapi/document";
 import { PLUGIN_ROUTE_SCOPES } from "../../src/plugins/scopes";
 import { auth, call, callWith, json, req } from "../support/fixtures";
-import { asPlugin, grantAllScopes, installSample, pluginsPath, tokenFor } from "../support/plugins";
+import {
+  asPlugin,
+  grantAllScopes,
+  installationPath,
+  installSample,
+  tokenFor,
+} from "../support/plugins";
 import { changeEvents, createProject, createTask, team } from "../support/projects";
 import { countingD1 } from "../support/query-budget";
 
@@ -107,7 +113,12 @@ describe("plugin tokens (T008)", () => {
     expect((await call(asPlugin(otherPlugin, path))).status).toBe(401);
     expect((await call(asPlugin("ppm_pl.garbage", path))).status).toBe(401);
     expect((await call(asPlugin(good, path))).status).toBe(200);
-    await call(req(pluginsPath(t.workspaceId), { method: "DELETE", cookie: t.admin.cookie }));
+    await call(
+      req(installationPath(t.workspaceId, installation.id), {
+        method: "DELETE",
+        cookie: t.admin.cookie,
+      }),
+    );
     expect((await call(asPlugin(good, path))).status).toBe(401);
   });
 

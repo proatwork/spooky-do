@@ -72,7 +72,10 @@
   // Feature 011: each plugin is its own Worker, reached only through its service binding (IV).
   // `ppm-plugins` carries wake-ups for plugin deliveries and scheduled runs (research R7, R8);
   // retries live on the delivery rows, so a failed wake-up only needs the cron to try again.
-  "services": [{ "binding": "PLUGIN_SAMPLE", "service": "ppm-plugin-sample" }],
+  "services": [
+    { "binding": "PLUGIN_SAMPLE", "service": "ppm-plugin-sample" },
+    { "binding": "PLUGIN_WEBHOOKS", "service": "ppm-plugin-webhooks" }
+  ],
   "queues": {
     "producers": [
       { "binding": "EVENTS", "queue": "ppm-events" },

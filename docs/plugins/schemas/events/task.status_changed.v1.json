@@ -8,6 +8,12 @@
     "columnId": {
       "type": "string"
     },
+    "fromColumnId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "fromCategory": {
       "type": "string",
       "enum": [
@@ -32,6 +38,7 @@
   "required": [
     "taskId",
     "columnId",
+    "fromColumnId",
     "fromCategory",
     "category"
   ]

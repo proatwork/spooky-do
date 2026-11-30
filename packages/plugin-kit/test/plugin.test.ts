@@ -59,6 +59,17 @@ describe("createPlugin", () => {
     expect(typeof ctx?.api.get).toBe("function");
   });
 
+  it("puts a returned note in the answer, cut to 200 characters (012)", async () => {
+    const { plugin } = spied({
+      onEvent: () => ({ note: `Receiver answered 200. ${"x".repeat(300)}` }),
+    });
+    const res = await plugin.fetch(post(PLUGIN_PATHS.events, eventsBody));
+    const body = (await res.json()) as { ok: boolean; note: string };
+    expect(body.ok).toBe(true);
+    expect(body.note.startsWith("Receiver answered 200.")).toBe(true);
+    expect(body.note).toHaveLength(200);
+  });
+
   it("passes a valid run to onScheduled", async () => {
     const { plugin, onScheduled, onEvent } = spied();
     const res = await plugin.fetch(post(PLUGIN_PATHS.scheduled, scheduledBody));

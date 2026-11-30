@@ -60,7 +60,7 @@ describe("before values", () => {
     await patch({ priority: "high" });
     const [, renamed, prioritised] = await payloads(task.id);
     expect(renamed?.changes).toEqual({ title: "New title", fromTitle: "Old title" });
-    expect(prioritised?.changes).toEqual({ priority: "high" });
+    expect(prioritised?.changes).toEqual({ priority: "high", fromPriority: "none" });
   });
 });
 

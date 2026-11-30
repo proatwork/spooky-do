@@ -488,7 +488,15 @@ export async function createTask(
       action: "task.created",
       actorId: actor,
       via,
-      changes: { title: input.title, columnId: ctx.column_id, parentId, rank, ...given },
+      // `depth` as the insert computes it, for `task.created` (feature 012 R13).
+      changes: {
+        title: input.title,
+        columnId: ctx.column_id,
+        parentId,
+        depth: parentId ? (ctx.parent_depth ?? 0) + 1 : 1,
+        rank,
+        ...given,
+      },
       at: now,
     }),
     raw(
@@ -897,6 +905,8 @@ export async function patchTask(
   if (patch.priority !== undefined && patch.priority !== current.priority) {
     set.priority = patch.priority;
     changes.priority = patch.priority;
+    // The old priority, for `task.priority_changed` (feature 012 R13).
+    changes.fromPriority = current.priority;
   }
   if (patch.dueDate !== undefined && patch.dueDate !== current.due_date) {
     set.due_date = patch.dueDate;

@@ -7,7 +7,7 @@
 import { env } from "cloudflare:workers";
 import {
   PLUGIN_DELIVERY_RETENTION_MS,
-  PLUGIN_MAX_ATTEMPTS,
+  PLUGIN_MAX_ATTEMPTS_BY_POLICY,
   PLUGIN_RETRY_DELAYS_S,
 } from "@ppm/shared";
 import { afterEach, describe, expect, it } from "vitest";
@@ -15,7 +15,7 @@ import { deliverDue } from "../../src/jobs/plugins";
 import { runRetention } from "../../src/jobs/retention";
 import { setClock } from "../../src/ports/clock";
 import { call, callWith, json, req } from "../support/fixtures";
-import { type ApiInstallation, installSample, pluginsPath } from "../support/plugins";
+import { type ApiInstallation, installationPath, installSample } from "../support/plugins";
 import { type Team, team } from "../support/projects";
 import { countingD1, expectBudget } from "../support/query-budget";
 
@@ -143,14 +143,14 @@ describe("delivering to plugins (US2)", () => {
     const id = await seedDelivery(installation);
     const plugin = stubPlugin(() => new Response("down for maintenance", { status: 503 }));
     let now = BASE;
-    for (let attempt = 1; attempt <= PLUGIN_MAX_ATTEMPTS; attempt++) {
+    for (let attempt = 1; attempt <= PLUGIN_MAX_ATTEMPTS_BY_POLICY.standard; attempt++) {
       at(now);
       await deliverDue(workerEnv(plugin.fetcher));
       const r = await row(id);
       expect(r?.attempts).toBe(attempt);
       expect(r?.last_status).toBe(503);
       expect(r?.last_answer).toBe("down for maintenance");
-      if (attempt < PLUGIN_MAX_ATTEMPTS) {
+      if (attempt < PLUGIN_MAX_ATTEMPTS_BY_POLICY.standard) {
         const delay = (PLUGIN_RETRY_DELAYS_S[attempt - 1] as number) * 1000;
         expect(r).toMatchObject({ status: "pending", next_attempt_at: now + delay });
         // Not due a moment before.
@@ -162,7 +162,7 @@ describe("delivering to plugins (US2)", () => {
         expect(r?.status).toBe("failed");
       }
     }
-    expect(plugin.calls).toHaveLength(PLUGIN_MAX_ATTEMPTS);
+    expect(plugin.calls).toHaveLength(PLUGIN_MAX_ATTEMPTS_BY_POLICY.standard);
     // Every attempt carried the same event, so the same idempotency key.
     expect(new Set(plugin.calls.map((c) => JSON.stringify(c.event))).size).toBe(1);
   });
@@ -290,16 +290,26 @@ describe("delivering to plugins (US2)", () => {
 
   it("fails a claimed attempt that never recorded an answer instead of retrying it forever", async () => {
     const { installation } = await installed();
-    const id = await seedDelivery(installation, { attempts: PLUGIN_MAX_ATTEMPTS });
+    const id = await seedDelivery(installation, {
+      attempts: PLUGIN_MAX_ATTEMPTS_BY_POLICY.standard,
+    });
     at(BASE);
     await deliverDue(workerEnv(stubPlugin(() => Response.json({})).fetcher));
-    expect(await row(id)).toMatchObject({ status: "failed", attempts: PLUGIN_MAX_ATTEMPTS });
+    expect(await row(id)).toMatchObject({
+      status: "failed",
+      attempts: PLUGIN_MAX_ATTEMPTS_BY_POLICY.standard,
+    });
   });
 
   it("stops at once for an uninstalled plugin, and waits while the workspace is archived", async () => {
     const { t, installation } = await installed();
     const pending = await seedDelivery(installation);
-    await call(req(pluginsPath(t.workspaceId), { method: "DELETE", cookie: t.admin.cookie }));
+    await call(
+      req(installationPath(t.workspaceId, installation.id), {
+        method: "DELETE",
+        cookie: t.admin.cookie,
+      }),
+    );
     expect(await row(pending)).toMatchObject({
       status: "failed",
       last_answer: "Uninstalled before delivery.",
@@ -328,7 +338,7 @@ describe("the delivery log and replay (US3)", () => {
     const { t, installation } = await installed();
     const older = await seedDelivery(installation, { status: "delivered", createdAt: BASE - 2 });
     const newer = await seedDelivery(installation, { status: "failed", createdAt: BASE - 1 });
-    const path = `${pluginsPath(t.workspaceId)}/deliveries`;
+    const path = `${installationPath(t.workspaceId, installation.id)}/deliveries`;
     const all = await json<{ items: { id: string }[] }>(
       await call(req(path, { cookie: t.admin.cookie })),
     );
@@ -340,13 +350,14 @@ describe("the delivery log and replay (US3)", () => {
     expect((await call(req(path, { cookie: t.member.cookie }))).status).toBe(403);
   });
 
-  it("replays one failed delivery with the same idempotency key, and refuses others", async () => {
+  it("redelivers a failed or delivered delivery with the same idempotency key, never a pending one (012 FR-010)", async () => {
     const { t, installation } = await installed();
     const failed = await seedDelivery(installation, { status: "failed", attempts: 5 });
     const delivered = await seedDelivery(installation, { status: "delivered", attempts: 1 });
+    const pending = await seedDelivery(installation, { status: "pending", attempts: 1 });
     const replay = (id: string) =>
       callWith(
-        req(`${pluginsPath(t.workspaceId)}/deliveries/${id}/replay`, {
+        req(`${installationPath(t.workspaceId, installation.id)}/deliveries/${id}/redeliver`, {
           method: "POST",
           cookie: t.admin.cookie,
         }),
@@ -358,9 +369,10 @@ describe("the delivery log and replay (US3)", () => {
       delivery: { status: string; attempts: number; idempotencyKey: string };
     }>(ok);
     expect(body.delivery).toMatchObject({ status: "pending", attempts: 0 });
-    const notFailed = await replay(delivered);
-    expect(notFailed.status).toBe(409);
-    expect((await json<{ code: string }>(notFailed)).code).toBe("NOT_FAILED");
+    expect((await replay(delivered)).status).toBe(200);
+    const notFinished = await replay(pending);
+    expect(notFinished.status).toBe(409);
+    expect((await json<{ code: string }>(notFinished)).code).toBe("NOT_FINISHED");
     expect((await replay("nope")).status).toBe(404);
     const plugin = stubPlugin(() => Response.json({}));
     at(Date.now() + 1000);
@@ -375,7 +387,7 @@ describe("the delivery log and replay (US3)", () => {
     await Promise.all([1, 2, 3].map(() => seedDelivery(installation, { status: "failed" })));
     await seedDelivery(installation, { status: "delivered" });
     const res = await callWith(
-      req(`${pluginsPath(t.workspaceId)}/deliveries/replay-failed`, {
+      req(`${installationPath(t.workspaceId, installation.id)}/deliveries/redeliver-failed`, {
         method: "POST",
         cookie: t.admin.cookie,
       }),
@@ -398,25 +410,31 @@ describe("the delivery log and replay (US3)", () => {
     const via = (r: Request) => callWith(r, { DB: counter.db, PLUGIN_QUEUE: noopQueue });
     await expectBudget(counter, 3, () =>
       via(
-        req(`/api/workspaces/${t.workspaceId}/plugins/sample/deliveries`, {
+        req(`/api/workspaces/${t.workspaceId}/installations/${installation.id}/deliveries`, {
           cookie: t.admin.cookie,
         }),
       ),
     );
     await expectBudget(counter, 4, () =>
       via(
-        req(`/api/workspaces/${t.workspaceId}/plugins/sample/deliveries/${failed}/replay`, {
-          method: "POST",
-          cookie: t.admin.cookie,
-        }),
+        req(
+          `/api/workspaces/${t.workspaceId}/installations/${installation.id}/deliveries/${failed}/redeliver`,
+          {
+            method: "POST",
+            cookie: t.admin.cookie,
+          },
+        ),
       ),
     );
     await expectBudget(counter, 4, () =>
       via(
-        req(`/api/workspaces/${t.workspaceId}/plugins/sample/deliveries/replay-failed`, {
-          method: "POST",
-          cookie: t.admin.cookie,
-        }),
+        req(
+          `/api/workspaces/${t.workspaceId}/installations/${installation.id}/deliveries/redeliver-failed`,
+          {
+            method: "POST",
+            cookie: t.admin.cookie,
+          },
+        ),
       ),
     );
   });

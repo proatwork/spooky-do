@@ -217,3 +217,54 @@ describe("JSON Schemas for the reference", () => {
     }
   });
 });
+
+describe("012 additions: instances, retries, generated secrets, any host", () => {
+  const url = { key: "url", label: "URL", type: "url", required: true } as const;
+  const secret = { key: "secret", label: "Secret", type: "secret", required: true } as const;
+
+  it("accepts a multi-instance plugin with extended retries, a generated secret and '*'", () => {
+    const m = definePlugin({
+      ...valid,
+      settings: [url, { ...secret, generated: true }],
+      outboundHosts: ["*"],
+      instances: { max: 20, itemName: "webhook" },
+      delivery: { retries: "extended" },
+    });
+    expect(m.instances).toEqual({ max: 20, itemName: "webhook" });
+    expect(m.delivery?.retries).toBe("extended");
+    expect(m.settings[1]?.generated).toBe(true);
+  });
+
+  it("refuses a generated field that isn't a secret", () => {
+    expect(issuePaths({ ...valid, settings: [{ ...url, generated: true }] })).toEqual([
+      "settings.0.generated",
+    ]);
+  });
+
+  it("refuses '*' without a url setting", () => {
+    expect(issuePaths({ ...valid, outboundHosts: ["*"] })).toEqual(["outboundHosts"]);
+  });
+
+  it("refuses instances outside 2–50 and an item name that isn't lowercase words", () => {
+    expect(issuePaths({ ...valid, instances: { max: 1, itemName: "webhook" } })).toEqual([
+      "instances.max",
+    ]);
+    expect(issuePaths({ ...valid, instances: { max: 51, itemName: "webhook" } })).toEqual([
+      "instances.max",
+    ]);
+    expect(issuePaths({ ...valid, instances: { max: 5, itemName: "Webhook!" } })).toEqual([
+      "instances.itemName",
+    ]);
+  });
+
+  it("refuses an unknown retry policy", () => {
+    expect(issuePaths({ ...valid, delivery: { retries: "forever" } })).toEqual([
+      "delivery.retries",
+    ]);
+  });
+
+  it("lets a test delivery through the protocol, and attempts past 5", () => {
+    const body = eventsRequestSchema.shape.delivery.parse({ id: "d", attempt: 8, test: true });
+    expect(body).toEqual({ id: "d", attempt: 8, test: true });
+  });
+});

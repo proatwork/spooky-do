@@ -9,6 +9,7 @@ import { call, callWith, json, req } from "../support/fixtures";
 import {
   type ApiInstallation,
   asPlugin,
+  installationPath,
   installSample,
   pluginsPath,
   SAMPLE,
@@ -55,14 +56,21 @@ describe("installing plugins (US1)", () => {
       );
       expect(install.status).toBe(403);
     }
-    await installSample(t);
+    const installation = await installSample(t);
     for (const who of [t.member, t.viewer]) {
       const patch = await call(
-        req(pluginsPath(t.workspaceId), { method: "PATCH", cookie: who.cookie, body: {} }),
+        req(installationPath(t.workspaceId, installation.id), {
+          method: "PATCH",
+          cookie: who.cookie,
+          body: {},
+        }),
       );
       expect(patch.status).toBe(403);
       const del = await call(
-        req(pluginsPath(t.workspaceId), { method: "DELETE", cookie: who.cookie }),
+        req(installationPath(t.workspaceId, installation.id), {
+          method: "DELETE",
+          cookie: who.cookie,
+        }),
       );
       expect(del.status).toBe(403);
     }
@@ -130,7 +138,7 @@ describe("installing plugins (US1)", () => {
     expect(JSON.parse(stored?.settings ?? "{}").token).toMatch(/^\$ba\$/);
     // Leaving a secret out keeps it; changing another field is audited by key only.
     const patched = await call(
-      req(pluginsPath(t.workspaceId), {
+      req(installationPath(t.workspaceId, installation.id), {
         method: "PATCH",
         cookie: t.admin.cookie,
         body: { settings: { greeting: "Hello" } },
@@ -147,7 +155,7 @@ describe("installing plugins (US1)", () => {
     expect(JSON.parse(audit?.details ?? "{}")).toEqual({ keys: ["greeting"] });
     // null clears an optional field.
     const cleared = await call(
-      req(pluginsPath(t.workspaceId), {
+      req(installationPath(t.workspaceId, installation.id), {
         method: "PATCH",
         cookie: t.admin.cookie,
         body: { settings: { token: null } },
@@ -172,7 +180,7 @@ describe("installing plugins (US1)", () => {
     expect(listed.installations[0]?.pendingScopes).toEqual(rest);
     const oldToken = await tokenFor(installation.id);
     const approved = await call(
-      req(pluginsPath(t.workspaceId), {
+      req(installationPath(t.workspaceId, installation.id), {
         method: "PATCH",
         cookie: t.admin.cookie,
         body: { approveScopes: true },
@@ -199,7 +207,10 @@ describe("installing plugins (US1)", () => {
     );
     expect(put.status).toBe(200);
     const del = await call(
-      req(pluginsPath(t.workspaceId), { method: "DELETE", cookie: t.admin.cookie }),
+      req(installationPath(t.workspaceId, installation.id), {
+        method: "DELETE",
+        cookie: t.admin.cookie,
+      }),
     );
     expect(del.status).toBe(204);
     expect((await call(asPlugin(token, "/api/plugin/storage/cursor"))).status).toBe(401);

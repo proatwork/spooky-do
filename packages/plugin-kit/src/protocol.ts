@@ -11,7 +11,11 @@ export const PLUGIN_PATHS = { events: "/events", scheduled: "/scheduled" } as co
 
 export const installationSchema = z
   .object({
-    id: z.string().describe("The installation: one per plugin per workspace."),
+    id: z
+      .string()
+      .describe(
+        "The installation: one per plugin per workspace, or several for a plugin with `instances`.",
+      ),
     workspaceId: z.string().describe("The one workspace the installation and its token are in."),
     robotUserId: z
       .string()
@@ -43,7 +47,18 @@ export const eventsRequestSchema = z
     delivery: z
       .object({
         id: z.string().describe("The delivery log entry."),
-        attempt: z.int().positive().describe("1 on the first try, up to 5."),
+        attempt: z
+          .int()
+          .positive()
+          .describe(
+            "1 on the first try, up to 5 (standard retries) or 8 (extended); see `delivery` in the manifest.",
+          ),
+        test: z
+          .boolean()
+          .optional()
+          .describe(
+            "True for a test an admin sent: the event is the catalog example, its IDs don't exist, and it isn't retried.",
+          ),
       })
       .describe("This delivery attempt."),
     installation: installationSchema,

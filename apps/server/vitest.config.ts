@@ -10,7 +10,10 @@ const TEST_SECRETS = {
 };
 
 /** Feature 011: the plugins the core binds, bundled so the test runtime can run them as Workers. */
-const PLUGINS = [{ name: "ppm-plugin-sample", entry: "../../plugins/sample/src/index.ts" }];
+const PLUGINS = [
+  { name: "ppm-plugin-sample", entry: "../../plugins/sample/src/index.ts" },
+  { name: "ppm-plugin-webhooks", entry: "../../plugins/webhooks/src/index.ts" },
+];
 
 async function bundlePlugins() {
   return Promise.all(
