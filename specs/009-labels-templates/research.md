@@ -53,8 +53,15 @@ UI (combobox, menus, dialogs) are already in use.
   - workspace: `workspace_id` set and `project_id` null;
   - a detached project's own: both set.
 - **Every column still belongs to exactly one template** (XVI). A detached project's columns are
-  just its own template's columns, so every task and board query keeps joining
-  `workflow_column.template_id = project.template_id` unchanged.
+  just its own template's columns.
+- **Joins:** while a detach or link runs, `project.template_id` has already flipped but some tasks
+  still point at the old template's columns. So:
+  - Move targets, creates and the default column join through `project.template_id`, live columns
+    only.
+  - Display and from-side reads join `workflow_column` by `task.column_id` alone: My tasks
+    (already), the task detail's status, `moveTask`'s from-column.
+  - The column-page check also accepts the project's `column_move` from-columns.
+  - The status sort orders by the column's `rank`, not its `position`.
 - **Names** are unique among live templates of one scope:
   `unique (coalesce(workspace_id, ''), name_key) where project_id is null and deleted_at is null`.
 - **Defaults:**
@@ -91,13 +98,21 @@ itself, with a new category).
 
   A worker on a new queue, `ppm-workflow`, takes the oldest rows and processes them.
 - **Each chunk** (`WORKFLOW_MOVE_CHUNK = 200` tasks, in `(rank, id)` order) is read, then written
-  in one batch:
-  - the task updates, guarded on the task still being in `from`;
-  - the ancestor counter deltas for tasks that cross done (R8);
-  - one `task.moved` event per task, with `changes.reason = kind`.
+  in one batch of set-based statements, whatever the chunk size:
+  1. the ancestor counter deltas (R8), summed per ancestor in one recursive-CTE `update`;
+  2. one `update task … from json_each(?)` that sets the new column, rank and category;
+  3. one `changeEventsForTasks` insert writing `task.moved` with `changes.reason = kind`.
 
-  Ranks are generated after the target column's last rank with `generateNKeysBetween`, which
-  keeps the tasks' previous order (FR-015). For `category` (from = to), ranks don't change.
+  Statements 1 and 2 touch only tasks still in their pre-state (`column_id = from and
+  status_category = <old>`). A batch is one serialised transaction, so statement 1 counts exactly
+  the tasks statement 2 changes, and a concurrent drag or reorder is skipped, not double-counted.
+  The event insert selects only tasks now at their new rank. Ranks are generated after the target
+  column's last rank with `generateNKeysBetween`, which keeps the tasks' previous order (FR-015).
+  For `category` (from = to), ranks don't change.
+- **No notifications:** 006's fan-out turns `task.moved` into status notifications, so it skips
+  any `task.moved` that has `changes.reason` (the spec has no notifications for workflow changes).
+  My tasks are still refreshed. `label.*` and `project.workflow_changed` fall to the fan-out's
+  `default: []`.
 - **When a project's (from-column) row has no tasks left,** the row is deleted and the project
   gets a `WORKFLOW_CHANGED` live message. The worker loops up to `WORKFLOW_MAX_CHUNKS = 25` per
   message, then re-enqueues itself, the same pattern as 007's digest scan and the outbox drain.
@@ -159,8 +174,11 @@ itself, with a new category).
   - all ancestors for a live task;
   - only the archived ones, up to its archive root, for an archived task.
 
-  This reuses `chainIds` with an extra `archived_at` condition. The guard is the same as
-  `moveTask`'s: the statement only applies if the task now has the new column and rank.
+  One statement per chunk collects `(ancestor, delta)` with a recursive CTE over the chunk's
+  tasks still in their pre-state, and applies the summed deltas (R5).
+- **`moveTask` gains a guard:** its update also requires `status_category =` the category it read.
+  Otherwise, someone dragging a task while a category re-map runs would add the same done delta
+  as the worker.
 - **Archived tasks and archived projects move too:** template edits apply to archived projects
   (spec Edge Cases), so restoring shows consistent columns.
 - **Check:** a test helper recomputes every counter from scratch and compares it, after each

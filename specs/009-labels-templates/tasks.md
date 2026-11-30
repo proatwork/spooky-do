@@ -9,7 +9,7 @@ description: "Task list for feature 009: labels and workflow templates"
 **Prerequisites**: plan.md, spec.md, research.md (R1–R13), data-model.md, contracts/http-api.md,
 contracts/ui-contract.md, quickstart.md
 
-**Tests**: required. Constitution XI makes tests part of done, including every re-map kind with
+**Tests**: required. Constitution XI makes tests part of done, including every re-map kind with Each story's test task adds an `expectBudget` test per new endpoint, and T001 adds contract rows only for the endpoints of the story in progress (the rest go in with their story), so the budget coverage test stays green at every phase commit.
 the counter check (research R8). Within each story, write the tests first and see them fail. During
 development, run only the new e2e specs in Chromium; the full three-browser suite runs once in the
 Polish phase.
@@ -72,6 +72,8 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 - [ ] T008 Columns everywhere:
   - In `apps/server/src/repositories/projects.ts` (`columnsQuery`, `getProjectWithColumns`) and `apps/server/src/repositories/tasks.ts` (create, move and column-page checks, the default first column), order by `(rank, id)`, filter on `removed_at is null`, and return `icon`.
   - Moves and creates into a removed column answer `COLUMN_REMOVING`.
+  - Display reads join columns by `task.column_id`; the status sort uses the column's `rank` (research R3 "Joins").
+  - `moveTask`'s update also requires `status_category =` the category it read (research R8).
   - `ColumnSchema` gains `icon` in `apps/server/src/http/project-schemas.ts`.
   - Tests in `apps/server/test/repositories/columns.test.ts`, covering order by rank, a removed column hidden, and a refused move and create.
 - [ ] T009 History names (research R6):
@@ -98,6 +100,7 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - an archived project or workspace refused;
   - `label.attached` / `label.detached` events with name and colour;
   - `TASK_UPDATED` published;
+  - no notifications for label changes;
   - `labelIds` on board pages, list pages, My tasks and the task detail.
 - [ ] T012 [US1] `apps/server/src/repositories/labels.ts` (new): `listLabels` (with `taskCount`), `createLabel`, `updateLabel`, `deleteLabel`, `attachLabel` and `detachLabel`, with guarded inserts and the same-workspace check (research R1; data-model.md `label.name`, `label.name_key`, `label.color`, `task_label`). Add `labelIds` to `TASK_SELECT` in `apps/server/src/repositories/tasks.ts` (and the My tasks query).
 - [ ] T013 [US1] `apps/server/src/routes/labels.ts` (new): the label and task-label endpoints with zod-openapi schemas, mounted in `apps/server/src/index.ts`. `labelIds` goes in the Task schema. Regenerate the OpenAPI snapshot.
@@ -143,11 +146,13 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - the counter recompute helper (`test/support/counters.ts`, new) matches after every scenario;
   - the worker re-enqueues after `WORKFLOW_MAX_CHUNKS`;
   - the cron wakes stale work;
+  - a re-map creates zero notifications but refreshes My tasks;
+  - a same-column reorder during a `category` re-map doesn't double-count;
   - the announce job pages linked projects and publishes `WORKFLOW_CHANGED`;
   - a failed enqueue is recovered by the cron.
-- [ ] T020 [US3] `apps/server/src/repositories/workflow-moves.ts` (new) and `apps/server/src/jobs/workflow.ts` (new):
+- [ ] T020 [US3] `apps/server/src/repositories/workflow-moves.ts` (new) and `apps/server/src/jobs/workflow.ts` (new). Also the fan-out in `apps/server/src/notifications/fan-out.ts` skips `task.moved` with `changes.reason`:
   - `startMoves` uses `insert…select` over linked projects (research R5);
-  - `processChunk` runs the guarded task updates, the chain counters by archived state (R8, reusing `chainIds`), and `task.moved` events with `reason`;
+  - `processChunk`: about 3 set-based statements per chunk, guarded on the tasks' pre-state (research R5, R8): summed ancestor deltas, `update … from json_each`, `changeEventsForTasks`;
   - the drain loop, and `announce` (R9);
   - routing in `apps/server/src/jobs/handlers.ts` by `batch.queue`, plus the cron wake-up.
 - [ ] T021 [US3] `apps/server/src/routes/templates.ts` (new): `templateRoutes` for the workspace scope (contracts "Workspace templates and settings"), mounted in `index.ts`. Template writes enqueue an announce, and category changes start moves. Regenerate OpenAPI.
@@ -156,6 +161,7 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
   - `routes/_app/workspace/$id/workflows.tsx` and `workflows.$templateId.tsx` (new);
   - `components/workflows/{TemplateCard,TemplateEditor,ColumnRow}.tsx` (new), per ui-contract: dnd-kit sortable with keyboard and announcements, Move up and Move down, the confirmations, the conflict notice, read-only modes;
   - the "Workflows" sidebar entry in `WorkspaceNav.tsx`;
+  - audit page sentences for `template.*` and `workflow.settings_changed` (`label.deleted` in US2);
   - catalogue keys;
   - jsdom tests for reordering by keyboard and buttons, the category confirmation, the conflict reload, and Member read-only.
 - [ ] T024 [US3] E2E in `apps/web/e2e/workflows.spec.ts`: quickstart 3 and 4 (create from Starter, add columns, reorder by keyboard, make the default, new project board, a live rename on a second page), plus axe on Workflows and the editor.

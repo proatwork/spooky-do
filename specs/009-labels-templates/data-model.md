@@ -127,7 +127,7 @@ No row means "company default, detaching allowed".
 
 | New column | Type | Rules |
 |---|---|---|
-| `default_template_id` | text | `not null default 'wft_starter'`, references `workflow_template (id)` (FR-017) |
+| `default_template_id` | text | null by default; null means `wft_starter`. SQLite can't add a `references` column with a non-null default. References `workflow_template (id)` (FR-017) |
 
 ### `audit_log_entry` (rebuilt, 0006's pattern)
 
@@ -157,7 +157,7 @@ and `column_move.via`.
 
 - **The starter template:** `name_key = 'starter'` and `updated_at = 0`. Its columns get ranks
   `a0`, `a1`, `a2` and icons `circle`, `circle-half`, `circle-check`.
-- **`deployment_settings.default_template_id = 'wft_starter'`** through the column default.
+- **`deployment_settings.default_template_id`** stays null, which reads as `wft_starter`.
 - **No `workspace_workflow` rows:** every workspace falls back to the company default, which is
   today's behaviour.
 
@@ -166,7 +166,9 @@ and `column_move.via`.
 - **A template's use:** `count(*) from project where template_id = ?` (archived included), and for
   company templates `count(distinct workspace_id)`.
 - **A workspace's default:** `workspace_workflow.default_template_id`, else
-  `deployment_settings.default_template_id`.
+  `deployment_settings.default_template_id`, else `wft_starter`.
+- **Template lists:** the lists, the new-project picker, the default select and `TEMPLATE_LIMIT`
+  leave out detached project templates (`project_id is not null`) and deleted ones.
 - **A label's use:** live tasks, via `count(*) from task_label join task …` with
   `archived_at is null`.
 - **A project's moving columns:** `column_move` rows for the project, joined to their from-columns.
