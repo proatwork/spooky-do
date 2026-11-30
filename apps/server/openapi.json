@@ -2188,11 +2188,25 @@
                 "items": {
                   "$ref": "#/components/schemas/Segment"
                 }
+              },
+              "eventId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sequence": {
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "required": [
               "id",
-              "excerpt"
+              "excerpt",
+              "eventId",
+              "sequence"
             ]
           }
         },

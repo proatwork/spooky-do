@@ -67,6 +67,12 @@ export function ProjectHeader({
               <Link
                 to={`/workspace/$id/p/$key/${view}`}
                 params={{ id: workspaceId, key: project.key }}
+                // The board and the list share the filter (feature 010 US2 scenario 2).
+                search={(prev: Record<string, unknown>) =>
+                  (view === "board" || view === "list") && typeof prev.q === "string"
+                    ? { q: prev.q }
+                    : {}
+                }
                 className={TAB_CLASS}
               >
                 {icon}

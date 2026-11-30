@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessNotice } from "../components/AccessNotice";
+import { SearchPalette, useSearchHotkeys } from "../components/search/SearchPalette";
 import { AppShell } from "../components/shell/AppShell";
 import { syncFromAccount } from "../lib/appearance";
 import { browserTimeZone, saveDigestOptimistically } from "../lib/email";
@@ -46,6 +47,9 @@ function AppLayout() {
 
   useEffect(() => syncFromAccount(appearance), [appearance]);
   useSaveTimeZone(me?.user.timeZone);
+  // Feature 010 FR-001: global search from every signed-in page.
+  const [searching, setSearching] = useState(false);
+  useSearchHotkeys(useCallback(() => setSearching(true), []));
 
   const shownNotices = <AccessNotice notices={notices} onDismiss={dismiss} />;
   if (pathname === ONBOARDING_PATH) {
@@ -61,6 +65,7 @@ function AppLayout() {
   return (
     <AppShell notices={shownNotices}>
       <Outlet />
+      <SearchPalette open={searching} onOpenChange={setSearching} />
     </AppShell>
   );
 }

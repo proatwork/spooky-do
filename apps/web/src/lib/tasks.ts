@@ -19,21 +19,27 @@ export type TaskPage = InferResponseType<ColumnEndpoint["$get"], 200>;
 
 export const taskKeys = {
   project: (workspaceId: string, key: string) => ["tasks", workspaceId, key.toUpperCase()] as const,
-  column: (workspaceId: string, key: string, columnId: string) =>
-    ["tasks", workspaceId, key.toUpperCase(), "column", columnId] as const,
+  column: (workspaceId: string, key: string, columnId: string, q = "") =>
+    ["tasks", workspaceId, key.toUpperCase(), "column", columnId, ...(q ? [q] : [])] as const,
   one: (workspaceId: string, ref: string) => ["task", workspaceId, ref.toUpperCase()] as const,
 };
 
-export const columnTasksQuery = (workspaceId: string, key: string, columnId: string) =>
+/** A column's pages; with `q`, only the tasks matching the board's filter (feature 010 R8). */
+export const columnTasksQuery = (workspaceId: string, key: string, columnId: string, q = "") =>
   infiniteQueryOptions({
-    queryKey: taskKeys.column(workspaceId, key, columnId),
+    queryKey: taskKeys.column(workspaceId, key, columnId, q.trim()),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last: TaskPage) => last.nextCursor ?? undefined,
     queryFn: ({ pageParam }) =>
       unwrap<TaskPage>(
         api.api.workspaces[":id"].projects[":key"].columns[":columnId"].tasks.$get({
           param: { id: workspaceId, key, columnId },
-          query: pageParam ? { cursor: pageParam } : {},
+          query: {
+            ...(pageParam ? { cursor: pageParam } : {}),
+            ...(q.trim()
+              ? { q: q.trim(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone }
+              : {}),
+          },
         }),
       ),
   });

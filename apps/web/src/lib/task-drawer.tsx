@@ -31,12 +31,15 @@ export function drawerOpener(taskRef: string): HTMLElement | null {
 
 export interface TaskSearch {
   task?: string;
+  /** Feature 010 FR-004: the project views' filter, shared by the board and the list. */
+  q?: string;
 }
 
 /** `validateSearch` for the project views: a task number, upper-cased, or nothing. */
 export function validateTaskSearch(search: Record<string, unknown>): TaskSearch {
   const task = typeof search.task === "string" ? search.task.trim().toUpperCase() : "";
-  return task ? { task } : {};
+  const q = typeof search.q === "string" ? search.q : "";
+  return { ...(task ? { task } : {}), ...(q ? { q } : {}) };
 }
 
 /**

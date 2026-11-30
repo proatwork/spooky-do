@@ -25,7 +25,12 @@ interface Result {
   ancestors: { ref: string }[];
   title: Segment[];
   excerpt: Segment[] | null;
-  comment: { id: string; excerpt: Segment[] } | null;
+  comment: {
+    id: string;
+    excerpt: Segment[];
+    eventId: string | null;
+    sequence: number | null;
+  } | null;
 }
 interface Page {
   items: Result[];
@@ -89,6 +94,7 @@ describe("free text", () => {
     expect((await search(t.member, { q: "invoice", workspace: t.workspaceId })).items).toEqual([]);
     const page = await search(t.member, { q: "invoice", workspace: t.workspaceId, comments: "1" });
     expect(page.items[0]?.comment?.id).toBe(c.id);
+    expect(page.items[0]?.comment).toMatchObject({ eventId: expect.any(String), sequence: 2 });
     expect(page.items[0]?.comment?.excerpt.some((s) => s.match && s.text === "invoice")).toBe(true);
   });
 

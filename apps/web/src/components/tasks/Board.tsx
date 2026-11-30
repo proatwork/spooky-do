@@ -77,6 +77,8 @@ interface BoardProps {
   /** Columns being removed, each with the live column its tasks move to (feature 009). */
   movingColumns?: MovingColumn[];
   canEdit: boolean;
+  /** Feature 010 FR-002: the board's filter; each column shows only matching tasks. */
+  q?: string;
 }
 
 /** Live columns in order, each moving column just before the one its tasks go to. */
@@ -118,7 +120,14 @@ const collision: CollisionDetection = (args) => {
     : closestCorners({ ...args, droppableContainers: columnsOnly });
 };
 
-export function Board({ workspaceId, project, columns, movingColumns = [], canEdit }: BoardProps) {
+export function Board({
+  workspaceId,
+  project,
+  columns,
+  movingColumns = [],
+  canEdit,
+  q = "",
+}: BoardProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const projectKey = project.key;
@@ -315,6 +324,7 @@ export function Board({ workspaceId, project, columns, movingColumns = [], canEd
               moving={"movingTo" in column}
               movingTo={movingTo}
               canEdit={canEdit}
+              q={q}
               onMoveTo={setMoving}
               onArchive={archive.request}
               onAdd={() => setAdding({ column, n: ++opened.current })}
@@ -367,7 +377,9 @@ function BoardColumn({
   onMoveTo,
   onArchive,
   onAdd,
+  q,
 }: {
+  q: string;
   workspaceId: string;
   projectKey: string;
   column: Column;
@@ -381,7 +393,7 @@ function BoardColumn({
   onAdd: () => void;
 }) {
   const { t } = useTranslation();
-  const query = useInfiniteQuery(columnTasksQuery(workspaceId, projectKey, column.id));
+  const query = useInfiniteQuery(columnTasksQuery(workspaceId, projectKey, column.id, q));
   // A moving column stays a drop target, so a drop on its empty space resolves to it and is
   // refused, instead of falling through to the nearest live column.
   const { setNodeRef, isOver: over } = useDroppable({ id: `${COLUMN_PREFIX}${column.id}` });
@@ -399,6 +411,7 @@ function BoardColumn({
         column={column}
         nameId={headingId}
         count={query.data ? (columnTotal(query.data) ?? items.length) : undefined}
+        filtered={q.trim() !== ""}
         onAdd={canEdit && !moving ? onAdd : undefined}
         movingTo={moving ? (movingTo?.name ?? "") : undefined}
       />
@@ -428,7 +441,9 @@ function BoardColumn({
             ))}
           </ul>
           {items.length === 0 ? (
-            <p className="px-1 text-sm text-muted">{t("board.emptyColumn")}</p>
+            <p className="px-1 text-sm text-muted">
+              {q.trim() ? t("search.filter.none") : t("board.emptyColumn")}
+            </p>
           ) : null}
         </SortableContext>
       )}

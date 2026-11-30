@@ -18,7 +18,10 @@ export function ColumnHeader({
   count,
   onAdd,
   movingTo,
+  filtered = false,
 }: {
+  /** Feature 010: the count is of tasks matching the board's filter. */
+  filtered?: boolean;
   column: Column;
   /** The name's id: the column's card list is named by it. */
   nameId: string;
@@ -47,8 +50,14 @@ export function ColumnHeader({
         </span>
         {count !== undefined ? (
           <span className="text-xs font-normal text-muted tabular-nums">
-            <span aria-hidden="true">{count}</span>
-            <span className="sr-only">{t("board.taskCount", { count })}</span>
+            {filtered ? (
+              t("search.filter.matching", { count })
+            ) : (
+              <>
+                <span aria-hidden="true">{count}</span>
+                <span className="sr-only">{t("board.taskCount", { count })}</span>
+              </>
+            )}
           </span>
         ) : null}
       </h2>

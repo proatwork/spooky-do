@@ -18,6 +18,7 @@ import { Route as AppChangePasswordRouteImport } from './routes/_app/change-pass
 import { Route as AppInboxRouteImport } from './routes/_app/inbox'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as InvitationIdRouteImport } from './routes/invitation/$id'
 import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password/$token'
@@ -92,6 +93,11 @@ const AppOnboardingRoute = AppOnboardingRouteImport.update({
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSearchRoute = AppSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => AppRoute,
 } as any)
 const InvitationIdRoute = InvitationIdRouteImport.update({
@@ -266,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/inbox': typeof AppInboxRoute
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
+  '/search': typeof AppSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
@@ -305,6 +312,7 @@ export interface FileRoutesByTo {
   '/inbox': typeof AppInboxRoute
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
+  '/search': typeof AppSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
@@ -346,6 +354,7 @@ export interface FileRoutesById {
   '/_app/inbox': typeof AppInboxRoute
   '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/profile': typeof AppProfileRoute
+  '/_app/search': typeof AppSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
@@ -390,6 +399,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/onboarding'
     | '/profile'
+    | '/search'
     | '/invitation/$id'
     | '/reset-password/$token'
     | '/unsubscribe/$token'
@@ -429,6 +439,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/onboarding'
     | '/profile'
+    | '/search'
     | '/invitation/$id'
     | '/reset-password/$token'
     | '/unsubscribe/$token'
@@ -469,6 +480,7 @@ export interface FileRouteTypes {
     | '/_app/inbox'
     | '/_app/onboarding'
     | '/_app/profile'
+    | '/_app/search'
     | '/invitation/$id'
     | '/reset-password/$token'
     | '/unsubscribe/$token'
@@ -576,6 +588,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/search': {
+      id: '/_app/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AppSearchRouteImport
       parentRoute: typeof AppRoute
     }
     '/invitation/$id': {
@@ -884,6 +903,7 @@ interface AppRouteChildren {
   AppInboxRoute: typeof AppInboxRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppProfileRoute: typeof AppProfileRoute
+  AppSearchRoute: typeof AppSearchRoute
   AppIndexRoute: typeof AppIndexRoute
   AppWorkspaceIdRouteRoute: typeof AppWorkspaceIdRouteRouteWithChildren
   AppWorkspaceIdPKeyRouteRoute: typeof AppWorkspaceIdPKeyRouteRouteWithChildren
@@ -896,6 +916,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInboxRoute: AppInboxRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppProfileRoute: AppProfileRoute,
+  AppSearchRoute: AppSearchRoute,
   AppIndexRoute: AppIndexRoute,
   AppWorkspaceIdRouteRoute: AppWorkspaceIdRouteRouteWithChildren,
   AppWorkspaceIdPKeyRouteRoute: AppWorkspaceIdPKeyRouteRouteWithChildren,

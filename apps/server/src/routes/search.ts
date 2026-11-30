@@ -35,7 +35,14 @@ const SearchResultSchema = z
     ),
     title: z.array(SegmentSchema),
     excerpt: z.array(SegmentSchema).nullable(),
-    comment: z.object({ id: z.string(), excerpt: z.array(SegmentSchema) }).nullable(),
+    comment: z
+      .object({
+        id: z.string(),
+        excerpt: z.array(SegmentSchema),
+        eventId: z.string().nullable(),
+        sequence: z.number().nullable(),
+      })
+      .nullable(),
   })
   .openapi("SearchResult");
 

@@ -55,15 +55,15 @@ data-model.md, contracts/http-api.md.
 
 ## Phase 5: User Stories 1–4, web
 
-- [ ] T009 [P] [US1] `apps/web/src/lib/search.ts`: the query, a debounce, cancellation, and the `q`/`comments`/`workspace` URL params. `components/search/SearchPalette.tsx`: the dialog and listbox, keyboard flow, the jump, "See all results". The `mod+K` and `/` hotkeys in the app shell. jsdom tests.
-- [ ] T010 [P] [US4] `routes/_app/search.tsx`: the search page with the query, chips, scope select, comments toggle, results, "Show more" and problems. jsdom tests.
-- [ ] T011 [US3] `components/search/FilterBar.tsx` and `FilterChips.tsx`: the text box plus chips for Assignee, Status, Priority, Label and Due, kept in step with the text through `serializeQuery`. jsdom tests.
-- [ ] T012 [US2] The board filter: the bar, column pages with `q`, match counts and the empty state. The list filter: search with `project`, and the dimmed ancestor tree (FR-016). `q` stays in the board and list routes' search params. jsdom tests.
+- [X] T009 [P] [US1] `apps/web/src/lib/search.ts`: the query, a debounce, cancellation, and the `q`/`comments`/`workspace` URL params. `components/search/SearchPalette.tsx`: the dialog and listbox, keyboard flow, the jump, "See all results". The `mod+K` and `/` hotkeys in the app shell. jsdom tests.
+- [X] T010 [P] [US4] `routes/_app/search.tsx`: the search page with the query, chips, scope select, comments toggle, results, "Show more" and problems. jsdom tests.
+- [X] T011 [US3] `components/search/FilterBar.tsx` and `FilterChips.tsx`: the text box plus chips for Assignee, Status, Priority, Label and Due, kept in step with the text through `serializeQuery`. jsdom tests.
+- [X] T012 [US2] The board filter: the bar, column pages with `q`, match counts and the empty state. The list filter: search with `project`, and the dimmed ancestor tree (FR-016). `q` stays in the board and list routes' search params. jsdom tests.
 
 ## Phase 6: Polish
 
 - [X] T013 [P] Bench in `apps/server/test/bench/search.test.ts`: 10,000 tasks and 50,000 comments, with free text, filters only and combined, timed against 200 ms (project) and 300 ms (global) (SC-002).
-- [ ] T014 Full gates: `pnpm check`, `typecheck`, `build`, `openapi:check`, `i18n:check`, `test`.
+- [X] T014 Full gates: `pnpm check`, `typecheck`, `build`, `openapi:check`, `i18n:check`, `test`.
 - [ ] T015 Reviewers per the owner's CLAUDE.md. Fix real issues and list the skipped ones.
 
 ## Dependencies

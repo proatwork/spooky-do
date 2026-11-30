@@ -6,7 +6,6 @@
  */
 import {
   MAX_SEARCH_RESULTS,
-  type ParsedQuery,
   type Priority,
   parseQuery,
   SEARCH_PAGE_SIZE,
@@ -49,7 +48,13 @@ export interface SearchResult {
   ancestors: TaskAncestor[];
   title: Segment[];
   excerpt: Segment[] | null;
-  comment: { id: string; excerpt: Segment[] } | null;
+  /** `eventId` and `sequence` open the task at that comment, as 006's deep links do. */
+  comment: {
+    id: string;
+    excerpt: Segment[];
+    eventId: string | null;
+    sequence: number | null;
+  } | null;
 }
 
 export interface SearchPage {
@@ -164,7 +169,10 @@ export async function searchTasks(d1: D1Database, input: SearchInput): Promise<S
       : undefined;
 
   let titles = new Map<string, { title: string | null; excerpt: string | null }>();
-  let commentHits = new Map<string, { id: string; excerpt: string }>();
+  let commentHits = new Map<
+    string,
+    { id: string; excerpt: string; event_id: string | null; sequence: number | null }
+  >();
   let ancestors = new Map<string, TaskAncestor[]>();
   if (page.length > 0) {
     const extra = [
@@ -185,9 +193,12 @@ export async function searchTasks(d1: D1Database, input: SearchInput): Promise<S
         ? [
             raw(
               db,
-              sql`select c.task_id, c.id, snippet(comment_fts, 0, ${START}, ${END}, '…', 16) as excerpt
+              sql`select c.task_id, c.id, snippet(comment_fts, 0, ${START}, ${END}, '…', 16) as excerpt,
+                  e.id as event_id, e.sequence
                 from comment_fts join comment_search cs on cs.rowid = comment_fts.rowid
                 join comment c on c.id = cs.comment_id
+                left join change_event e on e.subject_type = 'task' and e.subject_id = c.task_id
+                  and e.action = 'comment.created' and json_extract(e.changes, '$.commentId') = c.id
                 where comment_fts match ${compiled.match} and c.body is not null
                   and c.task_id in (select value from json_each(${ids}))
                 order by bm25(comment_fts)`,
@@ -207,8 +218,11 @@ export async function searchTasks(d1: D1Database, input: SearchInput): Promise<S
       task_id: string;
       id: string;
       excerpt: string;
+      event_id: string | null;
+      sequence: number | null;
     }[]) {
-      if (!commentHits.has(r.task_id)) commentHits.set(r.task_id, { id: r.id, excerpt: r.excerpt });
+      // Rows come best first: keep each task's best comment.
+      if (!commentHits.has(r.task_id)) commentHits.set(r.task_id, r);
     }
   }
 
@@ -234,7 +248,14 @@ export async function searchTasks(d1: D1Database, input: SearchInput): Promise<S
       title: segments(marked?.title ?? null) ?? [{ text: r.title, match: false }],
       // Only an excerpt that shows a match is worth showing.
       excerpt: excerpt?.some((s) => s.match) ? excerpt : null,
-      comment: comment ? { id: comment.id, excerpt: segments(comment.excerpt) ?? [] } : null,
+      comment: comment
+        ? {
+            id: comment.id,
+            excerpt: segments(comment.excerpt) ?? [],
+            eventId: comment.event_id,
+            sequence: comment.sequence === null ? null : Number(comment.sequence),
+          }
+        : null,
     };
   });
   return {
