@@ -47,3 +47,6 @@ The UI, API, docs and plugin reference use these terms word for word (constituti
 | **Digest** | A daily or weekly email listing a person's unread notifications from its period, in the inbox's words. Each person chooses Off, Daily or Weekly. | `user.digestFrequency`, `user.digestDueAt` |
 | **Email setup** | The deployment's one email configuration: provider (Resend or Postmark), API key, From name and address, the deployment's address, and whether email is on. | `email_setup` |
 | **Delivery log** | Each email attempt (digest or test) with its recipient, status and the provider's reference or reason. Kept for 30 days. | `email_delivery` |
+| **Search** | Finding tasks across the workspaces you belong to, from anywhere with `mod+K` or `/`, by words, a task number or filters. | `GET /api/search`; `task_fts`, `comment_fts` |
+| **Filter** | Part of a search that narrows by a property, such as `assignee:me` or `label:bug`. A `-` in front excludes. Each common filter is also a chip. | `packages/shared/src/search.ts` |
+| **Query** | What someone typed into search or a project's filter box: words plus filters. It's kept in the page's address, so a link reproduces it. | `?q=` |

@@ -18,9 +18,9 @@ under "Search (feature 010)" by the first implementation task (constitution III)
   - The web words each code with the spec's Communication table.
 - **SearchPage:**
   - `{ items: [SearchResult], nextCursor, total, problems: [Problem], jump: { ref, workspaceId }
-    | null, ancestors?: { [taskId]: { ref, title, depth, parentId } } }`
+    | null }`
   - `total` counts at most 1,000.
-  - `ancestors` is present only with `project`.
+  - With `project`, the list view builds its dimmed tree from each item's `ancestors` (FR-016).
 
 ## Endpoints
 

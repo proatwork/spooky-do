@@ -59,7 +59,7 @@ Feature 010 adds task search:
 ```text
 packages/shared/src/search.ts           # parser, serializer, constants (new)
 apps/server/migrations/0008_search.sql  # (new)
-apps/server/src/search/compile.ts       # query → SQL (new)
+apps/server/src/repositories/search-compile.ts       # query → SQL (new)
 apps/server/src/repositories/search.ts  # search, jump, highlights (new)
 apps/server/src/routes/search.ts        # GET /api/search (new)
 apps/server/src/repositories/tasks.ts   # columnPage q

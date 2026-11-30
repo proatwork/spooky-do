@@ -146,6 +146,8 @@ const CLASSIFICATION: Record<string, Kind> = {
   "PUT /api/admin/workflow-settings": "deployment_admin",
   "GET /api/workspaces/{id}/projects/{key}/workflow/preview": "workspace",
   "POST /api/workspaces/{id}/projects/{key}/workflow": "workspace",
+  // Feature 010: the caller's own workspaces; a named workspace goes through resolveScope.
+  "GET /api/search": "self",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */

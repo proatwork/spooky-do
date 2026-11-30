@@ -16,23 +16,23 @@ data-model.md, contracts/http-api.md.
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Copy `specs/010-search/contracts/http-api.md` into `specs/001-setup-signin-workspaces/contracts/http-api.md` under "Search (feature 010)", and add `q` to 003's column-page row (constitution III)
-- [ ] T002 [P] Add Search, Filter and Query to `GLOSSARY.md`; add the `wrangler d1 export` caveat for FTS tables to `docs/self-hosting.md` (research R1)
+- [X] T001 [P] Copy `specs/010-search/contracts/http-api.md` into `specs/001-setup-signin-workspaces/contracts/http-api.md` under "Search (feature 010)", and add `q` to 003's column-page row (constitution III)
+- [X] T002 [P] Add Search, Filter and Query to `GLOSSARY.md`; add the `wrangler d1 export` caveat for FTS tables to `docs/self-hosting.md` (research R1)
 
 ## Phase 2: Foundational
 
-- [ ] T003 [P] `packages/shared/src/search.ts` (new):
+- [X] T003 [P] `packages/shared/src/search.ts` (new):
   - `parseQuery` and `serializeQuery`;
   - the constants (data-model.md "Shared constants");
   - export it from the package index.
 
   Tests in `packages/shared/test/search.test.ts` cover words, quotes, negation, every filter key and comparison form, ranges, relative dates, the ref-only query, the word and length limits, unknown keys, hostile input (FTS syntax characters, unbalanced quotes), and the serialize round trip.
-- [ ] T004 Migration `apps/server/migrations/0008_search.sql` (data-model.md: `task_search`, `task_fts`, `comment_search`, `comment_fts`, triggers, backfill). Apply it with `pnpm db:migrate:local` and run `pnpm db:types`. Tests in `apps/server/test/repositories/migration-0008.test.ts` cover the backfill and every trigger: insert, title or description update, an update of another column (no reindex), a comment delete (body null), and diacritics and prefix matches.
-- [ ] T005 `apps/server/src/search/compile.ts` (new): the parsed query plus scope become the FTS `MATCH` expression and filter SQL (research R3, R7), with JSON-packed parameters. Unit tests in `apps/server/test/search/compile.test.ts`.
+- [X] T004 Migration `apps/server/migrations/0008_search.sql` (data-model.md: `task_search`, `task_fts`, `comment_search`, `comment_fts`, triggers, backfill). Apply it with `pnpm db:migrate:local` and run `pnpm db:types`. Tests in `apps/server/test/repositories/migration-0008.test.ts` cover the backfill and every trigger: insert, title or description update, an update of another column (no reindex), a comment delete (body null), and diacritics and prefix matches.
+- [X] T005 `apps/server/src/repositories/search-compile.ts` (new): the parsed query plus scope become the FTS `MATCH` expression and filter SQL (research R3, R7), with JSON-packed parameters. Unit tests in `apps/server/test/search/compile.test.ts`.
 
 ## Phase 3: User Stories 1 and 3 (P1), server 🎯 MVP
 
-- [ ] T006 [US1] Tests first, in `apps/server/test/routes/search.test.ts`:
+- [X] T006 [US1] Tests first, in `apps/server/test/routes/search.test.ts`:
   - free-text prefix match and ranking (title over description);
   - comments on and off;
   - highlights and excerpts;
@@ -45,7 +45,9 @@ data-model.md, contracts/http-api.md.
   - isolation: results, filter values, jump and comments never cross workspaces (SC-003);
   - index freshness after every write path (SC-004);
   - budget 4.
-- [ ] T007 [US1] `apps/server/src/repositories/search.ts` (new) and `apps/server/src/routes/search.ts` (new): `GET /api/search` (contracts), mounted in `index.ts`. Classify it in the isolation matrix and regenerate OpenAPI.
+- [X] T007 [US1] `apps/server/src/repositories/search.ts` (new) and `apps/server/src/routes/search.ts` (new): `GET /api/search` (contracts), mounted in `index.ts`. Classify it in the isolation matrix and regenerate OpenAPI.
+
+*Notes: the trigger tests live in `test/routes/search.test.ts` ("index freshness") rather than a separate migration test. Results carry each match's ancestor chain, so the separate `ancestors` map in the contract was dropped. A `task_updated_idx` index serves filter-only searches. FTS shadow tables are excluded from codegen (`excludePattern`).*
 
 ## Phase 4: User Story 2 (P1), server
 

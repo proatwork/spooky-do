@@ -84,6 +84,11 @@ export interface CommentMention {
   workspace_id: string;
 }
 
+export interface CommentSearch {
+  comment_id: string;
+  rowid: Generated<number | null>;
+}
+
 export interface D1Migrations {
   applied_at: Generated<string>;
   id: Generated<number | null>;
@@ -322,6 +327,11 @@ export interface TaskLabel {
   task_id: string;
 }
 
+export interface TaskSearch {
+  rowid: Generated<number | null>;
+  task_id: string;
+}
+
 export interface User {
   accent: Generated<"blue" | "indigo" | "violet" | "rose" | "orange" | "green" | "teal" | "graphite">;
   banExpires: string | null;
@@ -396,6 +406,7 @@ export interface DB {
   column_move: ColumnMove;
   comment: Comment;
   comment_mention: CommentMention;
+  comment_search: CommentSearch;
   d1_migrations: D1Migrations;
   deployment_settings: DeploymentSettings;
   deployment_state: DeploymentState;
@@ -417,6 +428,7 @@ export interface DB {
   task_assignee: TaskAssignee;
   task_follow: TaskFollow;
   task_label: TaskLabel;
+  task_search: TaskSearch;
   user: User;
   verification: Verification;
   workflow_column: WorkflowColumn;

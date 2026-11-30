@@ -109,6 +109,11 @@ wrangler queues create ppm-events-dlq
 Migration `0005` marks all existing history as already delivered, so nobody is notified about
 changes made before the upgrade, and makes creators and assignees of open tasks follow them.
 
+**Upgrading to feature 010 (search):** migration `0008` builds the search index for existing tasks
+and comments; nothing else to do. ‼️ `wrangler d1 export` doesn't export the index's FTS5 virtual
+tables (`task_fts`, `comment_fts`). A database restored from an export has no search index until it
+is rebuilt from `task` and `comment` (feature 015's restore does this).
+
 **Upgrading to feature 009 (labels and workflows):** create the workflow queues once before
 deploying:
 

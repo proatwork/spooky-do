@@ -8,5 +8,6 @@ export * from "./notifications";
 export * from "./projects";
 export * from "./rank";
 export * from "./schemas";
+export * from "./search";
 export * from "./sentences";
 export * from "./workflows";

@@ -45,5 +45,6 @@
       "column_move.kind": "\"removed\" | \"category\" | \"detached\" | \"linked\"",
       "column_move.via": "\"app\" | \"api\" | \"mcp\" | \"plugin\""
     }
-  }
+  },
+  "excludePattern": "*_fts*"
 }

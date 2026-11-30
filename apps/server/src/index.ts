@@ -37,6 +37,7 @@ import { meRoutes } from "./routes/me";
 import { notificationRoutes } from "./routes/notifications";
 import { onboardingRoutes } from "./routes/onboarding";
 import { projectRoutes } from "./routes/projects";
+import { searchRoutes } from "./routes/search";
 import { setupRoutes } from "./routes/setup";
 import { taskRoutes } from "./routes/tasks";
 import { templateRouteSet } from "./routes/templates";
@@ -112,6 +113,7 @@ const routes = app
   .route("/", commentRoutes)
   .route("/", labelRoutes)
   .route("/", templateRouteSet)
+  .route("/", searchRoutes)
   .route("/", unsubscribeRoutes);
 
 app.all("/api/*", () => {
