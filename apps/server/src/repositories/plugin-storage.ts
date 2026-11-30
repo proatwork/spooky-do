@@ -9,6 +9,8 @@ import { clock } from "../ports/clock";
 import { raw } from "./change-events";
 import { getDb } from "./db";
 
+/** Sorts after every character a key can hold, for prefix ranges. */
+const MAX_CODE_POINT = String.fromCodePoint(0x10ffff);
 /** Keys per page of a listing. */
 export const PLUGIN_STORAGE_PAGE_SIZE = 100;
 
@@ -79,8 +81,8 @@ export async function listStorageKeys(
     .orderBy("key")
     .limit(PLUGIN_STORAGE_PAGE_SIZE + 1);
   if (opts.prefix) {
-    const prefix = opts.prefix;
-    q = q.where(sql<boolean>`substr(key, 1, ${prefix.length}) = ${prefix}`);
+    // A range over the primary key: every key that starts with the prefix sorts in it.
+    q = q.where("key", ">=", opts.prefix).where("key", "<", `${opts.prefix}${MAX_CODE_POINT}`);
   }
   if (opts.cursor) q = q.where("key", ">", opts.cursor);
   const rows = await q.execute();

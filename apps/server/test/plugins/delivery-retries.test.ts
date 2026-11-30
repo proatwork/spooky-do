@@ -192,6 +192,21 @@ describe("delivering to plugins (US2)", () => {
     });
   });
 
+  it("claims at most 10 rows per installation, so one round fits the lease", async () => {
+    const { installation } = await installed();
+    const ids = [];
+    for (let i = 0; i < 15; i++)
+      ids.push(await seedDelivery(installation, { createdAt: BASE + 10 * 3_600_000 }));
+    const plugin = stubPlugin(() => Response.json({}));
+    const mine = (calls: Record<string, unknown>[]) =>
+      calls.filter((c) => (c.installation as { id: string }).id === installation.id);
+    at(BASE + 10 * 3_600_000);
+    await deliverDue(workerEnv(plugin.fetcher));
+    expect(mine(plugin.calls)).toHaveLength(10);
+    await deliverDue(workerEnv(plugin.fetcher));
+    expect(mine(plugin.calls)).toHaveLength(15);
+  });
+
   it("fails a claimed attempt that never recorded an answer instead of retrying it forever", async () => {
     const { installation } = await installed();
     const id = await seedDelivery(installation, { attempts: PLUGIN_MAX_ATTEMPTS });
@@ -200,7 +215,7 @@ describe("delivering to plugins (US2)", () => {
     expect(await row(id)).toMatchObject({ status: "failed", attempts: PLUGIN_MAX_ATTEMPTS });
   });
 
-  it("stops at once for an uninstalled plugin and an archived workspace", async () => {
+  it("stops at once for an uninstalled plugin, and waits while the workspace is archived", async () => {
     const { t, installation } = await installed();
     const pending = await seedDelivery(installation);
     await call(req(pluginsPath(t.workspaceId), { method: "DELETE", cookie: t.admin.cookie }));
@@ -217,7 +232,13 @@ describe("delivering to plugins (US2)", () => {
     at(BASE);
     await deliverDue(workerEnv(plugin.fetcher));
     expect(plugin.calls).toHaveLength(0);
-    expect((await row(archived))?.status).toBe("failed");
+    // Recorded, not sent, and no attempt spent (spec Edge Cases "Archived workspaces").
+    expect(await row(archived)).toMatchObject({ status: "pending", attempts: 0 });
+    await env.DB.prepare("update organization set archivedAt = null where id = ?")
+      .bind(other.t.workspaceId)
+      .run();
+    await deliverDue(workerEnv(plugin.fetcher));
+    expect(await row(archived)).toMatchObject({ status: "delivered", attempts: 1 });
   });
 });
 

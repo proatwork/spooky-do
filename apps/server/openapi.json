@@ -13242,8 +13242,7 @@
                 "type": "object",
                 "properties": {
                   "value": {
-                    "type": "string",
-                    "maxLength": 65536
+                    "type": "string"
                   }
                 },
                 "required": [

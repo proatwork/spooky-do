@@ -212,7 +212,7 @@ export async function updateInstallation(
     approveScopes?: readonly PluginScope[];
     baseUrl: string;
   },
-): Promise<InstallationRecord> {
+): Promise<InstallationRecord | null> {
   const db = getDb(d1);
   const now = clock().now();
   const target = {
@@ -221,16 +221,21 @@ export async function updateInstallation(
     snapshot: { pluginId: current.pluginId, name: current.robot.name },
   };
   const scopesVersion = current.scopesVersion + (change.approveScopes ? 1 : 0);
-  await db.batch([
+  const [updated] = await db.batch([
+    // Only the columns this change touches, so a concurrent change to the others isn't undone.
     db.k
       .updateTable("plugin_installation")
-      .set({
-        settings: JSON.stringify(change.settings ?? current.settings),
-        scopes: JSON.stringify(change.approveScopes ?? current.scopes),
-        scopes_version: scopesVersion,
+      .set((eb) => ({
+        ...(change.settings ? { settings: JSON.stringify(change.settings) } : {}),
+        ...(change.approveScopes
+          ? {
+              scopes: JSON.stringify(change.approveScopes),
+              scopes_version: eb("scopes_version", "+", 1),
+            }
+          : {}),
         base_url: change.baseUrl,
         updated_at: now,
-      })
+      }))
       .where("id", "=", current.id)
       .where("uninstalled_at", "is", null),
     ...(change.settings
@@ -257,6 +262,8 @@ export async function updateInstallation(
         ]
       : []),
   ]);
+  // Uninstalled in the meantime.
+  if ((updated?.changes ?? 0) === 0) return null;
   return {
     ...current,
     settings: change.settings ?? current.settings,

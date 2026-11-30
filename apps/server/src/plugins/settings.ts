@@ -18,6 +18,8 @@ export type PublicSettings = Record<string, SettingValue | { set: boolean }>;
 /** The longest value a text, url or secret field takes. */
 export const SETTING_MAX_LENGTH = 2000;
 const URL_PROTOCOLS = new Set(["http:", "https:"]);
+/** What the secrets port's payloads start with (ports/secrets.ts). */
+const ENCRYPTED_PREFIX = "$ba$";
 
 type Field = PluginManifest["settings"][number];
 
@@ -86,7 +88,9 @@ export function publicSettings(manifest: PluginManifest | undefined, stored: Sto
   );
   const out: PublicSettings = {};
   for (const [key, value] of Object.entries(stored)) {
-    out[key] = secret.has(key) ? { set: true } : value;
+    // Without a manifest (the plugin left the registry), anything encrypted is still a secret.
+    const encrypted = typeof value === "string" && value.startsWith(ENCRYPTED_PREFIX);
+    out[key] = secret.has(key) || encrypted ? { set: true } : value;
   }
   for (const key of secret) if (!(key in out)) out[key] = { set: false };
   return out;

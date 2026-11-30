@@ -83,7 +83,8 @@ export const PLUGIN_ROUTE_SCOPES: Record<string, PluginScope | null> = {
   "PUT /api/workspaces/{id}/tasks/{ref}/follow": null,
   "DELETE /api/workspaces/{id}/tasks/{ref}/follow": null,
   "GET /api/workspaces/{id}/my-tasks": null,
-  "GET /api/workspaces/{id}/projects/{key}/activity": "projects:read",
+  // Activity carries comment excerpts, so it needs the comment scope (review finding).
+  "GET /api/workspaces/{id}/projects/{key}/activity": "comments:read",
   "POST /api/workspaces/{id}/tasks/{ref}/comments": "comments:write",
   "PATCH /api/workspaces/{id}/comments/{commentId}": "comments:write",
   "DELETE /api/workspaces/{id}/comments/{commentId}": "comments:write",

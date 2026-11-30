@@ -99,8 +99,13 @@ export async function scheduled(controller: ScheduledController, workerEnv: Env)
   }
   // Cron only enqueues work (constitution I, IV).
   if (await hasStaleUndelivered(workerEnv.DB, SWEEP_AGE_MS)) await wakeOutbox(workerEnv.EVENTS);
-  await sweepMoves(workerEnv, controller.scheduledTime);
-  await pluginCron(workerEnv, controller.scheduledTime);
+  // Independent jobs: one failing mustn't skip the other's minute (review finding).
+  const results = await Promise.allSettled([
+    sweepMoves(workerEnv, controller.scheduledTime),
+    pluginCron(workerEnv, controller.scheduledTime),
+  ]);
+  const failed = results.find((r) => r.status === "rejected");
+  if (failed) throw failed.reason;
   if (new Date(controller.scheduledTime).getUTCMinutes() % DIGEST_SCAN_EVERY_MINUTES === 0) {
     await workerEnv.EMAIL_QUEUE.send({ kind: "scan" } satisfies EmailJob);
   }

@@ -309,6 +309,10 @@ describe("audit completeness (SC-007)", () => {
         }),
       ),
     );
+    // As if the installed version asked for less than the current manifest.
+    await env.DB.prepare("update plugin_installation set scopes = '[]' where id = ?")
+      .bind(installationId)
+      .run();
     await expectOne("plugin.scopes_approved", () =>
       call(req(pluginPath, { method: "PATCH", cookie: da.cookie, body: { approveScopes: true } })),
     );

@@ -240,4 +240,24 @@ describe("scheduled runs (US4)", () => {
     // A finished run doesn't run again.
     expect(await runScheduled(workerEnv, mine?.id as string)).toBe(false);
   });
+  it("marks runs failed when they can't be queued, so none stays pending", async () => {
+    const t = await team();
+    const installation = await installSample(t);
+    const sixUtc = Date.parse("2099-05-06T06:00:00Z");
+    restore = setClock({ now: () => sixUtc });
+    const broken = {
+      ...workerEnv,
+      PLUGIN_QUEUE: {
+        send: async () => {},
+        sendBatch: async () => {
+          throw new Error("queue down");
+        },
+      },
+    } as unknown as Env;
+    await pluginCron(broken, sixUtc);
+    const run = await env.DB.prepare("select status from plugin_run where installation_id = ?")
+      .bind(installation.id)
+      .first<{ status: string }>();
+    expect(run?.status).toBe("failed");
+  });
 });

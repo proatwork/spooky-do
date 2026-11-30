@@ -110,7 +110,8 @@ async function callContext(env: Env, target: DeliveryTarget, manifest: PluginMan
 /** Why a delivery or run can't be sent at all, or null when it can. */
 function refusal(env: Env, target: DeliveryTarget | undefined) {
   if (!target?.live) return { answer: UNINSTALLED_ANSWER, final: true };
-  if (target.workspaceArchived) return { answer: errorMessage("WORKSPACE_ARCHIVED"), final: true };
+  // Archived after the claim: retried like any failure; claims skip archived workspaces.
+  if (target.workspaceArchived) return { answer: errorMessage("WORKSPACE_ARCHIVED"), final: false };
   const entry = registeredPlugin(target.pluginId);
   const binding = pluginBinding(env, target.pluginId);
   // Spec Edge Cases: removed from the deployment; retried like any failure.
@@ -201,7 +202,14 @@ export async function runScheduled(env: Env, runId: string): Promise<boolean> {
   }
   const manifest = registeredPlugin(target.pluginId)?.manifest as PluginManifest;
   const binding = pluginBinding(env, target.pluginId) as Fetcher;
-  const context = await callContext(env, target, manifest);
+  let context: Awaited<ReturnType<typeof callContext>>;
+  try {
+    context = await callContext(env, target, manifest);
+  } catch (error) {
+    console.error("plugin run failed", error instanceof Error ? error.name : "unknown");
+    await finishRun(env.DB, runId, false);
+    return false;
+  }
   const result = await callPlugin(
     binding,
     PLUGIN_SCHEDULED_URL,
@@ -242,11 +250,16 @@ export async function pluginCron(env: Env, scheduledTime: number): Promise<void>
   );
   const runIds = await claimRuns(env.DB, due, minute);
   for (let i = 0; i < runIds.length; i += QUEUE_SEND_BATCH_MAX) {
-    await env.PLUGIN_QUEUE.sendBatch(
-      runIds
-        .slice(i, i + QUEUE_SEND_BATCH_MAX)
-        .map((runId) => ({ body: { kind: "run", runId } satisfies PluginJob })),
-    );
+    const chunk = runIds.slice(i, i + QUEUE_SEND_BATCH_MAX);
+    try {
+      await env.PLUGIN_QUEUE.sendBatch(
+        chunk.map((runId) => ({ body: { kind: "run", runId } satisfies PluginJob })),
+      );
+    } catch (error) {
+      // Unsent runs would stay pending forever: mark them failed (review finding).
+      console.error("plugin run enqueue failed", String(error));
+      await Promise.all(chunk.map((runId) => finishRun(env.DB, runId, false)));
+    }
   }
   if (await hasDueDeliveries(env.DB, clock().now())) await wakePlugins(env.PLUGIN_QUEUE);
 }

@@ -82,6 +82,10 @@ export function searchTimeZone(profile: string | null, given: string | undefined
   return given && isValidTimeZone(given) ? given : "UTC";
 }
 
+function lacksCommentScope(principal: AppEnv["Variables"]["principal"]): boolean {
+  return principal.plugin !== undefined && !principal.plugin.scopes.includes("comments:read");
+}
+
 export const searchRoutes = new OpenAPIHono<AppEnv>().openapi(searchRoute, async (c) => {
   const q = c.req.valid("query");
   const principal = c.var.principal;
@@ -100,7 +104,8 @@ export const searchRoutes = new OpenAPIHono<AppEnv>().openapi(searchRoute, async
     q: q.q,
     where,
     actorId: principal.userId,
-    comments: q.comments === "1",
+    // Feature 011: comment text is `comments:read`'s, even through search (review finding).
+    comments: q.comments === "1" && !lacksCommentScope(c.var.principal),
     cursor: q.cursor,
     timeZone: searchTimeZone(principal.digest.timeZone, q.tz),
     now: clock().now(),

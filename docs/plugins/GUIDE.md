@@ -100,6 +100,7 @@ title, call the API with a `tasks:read` token. API paths take the task number, n
 `event.subject.ref` is it (`ONB-12`; the project key for project events):
 
 ```ts
+if (!event.subject.ref) return; // the task no longer exists
 const { task } = await api.get(`/workspaces/${event.workspaceId}/tasks/${event.subject.ref}`);
 ```
 

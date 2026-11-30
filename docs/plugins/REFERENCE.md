@@ -138,6 +138,11 @@ Every change made with it is attributed to the plugin's own member, `via: "plugi
 - **Log:** deliveries are kept 30 days.
 - **Your own changes** raise events too, with `actor.userId` equal to `installation.robotUserId`.
 - **Reading the subject:** `subject.ref` is what API paths take (`/tasks/{ref}`, `/projects/{key}`).
+  It's `null` when the subject no longer exists by the time the event is sent.
+- **Uninstalled plugins** get nothing more: pending deliveries fail at once. **Archived
+  workspaces'** deliveries wait, unsent, and go out if the workspace is restored within the log's
+  retention. A plugin **missing from the deployment** is retried like any failure and logged as
+  unavailable.
 
 ## Event catalog
 
@@ -669,7 +674,7 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 
 ```json
 {
-  "id": "ce1:task.assigned:u2",
+  "id": "ce1:task.assigned:u1",
   "name": "task.assigned",
   "version": 1,
   "occurredAt": 1767225600000,
@@ -705,7 +710,7 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 
 ```json
 {
-  "id": "ce1:task.unassigned:u2",
+  "id": "ce1:task.unassigned:u1",
   "name": "task.unassigned",
   "version": 1,
   "occurredAt": 1767225600000,
@@ -1022,7 +1027,7 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 - **Trigger:** Reserved: membership changes don't go through the outbox yet.
 - **Fired by:** —
 - **Idempotency key:** `{change id}:member.joined`
-- **Sequence:** the task's sequence at the change.
+- **Subject and sequence:** defined when the event starts firing.
 - **Scopes to act on it:** `members:read`
 - **`data` schema:** [schemas/events/member.joined.v1.json](./schemas/events/member.joined.v1.json)
 
@@ -1036,9 +1041,9 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
   "workspaceId": "w1",
   "projectId": "p1",
   "subject": {
-    "type": "task",
-    "id": "t1",
-    "ref": "ONB-12"
+    "type": "project",
+    "id": "p1",
+    "ref": "ONB"
   },
   "actor": {
     "userId": "u1",
@@ -1057,7 +1062,7 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 - **Trigger:** Reserved: membership changes don't go through the outbox yet.
 - **Fired by:** —
 - **Idempotency key:** `{change id}:member.removed`
-- **Sequence:** the task's sequence at the change.
+- **Subject and sequence:** defined when the event starts firing.
 - **Scopes to act on it:** `members:read`
 - **`data` schema:** [schemas/events/member.removed.v1.json](./schemas/events/member.removed.v1.json)
 
@@ -1071,9 +1076,9 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
   "workspaceId": "w1",
   "projectId": "p1",
   "subject": {
-    "type": "task",
-    "id": "t1",
-    "ref": "ONB-12"
+    "type": "project",
+    "id": "p1",
+    "ref": "ONB"
   },
   "actor": {
     "userId": "u1",
@@ -1092,7 +1097,7 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 - **Trigger:** Reserved: template changes are audited (009), not yet in the outbox.
 - **Fired by:** —
 - **Idempotency key:** `{change id}:workflow.updated`
-- **Sequence:** the task's sequence at the change.
+- **Sequence:** the project's sequence at the change.
 - **Scopes to act on it:** `projects:read`
 - **`data` schema:** [schemas/events/workflow.updated.v1.json](./schemas/events/workflow.updated.v1.json)
 
@@ -1106,9 +1111,9 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
   "workspaceId": "w1",
   "projectId": "p1",
   "subject": {
-    "type": "task",
-    "id": "t1",
-    "ref": "ONB-12"
+    "type": "project",
+    "id": "p1",
+    "ref": "ONB"
   },
   "actor": {
     "userId": "u1",
@@ -1164,10 +1169,10 @@ plugins.
 
 | Scope | Operations |
 |---|---|
-| `projects:read` | `GET /api/workspaces/{id}/projects`<br>`GET /api/workspaces/{id}/projects/{key}`<br>`GET /api/workspaces/{id}/projects/{key}/activity` |
+| `projects:read` | `GET /api/workspaces/{id}/projects`<br>`GET /api/workspaces/{id}/projects/{key}` |
 | `tasks:read` | `GET /api/search`<br>`GET /api/workspaces/{id}/projects/{key}/archive`<br>`GET /api/workspaces/{id}/projects/{key}/columns/{columnId}/tasks`<br>`GET /api/workspaces/{id}/projects/{key}/tasks`<br>`GET /api/workspaces/{id}/tasks/{ref}` |
 | `tasks:write` | `PATCH /api/workspaces/{id}/tasks/{ref}`<br>`POST /api/workspaces/{id}/projects/{key}/tasks`<br>`POST /api/workspaces/{id}/tasks/{ref}/archive`<br>`POST /api/workspaces/{id}/tasks/{ref}/move`<br>`POST /api/workspaces/{id}/tasks/{ref}/reparent`<br>`POST /api/workspaces/{id}/tasks/{ref}/restore`<br>`PUT /api/workspaces/{id}/tasks/{ref}/assignees` |
-| `comments:read` | `GET /api/workspaces/{id}/tasks/{ref}/timeline` |
+| `comments:read` | `GET /api/workspaces/{id}/projects/{key}/activity`<br>`GET /api/workspaces/{id}/tasks/{ref}/timeline` |
 | `comments:write` | `DELETE /api/workspaces/{id}/comments/{commentId}`<br>`PATCH /api/workspaces/{id}/comments/{commentId}`<br>`POST /api/workspaces/{id}/tasks/{ref}/comments` |
 | `labels:read` | `GET /api/workspaces/{id}/labels` |
 | `labels:write` | `DELETE /api/workspaces/{id}/tasks/{ref}/labels/{labelId}`<br>`PATCH /api/workspaces/{id}/labels/{labelId}`<br>`POST /api/workspaces/{id}/labels`<br>`PUT /api/workspaces/{id}/tasks/{ref}/labels/{labelId}` |

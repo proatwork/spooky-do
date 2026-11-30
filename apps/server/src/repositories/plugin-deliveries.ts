@@ -5,6 +5,7 @@
  * same rows. Queue messages are only wake-ups.
  */
 import {
+  PLUGIN_CALLS_IN_FLIGHT,
   PLUGIN_DELIVERY_CLAIM,
   PLUGIN_DELIVERY_RETENTION_MS,
   PLUGIN_MAX_ATTEMPTS,
@@ -36,8 +37,14 @@ export interface DeliveryCandidate {
 
 /** Candidates per insert statement, so the JSON parameter stays far below D1's limits. */
 export const FAN_OUT_CHUNK_BYTES = 256 * 1024;
-/** A claimed delivery isn't due again before the longest call could have ended. */
+/**
+ * A claimed delivery isn't due again before the longest call could have ended. A claim takes at
+ * most PLUGIN_CALLS_IN_FLIGHT rows per installation, all called at once, so one round lasts at most
+ * one timeout; the lease doubles that.
+ */
 export const DELIVERY_LEASE_MS = PLUGIN_MAX_TIMEOUT_MS * 2;
+/** Due rows looked at per claim, so the per-installation cap still fills a claim. */
+const CLAIM_CANDIDATES_FACTOR = 10;
 /** Log page size (contracts "Workspace admins"). */
 export const PLUGIN_DELIVERY_PAGE_SIZE = 50;
 /** What the log says when a delivery's last attempt never recorded an answer. */
@@ -63,7 +70,8 @@ function chunks(candidates: readonly DeliveryCandidate[]): string[] {
 
 /**
  * The drain's fan-out (research R7): one `insert … select` per chunk, joining every live
- * installation of the subscribed plugin in the change's (unarchived) workspace. Guarded by the
+ * installation of the subscribed plugin in the change's workspace (archived ones too: their
+ * deliveries wait for a restore). Guarded by the
  * drain's claim, so they commit only with it; a repeat is ignored by the idempotency key.
  */
 export function fanOutStatements(
@@ -85,7 +93,6 @@ export function fanOutStatements(
         from json_each(${json}) j
         join plugin_installation i on i.workspace_id = ${field("workspaceId")}
           and i.plugin_id = ${field("pluginId")} and i.uninstalled_at is null
-        join organization o on o.id = i.workspace_id and o.archivedAt is null
         where exists (select 1 from change_event ce where ce.id = ${field("changeEventId")}
           and ce.claim_id = ${claimId})
         on conflict (installation_id, idempotency_key) do nothing`,
@@ -123,8 +130,16 @@ export async function claimDueDeliveries(
       db,
       sql`update plugin_delivery set attempts = attempts + 1,
           next_attempt_at = ${now + DELIVERY_LEASE_MS}, updated_at = ${now}
-        where id in (select id from plugin_delivery where status = 'pending'
-          and next_attempt_at <= ${now} and attempts < ${PLUGIN_MAX_ATTEMPTS}
+        where id in (select id from (
+            select d.id, d.next_attempt_at, row_number() over (
+              partition by d.installation_id order by d.next_attempt_at, d.id) as lane
+            from (select id, installation_id, next_attempt_at from plugin_delivery
+              where status = 'pending' and next_attempt_at <= ${now}
+                and attempts < ${PLUGIN_MAX_ATTEMPTS}
+              order by next_attempt_at limit ${limit * CLAIM_CANDIDATES_FACTOR}) d
+            join plugin_installation i on i.id = d.installation_id
+            join organization o on o.id = i.workspace_id and o.archivedAt is null)
+          where lane <= ${PLUGIN_CALLS_IN_FLIGHT}
           order by next_attempt_at limit ${limit})
         returning id, installation_id, event, payload, attempts`,
     ),
@@ -240,10 +255,14 @@ export async function recordOutcomes(
 /** Whether a delivery is due, for the minute cron's wake-up (research R7). One query. */
 export async function hasDueDeliveries(d1: D1Database, now: number): Promise<boolean> {
   const row = await getDb(d1)
-    .k.selectFrom("plugin_delivery")
-    .select("id")
-    .where("status", "=", "pending")
-    .where("next_attempt_at", "<=", now)
+    .k.selectFrom("plugin_delivery as d")
+    .innerJoin("plugin_installation as i", "i.id", "d.installation_id")
+    .innerJoin("organization as o", "o.id", "i.workspace_id")
+    .select("d.id")
+    .where("d.status", "=", "pending")
+    .where("d.next_attempt_at", "<=", now)
+    // Archived workspaces' deliveries wait for a restore (spec Edge Cases).
+    .where("o.archivedAt", "is", null)
     .limit(1)
     .executeTakeFirst();
   return row !== undefined;

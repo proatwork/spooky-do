@@ -75,6 +75,10 @@
 - **The API origin** a plugin calls is the deployment's address as the installing admin used it,
   saved with the installation and refreshed when its settings change.
 - **Scheduled runs aren't retried:** a failed run waits for the next matching minute.
+- **Archived workspaces pause deliveries** rather than dropping them (review finding: the edge
+  cases said both "still delivered" and "stop"); nothing is lost if the workspace is restored.
+- **Plugins read comment text only with `comments:read`:** project activity needs it, and search
+  ignores `comments=1` without it.
 - **Approving new permissions** replaces the installation's scopes with the manifest's, so scopes
   a newer manifest dropped go too.
 - **The reference is regenerated** with `pnpm plugins:docs` and checked with
@@ -219,11 +223,12 @@ harness.
   with "This plugin isn't available in this deployment"; the plugins page says so.
 - **A plugin's manifest adds scopes in a new version:** existing installations keep their old
   scopes until an admin approves the new ones ("Review new permissions").
-- **An event whose task was archived or the workspace archived** before delivery: still delivered;
-  the plugin finds the current state through the API.
+- **An event whose task was archived** before delivery: still delivered; the plugin finds the
+  current state through the API.
 - **A plugin acting on its own events:** its own changes raise events like anyone else's; the
   plugin receives them with `actor` set to itself, so it can ignore them.
-- **Archived workspaces:** deliveries and scheduled runs stop; tokens are read-only.
+- **Archived workspaces:** deliveries wait (they're recorded, not sent) and go out if the workspace
+  is restored within the 30-day log; scheduled runs don't run; tokens are read-only.
 - **Removed from the deployment's bindings mid-retry:** the retry fails as above.
 - **A leaked token:** tokens are bearer tokens, so each one expires 15 minutes after the delivery
   or run it came with, works for one installation only, and stops at once when the plugin is

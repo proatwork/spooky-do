@@ -109,19 +109,33 @@ function jsonSchema(schema: z.ZodType): Record<string, unknown> {
 const code = (value: unknown) => `\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\``;
 const cell = (text: string) => text.replaceAll("|", "\\|").replaceAll("\n", " ");
 
+/** Events whose key has one more part: one event per person (research R7). */
+const PER_PERSON = new Set(["task.assigned", "task.unassigned"]);
+
+/** What an event is about: a task or a project; reserved events without either aren't defined yet. */
+function subjectKind(entry: (typeof EVENT_CATALOG)[number]): "task" | "project" | null {
+  const example = entry.example as { taskId?: string; projectId?: string };
+  if (entry.name.startsWith("project.") || entry.name === "workflow.updated") return "project";
+  if (example.taskId) return "task";
+  return example.projectId ? "project" : null;
+}
+
 function envelopeExample(entry: (typeof EVENT_CATALOG)[number]) {
-  const subject = entry.name.startsWith("project.")
-    ? { type: "project", id: "p1" }
-    : { type: "task", id: (entry.example as { taskId?: string }).taskId ?? "t1" };
+  const example = entry.example as { taskId?: string; userId?: string };
+  const kind = subjectKind(entry) ?? "project";
+  const subject =
+    kind === "task"
+      ? { type: "task", id: example.taskId ?? "t1", ref: "ONB-12" }
+      : { type: "project", id: "p1", ref: "ONB" };
   return {
-    id: `ce1:${entry.name}${entry.name === "task.assigned" || entry.name === "task.unassigned" ? ":u2" : ""}`,
+    id: `ce1:${entry.name}${PER_PERSON.has(entry.name) ? `:${example.userId ?? "u2"}` : ""}`,
     name: entry.name,
     version: entry.version,
     occurredAt: 1_767_225_600_000,
     sequence: 7,
     workspaceId: "w1",
     projectId: "p1",
-    subject: { ...subject, ref: subject.type === "task" ? "ONB-12" : "ONB" },
+    subject,
     actor: { userId: "u1", via: "app" },
     data: entry.example,
   };
@@ -241,6 +255,11 @@ export function renderReference(): string {
     `- **Log:** deliveries are kept ${PLUGIN_DELIVERY_RETENTION_MS / MS_PER_DAY} days.`,
     "- **Your own changes** raise events too, with `actor.userId` equal to `installation.robotUserId`.",
     "- **Reading the subject:** `subject.ref` is what API paths take (`/tasks/{ref}`, `/projects/{key}`).",
+    "  It's `null` when the subject no longer exists by the time the event is sent.",
+    "- **Uninstalled plugins** get nothing more: pending deliveries fail at once. **Archived",
+    "  workspaces'** deliveries wait, unsent, and go out if the workspace is restored within the log's",
+    "  retention. A plugin **missing from the deployment** is retried like any failure and logged as",
+    "  unavailable.",
     "",
     "## Event catalog",
     "",
@@ -263,8 +282,10 @@ export function renderReference(): string {
       `- **Status:** ${entry.status}`,
       `- **Trigger:** ${entry.trigger}`,
       `- **Fired by:** ${entry.firedBy}`,
-      `- **Idempotency key:** \`{change id}:${entry.name}${entry.name === "task.assigned" || entry.name === "task.unassigned" ? ":{userId}" : ""}\``,
-      `- **Sequence:** the ${entry.name.startsWith("project.") ? "project's" : "task's"} sequence at the change.`,
+      `- **Idempotency key:** \`{change id}:${entry.name}${PER_PERSON.has(entry.name) ? ":{userId}" : ""}\``,
+      subjectKind(entry) === null
+        ? "- **Subject and sequence:** defined when the event starts firing."
+        : `- **Sequence:** the ${subjectKind(entry) === "project" ? "project's" : "task's"} sequence at the change.`,
       `- **Scopes to act on it:** ${entry.scopes.map((s) => `\`${s}\``).join(", ")}`,
       `- **\`data\` schema:** [schemas/events/${entry.name}.v${entry.version}.json](./schemas/events/${entry.name}.v${entry.version}.json)`,
       "",

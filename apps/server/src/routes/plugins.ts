@@ -46,6 +46,8 @@ import {
 } from "../repositories/plugins";
 
 const scopeSchema = z.enum(PLUGIN_SCOPES);
+const utf8 = new TextEncoder();
+const utf8Length = (text: string) => utf8.encode(text).length;
 
 const FieldSchema = z
   .object({
@@ -305,7 +307,12 @@ const storagePutRoute = createRoute({
     body: {
       content: {
         "application/json": {
-          schema: z.object({ value: z.string().max(PLUGIN_STORAGE_MAX_VALUE_LENGTH) }),
+          schema: z.object({
+            // Bytes, as the quota counts them (review finding).
+            value: z
+              .string()
+              .refine((v) => utf8Length(v) <= PLUGIN_STORAGE_MAX_VALUE_LENGTH, "too large"),
+          }),
         },
       },
       required: true,
@@ -378,11 +385,16 @@ export const pluginRoutes = new OpenAPIHono<AppEnv>()
           c.var.config.secretsKey,
         )
       : undefined;
+    // Approving when nothing changed would only end every live token.
+    const scopesDiffer =
+      manifest.scopes.length !== current.scopes.length ||
+      manifest.scopes.some((s) => !current.scopes.includes(s));
     const installation = await updateInstallation(c.env.DB, c.var.scope, current, {
       ...(settings ? { settings } : {}),
-      ...(body.approveScopes ? { approveScopes: manifest.scopes } : {}),
+      ...(body.approveScopes && scopesDiffer ? { approveScopes: manifest.scopes } : {}),
       baseUrl: originOf(c.req.url),
     });
+    if (!installation) throw new AppError("NOT_FOUND");
     return c.json({ installation: installationView(installation) }, 200);
   })
   .openapi(uninstallRoute, async (c) => {

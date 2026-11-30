@@ -191,4 +191,33 @@ describe("plugin tokens (T008)", () => {
     ).toBe(200);
     expect((await call(req("/api/me", { cookie: t.admin.cookie }))).status).toBe(200);
   });
+  it("reads comment text only with comments:read, even through search and activity", async () => {
+    const t = await team();
+    const { project } = await createProject(t);
+    const task = await createTask(t, project.key, { title: "Quiet" });
+    await call(
+      req(`/api/workspaces/${t.workspaceId}/tasks/${task.ref}/comments`, {
+        method: "POST",
+        cookie: t.member.cookie,
+        body: { body: "zebracorn secret" },
+      }),
+    );
+    const installation = await installSample(t);
+    await env.DB.prepare("update plugin_installation set scopes = ? where id = ?")
+      .bind(JSON.stringify(["tasks:read", "projects:read"]), installation.id)
+      .run();
+    const token = await tokenFor(installation.id);
+    const search = await call(
+      asPlugin(
+        token,
+        `/api/search?${new URLSearchParams({ q: "zebracorn", comments: "1", workspace: t.workspaceId })}`,
+      ),
+    );
+    expect(search.status).toBe(200);
+    expect((await json<{ items: unknown[] }>(search)).items).toEqual([]);
+    const activity = await call(
+      asPlugin(token, `/api/workspaces/${t.workspaceId}/projects/${project.key}/activity`),
+    );
+    expect(activity.status).toBe(403);
+  });
 });

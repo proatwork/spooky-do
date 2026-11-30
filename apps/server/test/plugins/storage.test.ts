@@ -102,10 +102,22 @@ describe("plugin storage (US4)", () => {
     expect(kept?.n).toBe(keysThatFit);
   });
 
+  it("lists by a prefix with characters outside the basic plane", async () => {
+    const { token } = await pluginToken();
+    await put(token, "😀a:1", "x");
+    await put(token, "😀b:1", "x");
+    const listed = await json<{ items: { key: string }[] }>(
+      await call(asPlugin(token, `/api/plugin/storage?prefix=${encodeURIComponent("😀a")}`)),
+    );
+    expect(listed.items.map((i) => i.key)).toEqual(["😀a:1"]);
+  });
+
   it("validates keys and values", async () => {
     const { token } = await pluginToken();
     expect((await put(token, "k".repeat(201), "v")).status).toBe(422);
     expect((await put(token, "k", "v".repeat(65_537))).status).toBe(422);
+    // The limit is bytes: 30,000 three-byte characters are too many.
+    expect((await put(token, "k", "€".repeat(30_000))).status).toBe(422);
   });
 
   it("stays within 3 queries per storage call", async () => {
