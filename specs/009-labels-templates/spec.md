@@ -349,8 +349,10 @@ check it's unavailable.
   refusal MUST say which projects or workspaces use it.
 - **FR-017**: A workspace with no default of its own MUST use the company default. The starter
   template MUST become a company template and the company default.
-- **FR-018**: Template changes MUST be recorded with who made them and emit `workflow.updated`;
-  changes to a project's workflow MUST emit `project.workflow_changed` (XVI).
+- **FR-018**: Template changes MUST be recorded in the audit log with who made them and what
+  changed; changes to a project's workflow MUST emit `project.workflow_changed` (XVI). Delivering
+  `workflow.updated` to plugins is decided with 011, from these audit entries (plan Complexity
+  Tracking).
 
 **Projects and workflows**
 
