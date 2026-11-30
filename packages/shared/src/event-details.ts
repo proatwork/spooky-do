@@ -31,6 +31,11 @@ export const eventDetailsSchema = z
         columnId: z.string(),
         status: z.string().describe("The column's name now."),
         statusCategory: category,
+        toStatus: z
+          .string()
+          .nullable()
+          .describe("`task.status_changed` only: the column this change moved it to."),
+        toStatusCategory: category.nullable(),
         fromColumnId: z.string().nullable(),
         fromStatus: z.string().nullable().describe("`task.status_changed` only: the old column."),
         fromStatusCategory: category.nullable(),

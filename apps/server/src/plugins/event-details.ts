@@ -46,7 +46,8 @@ function summary(name: string, rows: EventRows, data: Record<string, unknown>): 
         person,
         task,
         from: rows.fromColumn?.name ?? str(data.fromCategory),
-        to: rows.task?.status ?? str(data.category),
+        // Where this change moved it, even if it has moved again since (advisor finding).
+        to: rows.toColumn?.name ?? str(data.category),
       });
     default:
       return t("eventSummary.changed", { person, task });
@@ -92,6 +93,11 @@ export function eventDetails(
             derived.name === "task.status_changed"
               ? ((str(data.fromCategory) as StatusCategory | null) ?? null)
               : null,
+          toStatus: derived.name === "task.status_changed" ? (rows.toColumn?.name ?? null) : null,
+          toStatusCategory:
+            derived.name === "task.status_changed"
+              ? ((str(data.category) as StatusCategory | null) ?? null)
+              : null,
           fromPriority: derived.name === "task.priority_changed" ? str(data.fromPriority) : null,
         }
       : null;
@@ -101,6 +107,7 @@ export function eventDetails(
     project: can("projects:read") || readsTasks ? rows.project : null,
     task: readsTasks ? rows.task : null,
     fromColumn: readsTasks ? rows.fromColumn : null,
+    toColumn: readsTasks ? rows.toColumn : null,
   };
   const workspace = `${origin}/workspace/${encodeURIComponent(rows.change.workspaceId)}`;
   const url = visible.task

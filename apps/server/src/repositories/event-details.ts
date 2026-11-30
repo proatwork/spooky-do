@@ -38,6 +38,8 @@ export interface EventRows {
   } | null;
   comment: { id: string; body: string | null } | null;
   fromColumn: { name: string; category: StatusCategory } | null;
+  /** The column the change moved the task to (not necessarily where it is now). */
+  toColumn: { name: string; category: StatusCategory } | null;
 }
 
 /** The rows for `eventId` (`{changeId}:{name}…`), or null when it isn't this installation's. */
@@ -49,7 +51,7 @@ export async function eventRows(
   const db = getDb(d1);
   const change = sql`(select * from change_event where id = ${changeId}
     and workspace_id = ${input.workspaceId})`;
-  const [changeRes, projectRes, taskRes, commentRes, fromRes] = await db.batch([
+  const [changeRes, projectRes, taskRes, commentRes, fromRes, toRes] = await db.batch([
     raw(
       db,
       sql`select ce.id, ce.action, ce.changes, ce.project_id, ce.subject_type, ce.subject_id,
@@ -83,6 +85,11 @@ export async function eventRows(
       sql`select name, category from workflow_column
         where id = (select json_extract(changes, '$.fromColumnId') from ${change})`,
     ),
+    raw(
+      db,
+      sql`select name, category from workflow_column
+        where id = (select json_extract(changes, '$.columnId') from ${change})`,
+    ),
   ]);
   const c = changeRes?.rows[0];
   if (!c) return null;
@@ -90,6 +97,7 @@ export async function eventRows(
   const t = taskRes?.rows[0];
   const m = commentRes?.rows[0];
   const f = fromRes?.rows[0];
+  const to = toRes?.rows[0];
   return {
     change: {
       id: c.id as string,
@@ -122,5 +130,6 @@ export async function eventRows(
       : null,
     comment: m ? { id: m.id as string, body: (m.body as string | null) ?? null } : null,
     fromColumn: f ? { name: f.name as string, category: f.category as StatusCategory } : null,
+    toColumn: to ? { name: to.name as string, category: to.category as StatusCategory } : null,
   };
 }

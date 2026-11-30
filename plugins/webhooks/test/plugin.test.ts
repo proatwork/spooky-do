@@ -25,6 +25,8 @@ function details(
       columnId: "c2",
       status: "Done",
       statusCategory: "done",
+      toStatus: "Done",
+      toStatusCategory: "done",
       fromColumnId: "c1",
       fromStatus: "In progress",
       fromStatusCategory: "in_progress",

@@ -516,6 +516,22 @@ describe("receivers get signed, readable events (US2)", () => {
       `${toDone?.actor.name} moved ${fix.ref} “Fix login” from In Progress to Done.`,
     );
 
+    // The first move's event says where that move went, though the task has moved on since.
+    const first = received.find(
+      (r) =>
+        r.payload.event === "task.status_changed" &&
+        r.payload.task?.ref === fix.ref &&
+        r.payload.task?.fromStatus === "To Do",
+    )?.payload;
+    expect(first?.task).toMatchObject({
+      toStatus: "In Progress",
+      toStatusCategory: "in_progress",
+      status: "Done",
+    });
+    expect(first?.summary).toBe(
+      `${first?.actor.name} moved ${fix.ref} “Fix login” from To Do to In Progress.`,
+    );
+
     const created = received.find(
       (r) => r.payload.event === "task.created" && r.payload.task?.id === sub.id,
     );

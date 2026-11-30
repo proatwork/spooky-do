@@ -52,11 +52,15 @@ A shortened body (the full example is in the reference):
   "workspace": { "id": "w1" },
   "project": { "id": "p1", "key": "PLAT", "name": "Platform" },
   "actor": { "id": "u1", "name": "Bo", "via": "app" },
-  "task": { "ref": "PLAT-7", "title": "Fix login", "status": "Done", "fromStatus": "In progress", "…": "…" },
+  "task": { "ref": "PLAT-7", "title": "Fix login", "status": "Done", "toStatus": "Done", "fromStatus": "In progress", "…": "…" },
   "summary": "Bo moved PLAT-7 “Fix login” from In progress to Done.",
   "url": "https://ppm.example.com/workspace/w1/t/PLAT-7"
 }
 ```
+
+`task` is the task as it is when the event is sent. For `task.status_changed`, `fromStatus` and
+`toStatus` are the columns this change moved it between; `status` is where it is now, which can
+differ if it has moved again since.
 
 If the task or project can't be read any more when the event is sent, `project` and `task` are
 `null`, `actor.name` is `null`, and `summary` is generic. The IDs in `subject` and `data` are

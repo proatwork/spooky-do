@@ -148,7 +148,7 @@
             },
             "status": {
               "type": "string",
-              "description": "The column it's in now."
+              "description": "The column it's in now (it may have moved again since)."
             },
             "statusCategory": {
               "type": "string",
@@ -158,6 +158,30 @@
                 "in_progress",
                 "done",
                 "cancelled"
+              ]
+            },
+            "toStatus": {
+              "description": "`task.status_changed`: the column this change moved it to.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toStatusCategory": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "todo",
+                    "in_progress",
+                    "done",
+                    "cancelled"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
               ]
             },
             "fromStatus": {
@@ -213,6 +237,8 @@
             "title",
             "status",
             "statusCategory",
+            "toStatus",
+            "toStatusCategory",
             "fromStatus",
             "fromStatusCategory",
             "priority",

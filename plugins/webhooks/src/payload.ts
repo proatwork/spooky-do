@@ -58,8 +58,13 @@ export const webhookPayloadSchema = z
         id: z.string(),
         ref: z.string().describe("The task number, e.g. `PLAT-7`."),
         title: z.string(),
-        status: z.string().describe("The column it's in now."),
+        status: z.string().describe("The column it's in now (it may have moved again since)."),
         statusCategory: category,
+        toStatus: z
+          .string()
+          .nullable()
+          .describe("`task.status_changed`: the column this change moved it to."),
+        toStatusCategory: category.nullable(),
         fromStatus: z.string().nullable().describe("`task.status_changed`: the column it left."),
         fromStatusCategory: category.nullable(),
         priority: z.string(),
@@ -108,6 +113,8 @@ export const examplePayload: WebhookPayload = {
     title: "Fix login",
     status: "Done",
     statusCategory: "done",
+    toStatus: "Done",
+    toStatusCategory: "done",
     fromStatus: "In progress",
     fromStatusCategory: "in_progress",
     priority: "high",

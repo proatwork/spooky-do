@@ -1238,6 +1238,8 @@ Comment bodies are cut at 2000 characters. Payloads never carry file contents.
     "title": "Fix login",
     "status": "Done",
     "statusCategory": "done",
+    "toStatus": "Done",
+    "toStatusCategory": "done",
     "fromStatus": "In progress",
     "fromStatusCategory": "in_progress",
     "priority": "high",

@@ -101,6 +101,30 @@
                 "cancelled"
               ]
             },
+            "toStatus": {
+              "description": "`task.status_changed` only: the column this change moved it to.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toStatusCategory": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "todo",
+                    "in_progress",
+                    "done",
+                    "cancelled"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "fromColumnId": {
               "type": [
                 "string",
@@ -163,6 +187,8 @@
             "columnId",
             "status",
             "statusCategory",
+            "toStatus",
+            "toStatusCategory",
             "fromColumnId",
             "fromStatus",
             "fromStatusCategory",

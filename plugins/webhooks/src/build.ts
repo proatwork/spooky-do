@@ -59,6 +59,8 @@ export function buildPayload(
           title: task.title,
           status: task.status,
           statusCategory: task.statusCategory,
+          toStatus: task.toStatus,
+          toStatusCategory: task.toStatusCategory,
           fromStatus: task.fromStatus,
           fromStatusCategory: task.fromStatusCategory,
           priority: task.priority,
