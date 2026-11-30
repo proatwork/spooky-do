@@ -6,7 +6,7 @@ import { SEARCH_DEBOUNCE_MS } from "@ppm/shared";
 import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import type { TFunction } from "i18next";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, unwrap } from "./api";
 
 type SearchEndpoint = (typeof api.api)["search"];
@@ -20,6 +20,8 @@ export interface SearchParams {
   workspace?: string;
   project?: string;
   comments?: boolean;
+  /** A key prefix the results live under, e.g. the project's tasks, so their refreshes apply. */
+  under?: readonly string[];
 }
 
 /** The browser's time zone, for relative dates when the profile has none (research R7). */
@@ -34,7 +36,7 @@ export const searchKeys = {
 /** Pages of results; each query cancels when a newer one replaces it (research R9). */
 export const searchQuery = (p: SearchParams) =>
   infiniteQueryOptions({
-    queryKey: searchKeys.page(p),
+    queryKey: [...(p.under ?? []), ...searchKeys.page(p)],
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last: SearchPage) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
@@ -95,4 +97,30 @@ export function problemText(t: TFunction, p: SearchProblem): string {
     default:
       return p.raw;
   }
+}
+
+/**
+ * A search box kept in step with a query in the address (spec FR-004): what's typed settles into
+ * the address through `write`, and a change made elsewhere (a link, Back, the palette's "See all
+ * results") replaces what's in the box. `lastWritten` tells the two apart, so neither undoes the
+ * other.
+ */
+export function useQueryText(urlQ: string, write: (q: string) => void) {
+  const [text, setText] = useState(urlQ);
+  const settled = useDebounced(text.trim());
+  const lastWritten = useRef(urlQ);
+  // From the address: a value this box didn't write replaces the text.
+  useEffect(() => {
+    if (urlQ === lastWritten.current) return;
+    lastWritten.current = urlQ;
+    setText(urlQ);
+  }, [urlQ]);
+  // To the address: once typing settles on something new.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `write` may change identity each render
+  useEffect(() => {
+    if (settled === lastWritten.current) return;
+    lastWritten.current = settled;
+    write(settled);
+  }, [settled]);
+  return { text, setText };
 }

@@ -112,8 +112,9 @@ describe("the palette", () => {
     expect(await screen.findByText("No label called vendor.")).toBeTruthy();
     fireEvent.change(input, { target: { value: "ONB-7" } });
     await waitFor(() => expect(screen.queryByText("No label called vendor.")).toBeNull());
-    // The jump has arrived: no list, no "nothing matches".
-    expect(await screen.findByText("0 results")).toBeTruthy();
+    // The jump is the first option, and Enter opens it.
+    const option = await screen.findByRole("option", { name: "ONB-7" });
+    expect(option.getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(input, { key: "Enter" });
     await waitFor(() => expect(router.state.location.pathname).toBe("/workspace/eng/t/ONB-7"));
   });
@@ -260,5 +261,28 @@ describe("the search page (US4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
     expect(await screen.findByText("ONB-9")).toBeTruthy();
     expect(calls).toBe(2);
+  });
+});
+
+describe("the query in the address (FR-004)", () => {
+  it("follows a change made elsewhere instead of writing the old text back", async () => {
+    const calls = mockFetch(
+      projectHandlers([], {
+        extra: {
+          "GET /api/search": (_b, url) =>
+            page([result({ ref: "ONB-1", title: `For ${url.searchParams.get("q")}` })]),
+        },
+      }),
+    );
+    const { router } = renderApp("/search?q=foo");
+    const box = (await screen.findByRole("searchbox", {
+      name: "Search tasks",
+    })) as HTMLInputElement;
+    expect(box.value).toBe("foo");
+    await router.navigate({ to: "/search", search: { q: "bar" } });
+    await waitFor(() => expect(box.value).toBe("bar"));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(router.state.location.search).toMatchObject({ q: "bar" });
+    expect(callsTo(calls, "GET", "/api/search").at(-1)?.search).toContain("q=bar");
   });
 });

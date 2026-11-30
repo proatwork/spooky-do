@@ -4,7 +4,13 @@
  * (`withChipValues`) and shows what the text says (`chipValues`), so typing and choosing stay in
  * step. Escape or the clear button empties it.
  */
-import { CHIP_FILTERS, chipValues, parseQuery, withChipValues } from "@ppm/shared";
+import {
+  CHIP_FILTERS,
+  chipValues,
+  MAX_QUERY_LENGTH,
+  parseQuery,
+  withChipValues,
+} from "@ppm/shared";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronIcon, CloseIcon } from "../icons";
@@ -53,6 +59,7 @@ export function FilterBar({
           id={inputId}
           type="search"
           value={value}
+          maxLength={MAX_QUERY_LENGTH}
           aria-label={label ?? t("search.filter.placeholder")}
           placeholder={placeholder ?? t("search.filter.placeholder")}
           onChange={(e) => onChange(e.target.value)}

@@ -49,7 +49,9 @@ function AppLayout() {
   useSaveTimeZone(me?.user.timeZone);
   // Feature 010 FR-001: global search from every signed-in page.
   const [searching, setSearching] = useState(false);
-  useSearchHotkeys(useCallback(() => setSearching(true), []));
+  const openSearch = useCallback(() => setSearching(true), []);
+  // No palette during onboarding: the keys keep their meaning there.
+  useSearchHotkeys(pathname === ONBOARDING_PATH ? null : openSearch);
 
   const shownNotices = <AccessNotice notices={notices} onDismiss={dismiss} />;
   if (pathname === ONBOARDING_PATH) {

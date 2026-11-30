@@ -64,7 +64,29 @@ data-model.md, contracts/http-api.md.
 
 - [X] T013 [P] Bench in `apps/server/test/bench/search.test.ts`: 10,000 tasks and 50,000 comments, with free text, filters only and combined, timed against 200 ms (project) and 300 ms (global) (SC-002).
 - [X] T014 Full gates: `pnpm check`, `typecheck`, `build`, `openapi:check`, `i18n:check`, `test`.
-- [ ] T015 Reviewers per the owner's CLAUDE.md. Fix real issues and list the skipped ones.
+- [X] T015 Reviewers per the owner's CLAUDE.md. Fix real issues and list the skipped ones.
+
+*Polish notes:*
+- *T014: `pnpm check`, `typecheck`, `build`, `openapi:check` and `i18n:check` (communication tables included) are green; 117 shared, 640 web and 679 server tests pass. No E2E (owner).*
+- *T015: three server reviewers (compiler, search repository and route, migration) and three web reviewers (palette, project filter, search page). Fixed:*
+  - *board reference queries;*
+  - *`-due:overdue` and undated tasks;*
+  - *`parent:` across workspaces;*
+  - *a 20-filter cap against D1's parameter limit;*
+  - *impossible dates;*
+  - *the paging cap;*
+  - *ambiguous jumps;*
+  - *placeholder results shown for a newer query;*
+  - *address sync both ways (`useQueryText`);*
+  - *filtered board drags using the filtered cache keys;*
+  - *the filtered list refreshing with the project's tasks;*
+  - *the jump shown as the first option;*
+  - *keyboard scrolling;*
+  - *IME Enter;*
+  - *hotkeys during onboarding;*
+  - *errors.*
+- *Accepted: non-ASCII column and people names match only in the case typed, because SQLite's `lower()` folds ASCII only. Labels use 009's stored key and fold fully.*
+- *The task-number jump is offered as the first option rather than opening without a list, so keyboard and screen-reader users can see what Enter will do.*
 
 ## Dependencies
 

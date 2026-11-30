@@ -6,6 +6,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { problemText, type SearchResult, searchQuery } from "../../lib/search";
 import { TaskDrawerLink } from "../../lib/task-drawer";
+import { taskKeys } from "../../lib/tasks";
 import { StatusIcon } from "../icons";
 import { Button } from "../ui/button";
 import { Highlighted } from "./Highlighted";
@@ -88,7 +89,16 @@ export function FilteredTree({
   q: string;
 }) {
   const { t } = useTranslation();
-  const results = useInfiniteQuery(searchQuery({ q, workspace: workspaceId, project: projectKey }));
+  // Kept under the project's task keys, so edits and live updates that refresh the project's
+  // tasks refresh the filtered list too.
+  const results = useInfiniteQuery(
+    searchQuery({
+      q,
+      workspace: workspaceId,
+      project: projectKey,
+      under: taskKeys.project(workspaceId, projectKey),
+    }),
+  );
   const pages = results.data?.pages ?? [];
   const items = pages.flatMap((p) => p.items);
   const first = pages[0];

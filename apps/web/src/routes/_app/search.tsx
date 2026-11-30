@@ -6,15 +6,16 @@
 import { PRIORITIES, STATUS_CATEGORIES } from "@ppm/shared";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { type ChipOptions, FilterBar } from "../../components/search/FilterBar";
 import { resultLink, SearchResultRow } from "../../components/search/SearchResultRow";
 import { Button } from "../../components/ui/button";
 import { PageHeader } from "../../components/ui/page-header";
 import { usePriorityLabel } from "../../components/ui/priority";
+import { ApiError } from "../../lib/api";
 import { meQuery } from "../../lib/me";
-import { problemText, type SearchResult, searchQuery, useDebounced } from "../../lib/search";
+import { problemText, type SearchResult, searchQuery, useQueryText } from "../../lib/search";
 
 export interface SearchPageSearch {
   q?: string;
@@ -61,15 +62,11 @@ function SearchPage() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const me = useQuery(meQuery);
-  const [text, setText] = useState(search.q ?? "");
-  const q = useDebounced(text.trim());
   const chips = useGlobalChips();
-
-  // The typed query reaches the address once it settles (FR-004).
-  useEffect(() => {
-    if (q === (search.q ?? "")) return;
+  // The box and the address stay in step both ways (FR-004).
+  const { text, setText } = useQueryText(search.q ?? "", (q) => {
     void navigate({ search: (prev) => ({ ...prev, q: q || undefined }), replace: true });
-  }, [q, search.q, navigate]);
+  });
 
   const results = useInfiniteQuery({
     ...searchQuery({
@@ -79,7 +76,15 @@ function SearchPage() {
     }),
     enabled: Boolean(search.q),
   });
-  const pages = results.data?.pages ?? [];
+  // Nothing typed: nothing shown, not the last search's results (kept as placeholder data).
+  const pages = search.q ? (results.data?.pages ?? []) : [];
+  const loading = Boolean(search.q) && (!results.data || results.isPlaceholderData);
+  // A workspace from an old link that isn't visible any more: search all of them instead.
+  useEffect(() => {
+    if (search.workspace && results.error instanceof ApiError && results.error.status === 404) {
+      void navigate({ search: (prev) => ({ ...prev, workspace: undefined }), replace: true });
+    }
+  }, [results.error, search.workspace, navigate]);
   const items = pages.flatMap((p) => p.items);
   const first = pages[0];
   const workspaces = me.data?.workspaces ?? [];
@@ -137,11 +142,13 @@ function SearchPage() {
       <p role="status" aria-live="polite" className="text-sm text-muted">
         {!search.q
           ? t("search.hint")
-          : !first
-            ? t("search.searching")
-            : items.length === 0
-              ? t("search.noResults")
-              : t("search.count", { count: first.total })}
+          : results.isError && !results.data
+            ? t("common.unexpectedError")
+            : loading || !first
+              ? t("search.searching")
+              : items.length === 0
+                ? t("search.noResults")
+                : t("search.count", { count: first.total })}
       </p>
       {first && first.problems.length > 0 ? (
         <ul className="text-sm text-muted">
@@ -169,7 +176,7 @@ function SearchPage() {
           </ul>
         </section>
       ))}
-      {results.hasNextPage ? (
+      {results.hasNextPage && !loading ? (
         <div>
           <Button
             variant="secondary"

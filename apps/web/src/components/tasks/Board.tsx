@@ -149,7 +149,9 @@ export function Board({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const columnKey = (columnId: string) => taskKeys.column(workspaceId, projectKey, columnId);
+  // Filtered columns have their own pages (feature 010): drags read and write the ones shown.
+  const columnKey = (columnId: string) =>
+    taskKeys.column(workspaceId, projectKey, columnId, q.trim());
   const itemsOf = (columnId: string) =>
     columnItems(queryClient.getQueryData<InfiniteData<TaskPage>>(columnKey(columnId)));
   /** Every column with cards on screen: the live ones and those being removed. */
@@ -233,8 +235,9 @@ export function Board({
         after: toEnd ? null : (list[at + 1]?.ref ?? null),
       });
       cacheTask(queryClient, workspaceId, projectKey, saved);
-      // Done-ness changed: the ancestors' progress on other cards and pages changed too.
-      if (saved.parentId && saved.statusCategory !== task.statusCategory) {
+      // Done-ness changed: the ancestors' progress on other cards and pages changed too. A
+      // filtered board refetches too: the moved card may no longer match (feature 010 US2-6).
+      if (q.trim() || (saved.parentId && saved.statusCategory !== task.statusCategory)) {
         void queryClient.invalidateQueries({ queryKey: taskKeys.project(workspaceId, projectKey) });
         void queryClient.invalidateQueries({ queryKey: ["task", workspaceId] });
       }

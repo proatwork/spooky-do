@@ -6,11 +6,10 @@
 import { PRIORITIES } from "@ppm/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { labelsQuery } from "../../lib/labels";
 import type { Column } from "../../lib/projects";
-import { useDebounced } from "../../lib/search";
+import { useQueryText } from "../../lib/search";
 import { membersQuery } from "../../lib/workspaces";
 import { usePriorityLabel } from "../ui/priority";
 import { type ChipOptions, FilterBar } from "./FilterBar";
@@ -26,18 +25,13 @@ export function useProjectFilter(): ProjectFilterState {
   const search = useSearch({ strict: false }) as { q?: string };
   const navigate = useNavigate();
   const q = search.q ?? "";
-  const [text, setText] = useState(q);
-  const settled = useDebounced(text.trim());
-  // The address changes elsewhere (Back, a link): the box follows.
-  useEffect(() => setText((current) => (current.trim() === q ? current : q)), [q]);
-  useEffect(() => {
-    if (settled === q) return;
+  const { text, setText } = useQueryText(q, (next) => {
     void navigate({
       to: ".",
-      search: (prev: Record<string, unknown>) => ({ ...prev, q: settled || undefined }),
+      search: (prev: Record<string, unknown>) => ({ ...prev, q: next || undefined }),
       replace: true,
     });
-  }, [settled, q, navigate]);
+  });
   return { q, text, setText };
 }
 

@@ -1,8 +1,8 @@
 /**
- * Global search (feature 010 User Story 1, FR-001, research R9): a dialog with a combobox over
- * the results. Arrow keys move, Enter opens, Escape closes. A query that is only a task number
- * opens that task. Results come in as you type (debounced), and only the latest query's results
- * are ever shown.
+ * Global search (feature 010 User Story 1, FR-001, FR-007, research R9): a dialog with a combobox
+ * over the results. Arrow keys move, Enter opens the active option, Escape closes. A task number
+ * that resolves is the first option. Results come in as you type (debounced), and only the
+ * current query's results are ever shown or opened.
  */
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { MAX_QUERY_LENGTH } from "@ppm/shared";
@@ -12,6 +12,9 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { problemText, searchQuery, useDebounced } from "../../lib/search";
 import { resultLink, SearchResultRow } from "./SearchResultRow";
+
+const OPTION_CLASS = "cursor-default rounded-md px-3 py-2";
+const ACTIVE_CLASS = "bg-hover outline-2 outline-focus outline-solid -outline-offset-2";
 
 export function SearchPalette({
   open,
@@ -26,30 +29,42 @@ export function SearchPalette({
   const [text, setText] = useState("");
   const [comments, setComments] = useState(false);
   const [active, setActive] = useState(0);
+  // Whether the last move came from the pointer, which shouldn't scroll the list.
+  const [pointer, setPointer] = useState(false);
   const q = useDebounced(text.trim());
   const results = useInfiniteQuery({
     ...searchQuery({ q, comments }),
     enabled: open && q !== "",
   });
-  const page = results.data?.pages[0];
-  // Shown only for the query typed now (spec Edge Cases "Typing fast").
-  const current = q === text.trim() ? page : undefined;
-  const items = current?.items ?? [];
+  // Only the query typed now, never an earlier one kept as placeholder (spec Edge Cases).
+  const current =
+    q !== "" && q === text.trim() && !results.isPlaceholderData
+      ? results.data?.pages[0]
+      : undefined;
   const jump = current?.jump ?? null;
+  const items = current?.items ?? [];
+  const offset = jump ? 1 : 0;
+  const optionCount = items.length + offset;
+  const activeIndex = Math.min(active, Math.max(optionCount - 1, 0));
+  const optionId = (i: number) => `${listId}-${i}`;
 
-  // A new query or toggle starts again at the first result.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the search changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts at the top
   useEffect(() => setActive(0), [q, comments]);
   useEffect(() => {
     if (!open) setText("");
   }, [open]);
+  // Keyboard moves keep the active option in sight (WCAG 2.4.11).
+  useEffect(() => {
+    if (pointer || optionCount === 0) return;
+    document.getElementById(optionId(activeIndex))?.scrollIntoView?.({ block: "nearest" });
+  });
 
   function close() {
     onOpenChange(false);
   }
 
-  function openActive() {
-    if (jump) {
+  function openOption(index: number) {
+    if (jump && index === 0) {
       close();
       void navigate({
         to: "/workspace/$id/t/$ref",
@@ -57,21 +72,22 @@ export function SearchPalette({
       });
       return;
     }
-    const chosen = items[active];
+    const chosen = items[index - offset];
     if (!chosen) return;
     close();
     void navigate(resultLink(chosen));
   }
 
-  const optionId = (i: number) => `${listId}-${i}`;
   const status =
     q === ""
       ? t("search.hint")
-      : !current
-        ? t("search.searching")
-        : items.length === 0 && !jump
-          ? t("search.noResults")
-          : t("search.count", { count: current.total });
+      : results.isError && !results.isFetching
+        ? t("common.unexpectedError")
+        : !current
+          ? t("search.searching")
+          : optionCount === 0
+            ? t("search.noResults")
+            : t("search.count", { count: current.total + offset });
 
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -84,25 +100,29 @@ export function SearchPalette({
               // biome-ignore lint/a11y/noAutofocus: the dialog exists to type a search
               autoFocus
               role="combobox"
-              aria-expanded={items.length > 0}
+              aria-expanded={optionCount > 0}
               aria-controls={listId}
               aria-autocomplete="list"
-              aria-activedescendant={items.length > 0 ? optionId(active) : undefined}
+              aria-activedescendant={optionCount > 0 ? optionId(activeIndex) : undefined}
               aria-label={t("search.placeholder")}
               placeholder={t("search.placeholder")}
               maxLength={MAX_QUERY_LENGTH}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
+                // An IME confirming a word isn't a choice.
+                if (e.nativeEvent.isComposing) return;
                 if (e.key === "ArrowDown") {
                   e.preventDefault();
-                  setActive((i) => Math.min(i + 1, Math.max(items.length - 1, 0)));
+                  setPointer(false);
+                  setActive(Math.min(activeIndex + 1, Math.max(optionCount - 1, 0)));
                 } else if (e.key === "ArrowUp") {
                   e.preventDefault();
-                  setActive((i) => Math.max(i - 1, 0));
+                  setPointer(false);
+                  setActive(Math.max(activeIndex - 1, 0));
                 } else if (e.key === "Enter") {
                   e.preventDefault();
-                  openActive();
+                  openOption(activeIndex);
                 }
               }}
               className="min-h-10 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-muted"
@@ -116,10 +136,10 @@ export function SearchPalette({
                 />
                 {t("search.includeComments")}
               </label>
-              {q ? (
+              {text.trim() ? (
                 <Link
                   to="/search"
-                  search={{ q, ...(comments ? { comments: true } : {}) }}
+                  search={{ q: text.trim(), ...(comments ? { comments: true } : {}) }}
                   onClick={close}
                   className="text-accent"
                 >
@@ -144,25 +164,44 @@ export function SearchPalette({
             aria-label={t("search.resultsLabel")}
             className="min-h-0 flex-1 overflow-y-auto p-2"
           >
-            {items.map((result, i) => (
+            {jump ? (
               <div
-                key={result.task.id}
-                id={optionId(i)}
+                id={optionId(0)}
                 role="option"
-                aria-selected={i === active}
+                aria-selected={activeIndex === 0}
                 tabIndex={-1}
-                onMouseMove={() => setActive(i)}
-                onClick={() => {
-                  setActive(i);
-                  close();
-                  void navigate(resultLink(result));
+                onMouseMove={() => {
+                  setPointer(true);
+                  setActive(0);
                 }}
+                onClick={() => openOption(0)}
                 onKeyDown={() => {}}
-                className={`cursor-default rounded-md px-3 py-2 ${i === active ? "bg-hover outline-2 outline-focus outline-solid -outline-offset-2" : ""}`}
+                className={`${OPTION_CLASS} ${activeIndex === 0 ? ACTIVE_CLASS : ""}`}
               >
-                <SearchResultRow result={result} showWorkspace />
+                <span className="font-mono text-sm">{jump.ref}</span>
               </div>
-            ))}
+            ) : null}
+            {items.map((result, i) => {
+              const index = i + offset;
+              return (
+                <div
+                  key={result.task.id}
+                  id={optionId(index)}
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  tabIndex={-1}
+                  onMouseMove={() => {
+                    setPointer(true);
+                    setActive(index);
+                  }}
+                  onClick={() => openOption(index)}
+                  onKeyDown={() => {}}
+                  className={`${OPTION_CLASS} ${index === activeIndex ? ACTIVE_CLASS : ""}`}
+                >
+                  <SearchResultRow result={result} showWorkspace />
+                </div>
+              );
+            })}
           </div>
         </BaseDialog.Popup>
       </BaseDialog.Portal>
@@ -181,16 +220,21 @@ function typing(target: EventTarget | null): boolean {
   );
 }
 
-/** `mod+K` anywhere, and `/` outside text fields, open the palette (spec FR-001). */
-export function useSearchHotkeys(open: () => void) {
+/**
+ * `mod+K` anywhere, and `/` outside text fields, open the palette (spec FR-001). `open` is null
+ * where there's no palette (onboarding), so the keys keep their usual meaning there.
+ */
+export function useSearchHotkeys(open: (() => void) | null) {
   useEffect(() => {
+    if (!open) return;
+    const openPalette = open;
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        open();
+        openPalette();
       } else if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !typing(e.target)) {
         e.preventDefault();
-        open();
+        openPalette();
       }
     }
     window.addEventListener("keydown", onKey);
