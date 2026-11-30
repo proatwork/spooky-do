@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - plugins/*
 
 # Supply chain (constitution Platform Constraints, research R1):
 # a dependency version must be at least 7 days old before it can be installed.

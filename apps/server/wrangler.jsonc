@@ -62,6 +62,8 @@
   // Feature 009: `ppm-workflow` re-maps tasks after column and template changes, and announces
   // template changes to open boards (research R5, R9). One message and one consumer at a time,
   // so re-maps of one template never overlap.
+  // Feature 011: each plugin is its own Worker, reached only through its service binding (IV).
+  "services": [{ "binding": "PLUGIN_SAMPLE", "service": "ppm-plugin-sample" }],
   "queues": {
     "producers": [
       { "binding": "EVENTS", "queue": "ppm-events" },

@@ -1,4 +1,5 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { build } from "esbuild";
 import { defineConfig } from "vitest/config";
 
 /** Test-only secrets. Real deployments set these with `wrangler secret put`. */
@@ -8,14 +9,40 @@ const TEST_SECRETS = {
   SETUP_CODE: "test-code-123",
 };
 
+/** Feature 011: the plugins the core binds, bundled so the test runtime can run them as Workers. */
+const PLUGINS = [{ name: "ppm-plugin-sample", entry: "../../plugins/sample/src/index.ts" }];
+
+async function bundlePlugins() {
+  return Promise.all(
+    PLUGINS.map(async (p) => {
+      const out = await build({
+        entryPoints: [p.entry],
+        bundle: true,
+        format: "esm",
+        platform: "neutral",
+        target: "es2024",
+        write: false,
+      });
+      return {
+        name: p.name,
+        modules: true,
+        compatibilityDate: "2026-11-01",
+        script: out.outputFiles[0]?.text ?? "",
+      };
+    }),
+  );
+}
+
 export default defineConfig(async () => {
   const migrations = await readD1Migrations("./migrations");
+  const pluginWorkers = await bundlePlugins();
   return {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: {
           bindings: { ...TEST_SECRETS, TEST_MIGRATIONS: migrations },
+          workers: pluginWorkers,
         },
       }),
     ],
