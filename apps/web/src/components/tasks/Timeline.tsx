@@ -24,7 +24,7 @@ import {
   timelineQuery,
   useTimelineFilter,
 } from "../../lib/timeline";
-import { membersQuery } from "../../lib/workspaces";
+import { membersQuery, peopleOf } from "../../lib/workspaces";
 import { Button } from "../ui/button";
 import type { MentionContext } from "../ui/inline-markdown";
 import type { Mentionable } from "../ui/mention-textarea";
@@ -97,7 +97,7 @@ export function Timeline({
     () => ({ workspaceId, people: maps.people, formerMember: t("tasks.noLongerInWorkspace") }),
     [workspaceId, maps.people, t],
   );
-  const people: Mentionable[] = (members.data ?? []).map((m) => ({
+  const people: Mentionable[] = peopleOf(members.data).map((m) => ({
     userId: m.userId,
     name: m.name,
     image: m.image,

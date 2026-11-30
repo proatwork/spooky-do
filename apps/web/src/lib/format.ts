@@ -18,3 +18,13 @@ export function formatDateTime(epochMs: number): string {
     timeStyle: DATE_TIME_TIME_STYLE,
   }).format(new Date(epochMs));
 }
+
+/** A short list such as "Read tasks, Write comments", for items that are phrases themselves. */
+const LIST_STYLE = "short";
+const LIST_TYPE = "unit";
+
+export function formatList(items: readonly string[]): string {
+  return new Intl.ListFormat(i18next.language, { style: LIST_STYLE, type: LIST_TYPE }).format(
+    items,
+  );
+}

@@ -73,10 +73,17 @@ afterEach(() => {
 });
 
 describe("workspace sidebar", () => {
-  it("shows a member Home, Members, Labels and Workflows, marking the current page", async () => {
+  it("shows a member Home, Members, Labels, Workflows and Plugins, marking the current page", async () => {
     shell("/workspace/hr/members");
     const nav = await main();
-    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members", "Labels", "Workflows"]);
+    expect(linkNames(nav)).toEqual([
+      "Home",
+      "My tasks",
+      "Members",
+      "Labels",
+      "Workflows",
+      "Plugins",
+    ]);
     expect(within(nav).getByRole("link", { name: "Members" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -94,6 +101,7 @@ describe("workspace sidebar", () => {
       "Members",
       "Labels",
       "Workflows",
+      "Plugins",
       "Settings",
       "Audit log",
     ]);
@@ -143,7 +151,14 @@ describe("workspace sidebar", () => {
   it("keeps the last workspace's pages on pages outside a workspace", async () => {
     shell("/profile", { lastWorkspaceId: "hr" });
     const nav = await main();
-    expect(linkNames(nav)).toEqual(["Home", "My tasks", "Members", "Labels", "Workflows"]);
+    expect(linkNames(nav)).toEqual([
+      "Home",
+      "My tasks",
+      "Members",
+      "Labels",
+      "Workflows",
+      "Plugins",
+    ]);
   });
 });
 

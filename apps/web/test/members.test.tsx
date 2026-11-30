@@ -135,6 +135,23 @@ describe("members page", () => {
     expect(await screen.findByText("Bo Li")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Leave workspace" })).toBeNull();
   });
+
+  it('shows a plugin\'s member as "{plugin} (Plugin)", with no email, role or remove', async () => {
+    setup("admin", {
+      "GET /api/workspaces/hr/members": () =>
+        json([
+          { ...member("u1", "Ana Pop", "admin"), robot: false },
+          { ...member("r1", "Sample", "member"), email: "r1@robots.invalid", robot: true },
+        ]),
+    });
+    renderApp("/workspace/hr/members");
+    const row = await rowOf("Sample (Plugin)");
+    expect(row.queryByText("r1@robots.invalid")).toBeNull();
+    expect(row.queryByRole("combobox")).toBeNull();
+    expect(row.queryByRole("button", { name: "Remove" })).toBeNull();
+    // People keep their controls.
+    expect((await rowOf("Ana Pop (you)")).getByRole("combobox")).toBeTruthy();
+  });
 });
 
 describe("workspace settings", () => {

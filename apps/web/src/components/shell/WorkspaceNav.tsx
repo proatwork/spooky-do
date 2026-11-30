@@ -188,6 +188,11 @@ function WorkspacePages({ workspace }: { workspace: MeWorkspace }) {
           {t("workspace.workflows")}
         </NavLink>
       </li>
+      <li>
+        <NavLink to="/workspace/$id/plugins" params={params}>
+          {t("workspace.plugins")}
+        </NavLink>
+      </li>
       {workspace.role === "admin" ? (
         <>
           <li>

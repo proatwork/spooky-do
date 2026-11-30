@@ -113,6 +113,36 @@ describe.each<Layout>(["chips", "panel"])("task properties as %s", (layout) => {
     expect(await within(box).findByRole("button", { name: "Assignees: Bo Li" })).toBeTruthy();
   });
 
+  it("leaves plugins' members out of the people picker", async () => {
+    const { container } = open(layout, {
+      "GET /api/workspaces/eng/members": () =>
+        json([
+          {
+            userId: "u1",
+            name: "Ana Pop",
+            email: "ana@example.com",
+            image: null,
+            position: null,
+            role: "member",
+            robot: false,
+          },
+          {
+            userId: "r1",
+            name: "Sample",
+            email: "r1@robots.invalid",
+            image: null,
+            position: null,
+            role: "member",
+            robot: true,
+          },
+        ]),
+    });
+    const box = await container();
+    fireEvent.click(await within(box).findByRole("button", { name: "Assignees: Unassigned" }));
+    expect(await screen.findByRole("option", { name: "Ana Pop" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Sample" })).toBeNull();
+  });
+
   it("sets and clears the due date", async () => {
     const { calls, container } = open(layout, {
       [`PATCH ${TASK}`]: (body) => json({ task: { ...laptop, ...(body as object) } }),

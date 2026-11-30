@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { labelsQuery } from "../../lib/labels";
 import type { Column } from "../../lib/projects";
 import { useQueryText } from "../../lib/search";
-import { membersQuery } from "../../lib/workspaces";
+import { membersQuery, peopleOf } from "../../lib/workspaces";
 import { usePriorityLabel } from "../ui/priority";
 import { type ChipOptions, FilterBar } from "./FilterBar";
 
@@ -51,7 +51,7 @@ export function ProjectFilter({
   const options: ChipOptions = {
     assignee: [
       { value: "me", label: t("search.filter.me") },
-      ...(members.data ?? []).map((m) => ({ value: m.email, label: m.name })),
+      ...peopleOf(members.data).map((m) => ({ value: m.email, label: m.name })),
     ],
     status: columns.map((c) => ({ value: c.name, label: c.name })),
     priority: PRIORITIES.map((p) => ({ value: p, label: priorityLabel(p) })),

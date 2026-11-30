@@ -44,6 +44,11 @@ export const membersQuery = (id: string) =>
     queryFn: () => unwrap<Member[]>(api.api.workspaces[":id"].members.$get({ param: { id } })),
   });
 
+/** The members who are people: plugins' own members are left out of every person picker (011). */
+export function peopleOf(members: readonly Member[] | undefined): Member[] {
+  return (members ?? []).filter((m) => !m.robot);
+}
+
 export const invitationsQuery = (id: string) =>
   queryOptions({
     queryKey: workspaceKeys.invitations(id),

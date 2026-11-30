@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callsTo, json, mockFetch, renderApp } from "./helpers";
 import { projectHandlers, task } from "./support/projects";
-import { changeEntry, commentEntry, page } from "./support/timeline";
+import { changeEntry, commentEntry, PEOPLE, page } from "./support/timeline";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -312,5 +312,63 @@ describe("comment counts", () => {
     );
     renderApp("/workspace/eng/p/ONB/list");
     expect(await screen.findByRole("img", { name: "1 comment" })).toBeTruthy();
+  });
+});
+
+describe("plugins on the timeline (feature 011)", () => {
+  const ROBOT = { id: "r1", name: "Sample", image: null, inWorkspace: true };
+
+  it("credits a plugin's change to it, via a plugin", async () => {
+    open([changeEntry("task.updated", { priority: "high" }, { actorId: "r1", via: "plugin" })], {
+      extra: {
+        [`GET ${TIMELINE}`]: () =>
+          json(
+            page(
+              [changeEntry("task.updated", { priority: "high" }, { actorId: "r1", via: "plugin" })],
+              {
+                people: { ...PEOPLE, r1: ROBOT },
+              },
+            ),
+          ),
+      },
+    });
+    const activity = await region();
+    expect(await within(activity).findByText("via a plugin")).toBeTruthy();
+    expect(within(activity).getByText(/^Sample /)).toBeTruthy();
+  });
+
+  it("leaves plugins' members out of mention suggestions", async () => {
+    open([changeEntry("task.created")], {
+      extra: {
+        "GET /api/workspaces/eng/members": () =>
+          json([
+            {
+              userId: "u2",
+              name: "Bo Li",
+              email: "bo@example.com",
+              image: null,
+              position: null,
+              role: "member",
+              robot: false,
+            },
+            {
+              userId: "r1",
+              name: "Sample",
+              email: "r1@robots.invalid",
+              image: null,
+              position: null,
+              role: "member",
+              robot: true,
+            },
+          ]),
+      },
+    });
+    const box = (await composer()) as HTMLTextAreaElement;
+    // The members list loads after the composer.
+    await waitFor(() => {
+      fireEvent.change(box, { target: { value: "@", selectionStart: 1 } });
+      expect(screen.getByRole("option", { name: "Bo Li" })).toBeTruthy();
+    });
+    expect(screen.queryByRole("option", { name: "Sample" })).toBeNull();
   });
 });

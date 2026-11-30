@@ -1,7 +1,8 @@
 /**
  * A workspace's members with their avatars and roles (FR-008b, FR-013). Admins change roles and
  * remove members here (spec User Story 6); the server refuses removing or demoting the last
- * admin (LAST_WORKSPACE_ADMIN), and its sentence is shown as is.
+ * admin (LAST_WORKSPACE_ADMIN), and its sentence is shown as is. A plugin's own member shows as
+ * "{plugin} (Plugin)", with no email, role or remove controls (feature 011).
  */
 import type { WorkspaceRole } from "@ppm/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +24,8 @@ import { Button } from "../ui/button";
 import { ConfirmDialog } from "../ui/confirm-dialog";
 import { ErrorText } from "../ui/field";
 import { ErrorState, Skeleton } from "../ui/states";
+
+const ROW_CLASS = "flex scroll-mt-20 flex-wrap items-center gap-3 px-4 py-3 target:bg-accent-soft";
 
 /** Rejects with the sentence to show, for ConfirmDialog and inline errors. */
 function withMessage(error: unknown, fallback: string): Error {
@@ -106,12 +109,19 @@ export function MemberList({
       <ul className="divide-y divide-line rounded-lg border border-line bg-surface-raised">
         {members.map((m) => {
           const isMe = m.userId === me?.user.id;
+          // A plugin's own member: its name, marked "(Plugin)"; managed in Workspace → Plugins.
+          if (m.robot) {
+            return (
+              <li key={m.userId} id={`member-${m.userId}`} className={ROW_CLASS}>
+                <UserAvatar name={m.name} image={m.image} />
+                <span className="min-w-0 flex-1 basis-40 text-sm font-medium break-words text-ink">
+                  {t("members.robot", { plugin: m.name })}
+                </span>
+              </li>
+            );
+          }
           return (
-            <li
-              key={m.userId}
-              id={`member-${m.userId}`}
-              className="flex scroll-mt-20 flex-wrap items-center gap-3 px-4 py-3 target:bg-accent-soft"
-            >
+            <li key={m.userId} id={`member-${m.userId}`} className={ROW_CLASS}>
               <UserAvatar name={m.name} image={m.image} />
               <div className="flex min-w-0 flex-1 basis-40 flex-col">
                 <span className="text-sm font-medium break-words text-ink">

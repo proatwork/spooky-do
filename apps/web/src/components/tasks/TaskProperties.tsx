@@ -24,7 +24,7 @@ import {
   taskKeys,
 } from "../../lib/tasks";
 import { timelineKeys } from "../../lib/timeline";
-import { membersQuery } from "../../lib/workspaces";
+import { membersQuery, peopleOf } from "../../lib/workspaces";
 import { CalendarIcon, PriorityIcon, StatusIcon } from "../icons";
 import { LabelChip } from "../labels/LabelChips";
 import { LabelPicker } from "../labels/LabelPicker";
@@ -347,7 +347,7 @@ export function TaskProperties({
 
   const taskLabels = labelsOf(task.labelIds, labels.data ?? []);
 
-  const people: Person[] = (members.data ?? []).map((m) => ({
+  const people: Person[] = peopleOf(members.data).map((m) => ({
     userId: m.userId,
     name: m.name,
     image: m.image,

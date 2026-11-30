@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import { type Column, type Project, projectKeys } from "../../lib/projects";
 import { createTaskAtTop } from "../../lib/tasks";
-import { membersQuery } from "../../lib/workspaces";
+import { membersQuery, peopleOf } from "../../lib/workspaces";
 import { Button } from "../ui/button";
 import { AlertDialog, Dialog, DialogActions } from "../ui/dialog";
 import { CONTROL_CLASS, ErrorText, LABEL_CLASS } from "../ui/field";
@@ -74,7 +74,7 @@ export function NewTaskDialog({
   const [busy, setBusy] = useState(false);
   const [discarding, setDiscarding] = useState(false);
 
-  const people: Person[] = (members.data ?? []).map((m) => ({
+  const people: Person[] = peopleOf(members.data).map((m) => ({
     userId: m.userId,
     name: m.name,
     image: m.image,

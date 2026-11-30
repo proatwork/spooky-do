@@ -13,9 +13,9 @@ export const CONTROL_CLASS =
 export const LABEL_CLASS = "text-sm font-medium text-ink";
 
 /** An error sentence under a control, announced when it appears. */
-export function ErrorText({ children }: { children: ReactNode }) {
+export function ErrorText({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <p role="alert" className="text-sm text-danger">
+    <p id={id} role="alert" className="text-sm text-danger">
       {children}
     </p>
   );
