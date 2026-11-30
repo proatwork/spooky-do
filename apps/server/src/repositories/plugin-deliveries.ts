@@ -133,12 +133,14 @@ export async function claimDueDeliveries(
         where id in (select id from (
             select d.id, d.next_attempt_at, row_number() over (
               partition by d.installation_id order by d.next_attempt_at, d.id) as lane
-            from (select id, installation_id, next_attempt_at from plugin_delivery
-              where status = 'pending' and next_attempt_at <= ${now}
-                and attempts < ${PLUGIN_MAX_ATTEMPTS}
-              order by next_attempt_at limit ${limit * CLAIM_CANDIDATES_FACTOR}) d
-            join plugin_installation i on i.id = d.installation_id
-            join organization o on o.id = i.workspace_id and o.archivedAt is null)
+            -- Archived workspaces are filtered before the limit, so their waiting rows can't
+            -- crowd out everyone else's.
+            from (select p.id, p.installation_id, p.next_attempt_at from plugin_delivery p
+              join plugin_installation i on i.id = p.installation_id
+              join organization o on o.id = i.workspace_id and o.archivedAt is null
+              where p.status = 'pending' and p.next_attempt_at <= ${now}
+                and p.attempts < ${PLUGIN_MAX_ATTEMPTS}
+              order by p.next_attempt_at limit ${limit * CLAIM_CANDIDATES_FACTOR}) d)
           where lane <= ${PLUGIN_CALLS_IN_FLIGHT}
           order by next_attempt_at limit ${limit})
         returning id, installation_id, event, payload, attempts`,

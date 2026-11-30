@@ -207,6 +207,87 @@ describe("delivering to plugins (US2)", () => {
     expect(mine(plugin.calls)).toHaveLength(15);
   });
 
+  it("keeps waking itself while one installation's backlog lasts", async () => {
+    const { installation } = await installed();
+    const when = BASE + 20 * 3_600_000;
+    for (let i = 0; i < 25; i++) await seedDelivery(installation, { createdAt: when });
+    const wakes: unknown[] = [];
+    const queue = { send: async (m: unknown) => void wakes.push(m), sendBatch: async () => {} };
+    const plugin = stubPlugin(() => Response.json({}));
+    const env2 = { ...env, PLUGIN_SAMPLE: plugin.fetcher, PLUGIN_QUEUE: queue } as unknown as Env;
+    at(when);
+    // Each wake-up runs one more round, with no cron involved.
+    let rounds = 0;
+    do {
+      wakes.length = 0;
+      await deliverDue(env2);
+      rounds++;
+    } while (wakes.length > 0 && rounds < 10);
+    const left = await env.DB.prepare(
+      "select count(*) as n from plugin_delivery where installation_id = ? and status = 'pending'",
+    )
+      .bind(installation.id)
+      .first<{ n: number }>();
+    expect(left?.n).toBe(0);
+    expect(rounds).toBe(4);
+  });
+
+  it("isn't held up by an archived workspace's waiting backlog", async () => {
+    const archived = await installed();
+    const when = BASE + 30 * 3_600_000;
+    await env.DB.prepare(
+      `with recursive k(i) as (select 1 union all select i + 1 from k where i < 600)
+       insert into plugin_delivery (id, installation_id, change_event_id, event, event_version,
+         idempotency_key, subject_id, sequence, payload, status, attempts, next_attempt_at,
+         created_at, updated_at)
+       select 'arch-' || i, ?1, ?2, 'task.completed', 1, 'k' || i, 's', 1, '{}', 'pending', 0,
+         ?3 - 1000, ?3, ?3 from k`,
+    )
+      .bind(
+        archived.installation.id,
+        await seedDelivery(archived.installation, { status: "delivered" }).then(
+          async (id) =>
+            (
+              await env.DB.prepare("select change_event_id as c from plugin_delivery where id = ?")
+                .bind(id)
+                .first<{ c: string }>()
+            )?.c,
+        ),
+        when,
+      )
+      .run();
+    await env.DB.prepare("update organization set archivedAt = ? where id = ?")
+      .bind(when, archived.t.workspaceId)
+      .run();
+    const live = await installed();
+    const waiting = await seedDelivery(live.installation, { createdAt: when });
+    at(when);
+    await deliverDue(workerEnv(stubPlugin(() => Response.json({})).fetcher));
+    expect((await row(waiting))?.status).toBe("delivered");
+  });
+
+  it("routes ppm-plugins batches to the delivery worker", async () => {
+    const { installation } = await installed();
+    const when = BASE + 40 * 3_600_000;
+    const id = await seedDelivery(installation, { createdAt: when });
+    at(when);
+    const { queue } = await import("../../src/jobs/handlers");
+    let acked = false;
+    await queue(
+      {
+        queue: "ppm-plugins",
+        messages: [{ body: { kind: "deliver" }, ack() {}, retry() {} }],
+        ackAll() {
+          acked = true;
+        },
+        retryAll() {},
+      } as never,
+      workerEnv(stubPlugin(() => Response.json({})).fetcher),
+    );
+    expect(acked).toBe(true);
+    expect((await row(id))?.status).toBe("delivered");
+  });
+
   it("fails a claimed attempt that never recorded an answer instead of retrying it forever", async () => {
     const { installation } = await installed();
     const id = await seedDelivery(installation, { attempts: PLUGIN_MAX_ATTEMPTS });

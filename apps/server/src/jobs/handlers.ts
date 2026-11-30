@@ -104,9 +104,9 @@ export async function scheduled(controller: ScheduledController, workerEnv: Env)
     sweepMoves(workerEnv, controller.scheduledTime),
     pluginCron(workerEnv, controller.scheduledTime),
   ]);
-  const failed = results.find((r) => r.status === "rejected");
-  if (failed) throw failed.reason;
   if (new Date(controller.scheduledTime).getUTCMinutes() % DIGEST_SCAN_EVERY_MINUTES === 0) {
     await workerEnv.EMAIL_QUEUE.send({ kind: "scan" } satisfies EmailJob);
   }
+  const failed = results.find((r) => r.status === "rejected");
+  if (failed) throw failed.reason;
 }

@@ -5,12 +5,7 @@
  * claimed by the minute cron.
  */
 import type { PluginManifest } from "@ppm/plugin-kit";
-import {
-  matchesCron,
-  PLUGIN_ANSWER_MAX_LENGTH,
-  PLUGIN_CALLS_IN_FLIGHT,
-  PLUGIN_DELIVERY_CLAIM,
-} from "@ppm/shared";
+import { matchesCron, PLUGIN_ANSWER_MAX_LENGTH, PLUGIN_CALLS_IN_FLIGHT } from "@ppm/shared";
 import { readConfig } from "../env";
 import { errorMessage } from "../i18n";
 import { PLUGIN_REGISTRY, pluginBinding, registeredPlugin, timeoutFor } from "../plugins/registry";
@@ -187,7 +182,9 @@ export async function deliverDue(env: Env, limit?: number): Promise<{ delivered:
     )
   ).flat();
   await recordOutcomes(env.DB, outcomes, clock().now());
-  if (claimed.length === (limit ?? PLUGIN_DELIVERY_CLAIM)) await wakePlugins(env.PLUGIN_QUEUE);
+  // Claims are capped per installation, so a short claim doesn't mean the backlog is empty:
+  // keep going until a claim comes back empty.
+  await wakePlugins(env.PLUGIN_QUEUE);
   return { delivered: outcomes.filter((o) => o.ok).length };
 }
 
