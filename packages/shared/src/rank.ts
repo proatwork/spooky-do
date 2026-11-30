@@ -18,6 +18,11 @@ export function rankBetween(before: string | null, after: string | null): string
   return generateKeyBetween(before, after);
 }
 
+/** `count` keys after `last` (or from the start), in order: appending tasks to a column. */
+export function ranksAfter(last: string | null, count: number): string[] {
+  return generateNKeysBetween(last, null, count);
+}
+
 /** `count` evenly spaced keys for renumbering a whole column, in order. */
 export function freshRanks(count: number): string[] {
   return generateNKeysBetween(null, null, count);

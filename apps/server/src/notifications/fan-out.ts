@@ -61,7 +61,9 @@ function updateReasons(event: FanOutEvent): NotificationReason[] {
     case "comment.created":
       return ["comment"];
     case "task.moved":
-      // A reorder inside one column isn't a status change (feature 004 research R9).
+      // A reorder inside one column isn't a status change (feature 004 research R9), and a move
+      // made by a workflow change notifies nobody (feature 009 research R5).
+      if (c.reason !== undefined) return [];
       return c.fromColumnId !== undefined && c.fromColumnId === c.columnId ? [] : ["status"];
     case "task.updated": {
       const out: NotificationReason[] = [];

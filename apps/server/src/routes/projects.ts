@@ -4,8 +4,10 @@ import { projectDescriptionSchema, projectKeySchema, projectNameSchema } from "@
 import type { AppEnv } from "../http/context";
 import {
   ColumnSchema,
+  MovingColumnSchema,
   ProjectListItemSchema,
   ProjectSchema,
+  ProjectTemplateSchema,
   projectParams,
 } from "../http/project-schemas";
 import { errorResponses, jsonContent } from "../http/schemas";
@@ -72,7 +74,14 @@ const getRoute = createRoute({
   request: { params: projectParams },
   responses: {
     200: jsonContent(
-      z.object({ project: ProjectSchema, columns: z.array(ColumnSchema), taskCount: z.number() }),
+      z.object({
+        project: ProjectSchema,
+        columns: z.array(ColumnSchema),
+        // Feature 009 contracts "Projects (003, extended)".
+        movingColumns: z.array(MovingColumnSchema),
+        template: ProjectTemplateSchema,
+        taskCount: z.number(),
+      }),
     ),
     ...errorResponses(401, 404),
   },
@@ -135,12 +144,12 @@ export const projectRoutes = new OpenAPIHono<AppEnv>()
     return c.json({ project: publicProject(project), columns }, 201);
   })
   .openapi(getRoute, async (c) => {
-    const { project, columns, taskCount } = await getProjectWithColumns(
+    const { project, ...rest } = await getProjectWithColumns(
       c.env.DB,
       c.var.scope,
       c.req.valid("param").key,
     );
-    return c.json({ project: publicProject(project), columns, taskCount }, 200);
+    return c.json({ project: publicProject(project), ...rest }, 200);
   })
   .openapi(patchRoute, async (c) => {
     const body = c.req.valid("json");

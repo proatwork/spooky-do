@@ -399,6 +399,28 @@ Added by feature 009 ([../../009-labels-templates/contracts/http-api.md](../../0
 Labels and tasks of another workspace answer `NOT_FOUND`. Add and remove publish `TASK_UPDATED`
 and write `label.attached` / `label.detached`. Delete writes the `label.deleted` audit entry.
 
+### Workspace templates and settings
+
+| Method and path | Role | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /workspaces/{id}/templates` | viewer | — | `{ templates: [Template], settings: WorkflowSettings }`: the workspace's templates, then the company's, each by name | — | 3 |
+| `POST /workspaces/{id}/templates` | admin | `{ name, fromTemplateId }` (a template visible here) | 201 `{ template }` | `TEMPLATE_NAME_TAKEN`, `TEMPLATE_LIMIT`, `VALIDATION_FAILED` | 5 |
+| `GET /workspaces/{id}/templates/{tid}` | viewer | — | `{ template }` (workspace, company, or this workspace's detached project's) | — | 3 |
+| `PATCH /workspaces/{id}/templates/{tid}` | admin | `{ name, version }` | `{ template }` | `TEMPLATE_CHANGED` (`details.template`), `TEMPLATE_NAME_TAKEN`, `FORBIDDEN` for company templates | 5 |
+| `DELETE /workspaces/{id}/templates/{tid}` | admin | — | 204 | `TEMPLATE_IN_USE` (`details: { projects: [{ key, name }], isDefault }`) | 5 |
+| `POST /workspaces/{id}/templates/{tid}/columns` | admin | `{ name, category, color?, icon?, after?: columnId \| null, version }` (`after: null` = first; omitted = last) | 201 `{ template }` | `COLUMN_LIMIT`, `TEMPLATE_CHANGED`, `VALIDATION_FAILED` | 5 |
+| `PATCH /workspaces/{id}/templates/{tid}/columns/{cid}` | admin | `{ name?, category?, color?, icon?, after?: columnId \| null, version }` | `{ template }`; a category change crossing done starts a `category` re-map | `TEMPLATE_CHANGED`, `WORKFLOW_CHANGE_RUNNING`, `VALIDATION_FAILED` | 6 |
+| `DELETE /workspaces/{id}/templates/{tid}/columns/{cid}` | admin | `{ targetColumnId?, version }` (required when the column has tasks) | `{ template }`; starts a `removed` re-map when it has tasks | `LAST_COLUMN`, `COLUMN_TARGET_REQUIRED`, `TEMPLATE_CHANGED`, `WORKFLOW_CHANGE_RUNNING` | 6 |
+| `GET /workspaces/{id}/templates/{tid}/columns/{cid}/usage?category` | viewer | `category`: the planned new category | `{ tasks, projects, crossesDone }` | — | 3 |
+| `PUT /workspaces/{id}/workflow-settings` | admin | `{ defaultTemplateId?: string \| null, allowDetach? }` (`null` = use the company default) | `{ settings }` | `VALIDATION_FAILED` (template not visible here) | 4 |
+
+- **Re-map triggers:** any category change also updates the tasks' status category through a
+  `category` re-map. Only one that crosses done needs the confirmation (FR-013).
+- **Company templates:** column writes on a company template through these routes answer
+  `FORBIDDEN`.
+- **Detached templates:** a detached project's template (`scope: "project"`) is edited through
+  these routes, but not renamed or deleted (`FORBIDDEN`). It goes away when the project is linked.
+
 ### Error codes
 
 | Code | Status |

@@ -96,6 +96,19 @@ describe("columns in feature 009", () => {
     const task = await createTask(t, project.key, { title: "In review", columnId: review.id });
     await removeColumnRow(review.id, done.id);
     await pendingMove(project.id, review.id, done.id, t.admin.id);
+    const read = await call(
+      req(`/api/workspaces/${t.workspaceId}/projects/${project.key}`, { cookie: t.viewer.cookie }),
+    );
+    const body = await json<{
+      columns: { name: string }[];
+      movingColumns: { id: string; name: string; movingTo: string }[];
+      template: { id: string; scope: string };
+    }>(read);
+    expect(body.movingColumns).toEqual([
+      expect.objectContaining({ id: review.id, name: "Review", movingTo: done.id }),
+    ]);
+    expect(body.columns.map((c) => c.name)).not.toContain("Review");
+    expect(body.template.scope).toBe("workspace");
     const tasks: ApiTask[] = await columnTasks(t, project.key, review.id);
     expect(tasks.map((x) => x.ref)).toEqual([task.ref]);
     const other = await createTask(t, project.key, { title: "Other", columnId: done.id });

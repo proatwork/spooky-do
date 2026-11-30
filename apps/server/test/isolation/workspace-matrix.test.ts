@@ -123,6 +123,27 @@ const CLASSIFICATION: Record<string, Kind> = {
   "DELETE /api/workspaces/{id}/labels/{labelId}": "workspace",
   "PUT /api/workspaces/{id}/tasks/{ref}/labels/{labelId}": "workspace",
   "DELETE /api/workspaces/{id}/tasks/{ref}/labels/{labelId}": "workspace",
+  // Feature 009: workspace templates belong to one workspace; company ones to Admin (FR-024).
+  "GET /api/workspaces/{id}/templates": "workspace",
+  "POST /api/workspaces/{id}/templates": "workspace",
+  "GET /api/workspaces/{id}/templates/{tid}": "workspace",
+  "PATCH /api/workspaces/{id}/templates/{tid}": "workspace",
+  "DELETE /api/workspaces/{id}/templates/{tid}": "workspace",
+  "POST /api/workspaces/{id}/templates/{tid}/columns": "workspace",
+  "PATCH /api/workspaces/{id}/templates/{tid}/columns/{cid}": "workspace",
+  "DELETE /api/workspaces/{id}/templates/{tid}/columns/{cid}": "workspace",
+  "GET /api/workspaces/{id}/templates/{tid}/columns/{cid}/usage": "workspace",
+  "PUT /api/workspaces/{id}/workflow-settings": "workspace",
+  "GET /api/admin/templates": "deployment_admin",
+  "POST /api/admin/templates": "deployment_admin",
+  "GET /api/admin/templates/{tid}": "deployment_admin",
+  "PATCH /api/admin/templates/{tid}": "deployment_admin",
+  "DELETE /api/admin/templates/{tid}": "deployment_admin",
+  "POST /api/admin/templates/{tid}/columns": "deployment_admin",
+  "PATCH /api/admin/templates/{tid}/columns/{cid}": "deployment_admin",
+  "DELETE /api/admin/templates/{tid}/columns/{cid}": "deployment_admin",
+  "GET /api/admin/templates/{tid}/columns/{cid}/usage": "deployment_admin",
+  "PUT /api/admin/workflow-settings": "deployment_admin",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */
@@ -143,6 +164,12 @@ const BODIES: Record<string, unknown> = {
   "PATCH /api/workspaces/{id}/comments/{commentId}": { body: "Hijacked" },
   "POST /api/workspaces/{id}/labels": { name: "Sneaky" },
   "PATCH /api/workspaces/{id}/labels/{labelId}": { name: "Hijacked" },
+  "POST /api/workspaces/{id}/templates": { name: "Sneaky", fromTemplateId: "wft_starter" },
+  "PATCH /api/workspaces/{id}/templates/{tid}": { name: "Hijacked", version: 1 },
+  "POST /api/workspaces/{id}/templates/{tid}/columns": { name: "X", category: "todo", version: 1 },
+  "PATCH /api/workspaces/{id}/templates/{tid}/columns/{cid}": { name: "X", version: 1 },
+  "DELETE /api/workspaces/{id}/templates/{tid}/columns/{cid}": { version: 1 },
+  "PUT /api/workspaces/{id}/workflow-settings": { allowDetach: false },
 };
 
 /** Fills `{param}` placeholders; anything not given becomes a harmless dummy value. */
@@ -220,6 +247,17 @@ describe("route isolation matrix", () => {
     );
     expect(labelInB.status).toBe(201);
     const { label } = (await labelInB.json()) as { label: { id: string } };
+    const templateInB = await call(
+      req(`/api/workspaces/${b.id}/templates`, {
+        method: "POST",
+        cookie: bOwner.cookie,
+        body: { name: "Secret flow", fromTemplateId: "wft_starter" },
+      }),
+    );
+    expect(templateInB.status).toBe(201);
+    const { template: flowInB } = (await templateInB.json()) as {
+      template: { id: string; columns: { id: string }[] };
+    };
 
     for (const route of await ourRoutes()) {
       if (CLASSIFICATION[route] !== "workspace") continue;
@@ -235,6 +273,8 @@ describe("route isolation matrix", () => {
             columnId: "wfc_todo",
             commentId: comment.id,
             labelId: label.id,
+            tid: flowInB.id,
+            cid: flowInB.columns[0]?.id ?? "x",
           }),
           {
             method,

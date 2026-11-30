@@ -3,7 +3,7 @@
  * Where the change is our own write, put `auditInsert()` in the same `batch()` as the change.
  * Where better-auth does the write, call `writeAudit()` from a `hooks.after` (not atomic, R2).
  */
-import { type Insertable, sql } from "kysely";
+import { type Insertable, type RawBuilder, sql } from "kysely";
 import type { AuditLogEntry } from "../db/types";
 import { newId } from "../lib/ids";
 import { clock } from "../ports/clock";
@@ -106,6 +106,18 @@ export function auditWhenChanged(d1: D1Database, entry: AuditEntryInput) {
       db
         .selectNoFrom(Object.entries(row).map(([k, v]) => sql.val(v).as(k)))
         .where(sql<boolean>`changes() > 0`),
+    );
+}
+
+/** An audit insert that only happens when `guard` holds in the same batch (feature 009 R7). */
+export function auditWhen(d1: D1Database, entry: AuditEntryInput, guard: RawBuilder<unknown>) {
+  const row = toRow(entry);
+  const db = getDb(d1).k;
+  return db
+    .insertInto("audit_log_entry")
+    .columns(Object.keys(row) as (keyof typeof row)[])
+    .expression(
+      db.selectNoFrom(Object.entries(row).map(([k, v]) => sql.val(v).as(k))).where(guard as never),
     );
 }
 

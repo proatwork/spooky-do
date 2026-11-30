@@ -12,6 +12,7 @@ import { hasStaleUndelivered } from "../repositories/outbox";
 import { type EmailJob, scanDigests, sendDigest } from "./digests";
 import { drainOutbox } from "./outbox-drain";
 import { runRetention } from "./retention";
+import { sweepMoves, type WorkflowJob, workflowBatch } from "./workflow";
 
 /** Cron expressions in wrangler.jsonc (research R9). */
 export const SWEEP_CRON = "* * * * *";
@@ -20,6 +21,8 @@ export const RETENTION_CRON = "17 3 * * *";
 export const SWEEP_AGE_MS = 30_000;
 /** The email queue's name in wrangler.jsonc; every other batch is the outbox's. */
 export const EMAIL_QUEUE_NAME = "ppm-email";
+/** Feature 009: the workflow queue's name in wrangler.jsonc (research R5). */
+export const WORKFLOW_QUEUE_NAME = "ppm-workflow";
 /** The wait before retrying a message that failed for a reason other than the provider's. */
 export const EMAIL_ERROR_RETRY_S = 60;
 /** Cloudflare Queues' longest retry delay; a provider's longer `Retry-After` is cut to it. */
@@ -33,11 +36,16 @@ export const EMAIL_QUEUE_MAX_RETRIES = 10;
 export const INTERNAL_SEND_ERROR =
   "The digest couldn't be built or recorded. Check the Worker's logs.";
 
-export type QueueMessage = OutboxMessage | EmailJob;
+export type QueueMessage = OutboxMessage | EmailJob | WorkflowJob;
 
 export async function queue(batch: MessageBatch<QueueMessage>, workerEnv: Env): Promise<void> {
   if (batch.queue === EMAIL_QUEUE_NAME) {
     await emailBatch(batch as MessageBatch<EmailJob>, workerEnv);
+    return;
+  }
+  if (batch.queue === WORKFLOW_QUEUE_NAME) {
+    // A failure retries the message; moves are idempotent (research R5).
+    await workflowBatch(batch as MessageBatch<WorkflowJob>, workerEnv, () => clock().now());
     return;
   }
   // Outbox consumer: wake-ups are idempotent, so one drain serves the whole batch.
@@ -83,6 +91,7 @@ export async function scheduled(controller: ScheduledController, workerEnv: Env)
   }
   // Cron only enqueues work (constitution I, IV).
   if (await hasStaleUndelivered(workerEnv.DB, SWEEP_AGE_MS)) await wakeOutbox(workerEnv.EVENTS);
+  await sweepMoves(workerEnv, controller.scheduledTime);
   if (new Date(controller.scheduledTime).getUTCMinutes() % DIGEST_SCAN_EVERY_MINUTES === 0) {
     await workerEnv.EMAIL_QUEUE.send({ kind: "scan" } satisfies EmailJob);
   }

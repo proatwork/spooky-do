@@ -39,6 +39,16 @@ export const ColumnSchema = z
   })
   .openapi("Column");
 
+/** Feature 009 contracts "MovingColumn": a column this project is still emptying. */
+export const MovingColumnSchema = ColumnSchema.extend({ movingTo: z.string() }).openapi(
+  "MovingColumn",
+);
+
+/** Feature 009: the workflow a project follows. */
+export const ProjectTemplateSchema = z
+  .object({ id: z.string(), name: z.string(), scope: z.enum(["company", "workspace", "project"]) })
+  .openapi("ProjectTemplate");
+
 export const TaskSchema = z
   .object({
     id: z.string(),

@@ -27,3 +27,21 @@ export function publishToProject(c: Context<AppEnv>, message: Payload): void {
   };
   c.executionCtx.waitUntil(run());
 }
+
+/**
+ * The same from a queue job (feature 009 research R9): there's no request, so no session to
+ * leave out. Best-effort, as above.
+ */
+export async function publishFromJob(env: Env, message: Payload): Promise<void> {
+  try {
+    await env.PROJECT_HUB.getByName(message.projectId).publish(
+      {
+        ...message,
+        at: clock().now(),
+      } as ProjectLiveMessage,
+      { excludeSessionId: "" },
+    );
+  } catch (error) {
+    console.error("project live publish failed", String(error));
+  }
+}

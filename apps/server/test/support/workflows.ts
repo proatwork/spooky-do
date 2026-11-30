@@ -62,3 +62,13 @@ export async function pendingMove(
     .bind(newId(), projectId, fromColumnId, toColumnId, kind, actorId, Date.now())
     .run();
 }
+
+/** Drains every pending move, as the `ppm-workflow` consumer would (it may run too; moves are guarded). */
+export async function settleMoves(): Promise<void> {
+  const { processChunk } = await import("../../src/repositories/workflow-moves");
+  for (let i = 0; i < 10_000; i++) {
+    const result = await processChunk(env.DB, Date.now());
+    if (result.kind === "idle") return;
+  }
+  throw new Error("moves never settled");
+}

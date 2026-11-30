@@ -124,10 +124,18 @@ export async function getProjectWithColumns(
   d1: D1Database,
   scope: WorkspaceScope,
   key: string,
-): Promise<{ project: Project; columns: Column[]; taskCount: number }> {
+): Promise<{
+  project: Project;
+  columns: Column[];
+  movingColumns: MovingColumn[];
+  template: ProjectTemplate;
+  taskCount: number;
+}> {
   const db = getDb(d1);
   const upper = key.toUpperCase();
-  const [projectRows, columnRows, countRows] = await db.batch([
+  const projectId = sql`(select id from project
+    where workspace_id = ${scope.workspaceId} and key = ${upper})`;
+  const [projectRows, columnRows, countRows, movingRows, templateRows] = await db.batch([
     projectQuery(d1, scope).where("key", "=", upper),
     db.k
       .selectFrom("workflow_column")
@@ -148,14 +156,50 @@ export async function getProjectWithColumns(
       sql`select count(*) as n from task t join project p on p.id = t.project_id
         where p.workspace_id = ${scope.workspaceId} and p.key = ${upper} and t.archived_at is null`,
     ),
+    // Feature 009 research R6: columns this project is still emptying, shown before their target.
+    raw(
+      db,
+      sql`select c.id, c.name, c.category, c.color, c.icon, m.to_column_id as moving_to
+        from column_move m join workflow_column c on c.id = m.from_column_id
+        where m.project_id = ${projectId} and m.to_column_id != m.from_column_id
+        order by c.rank, c.id`,
+    ),
+    raw(
+      db,
+      sql`select wt.id, wt.name, wt.workspace_id, wt.project_id from workflow_template wt
+        where wt.id = (select template_id from project where id = ${projectId})`,
+    ),
   ]);
   const row = projectRows?.rows[0];
   if (!row) throw new AppError("NOT_FOUND");
+  const tpl = templateRows?.rows[0] as
+    | { id: string; name: string; workspace_id: string | null; project_id: string | null }
+    | undefined;
   return {
     project: toProject(row as unknown as ProjectDbRow),
     columns: (columnRows?.rows ?? []) as unknown as Column[],
+    movingColumns: ((movingRows?.rows ?? []) as unknown as (Column & { moving_to: string })[]).map(
+      ({ moving_to, ...c }) => ({ ...c, movingTo: moving_to }),
+    ),
+    template: {
+      id: tpl?.id ?? "",
+      name: tpl?.name ?? "",
+      scope: tpl?.project_id ? "project" : tpl?.workspace_id ? "workspace" : "company",
+    },
     taskCount: Number(countRows?.rows[0]?.n ?? 0),
   };
+}
+
+/** A column a project is still moving its tasks out of (feature 009 contracts "MovingColumn"). */
+export interface MovingColumn extends Column {
+  movingTo: string;
+}
+
+/** Which workflow a project follows (feature 009 contracts "Project"). */
+export interface ProjectTemplate {
+  id: string;
+  name: string;
+  scope: "company" | "workspace" | "project";
 }
 
 /** Refuses writes to an archived project (spec FR-029, contracts PROJECT_ARCHIVED). */

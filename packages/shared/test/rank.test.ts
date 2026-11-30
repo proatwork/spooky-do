@@ -46,3 +46,14 @@ describe("rank keys (research R3)", () => {
     expect(items.sort(compareRanked).map((i) => i.id)).toEqual(["m", "b", "z"]);
   });
 });
+
+describe("ranksAfter (feature 009 research R5)", () => {
+  it("appends keys after the last one, in order", async () => {
+    const { ranksAfter } = await import("../src/rank");
+    const keys = ranksAfter("a5", 3);
+    expect(keys).toHaveLength(3);
+    expect([...keys].sort()).toEqual(keys);
+    expect((keys[0] as string) > "a5").toBe(true);
+    expect(ranksAfter(null, 2)).toHaveLength(2);
+  });
+});

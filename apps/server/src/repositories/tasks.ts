@@ -300,13 +300,13 @@ export interface CreateTaskInput {
 
 /**
  * Whether a column can't take tasks in a project (feature 009 research R6): it's removed, or the
- * project is still moving its tasks out (`column_move`).
+ * project is still moving its tasks out (`column_move`; a category re-count keeps them in).
  */
 function removing(projectId: RawBuilder<unknown>, columnId: string | null) {
   return sql<0 | 1>`(${columnId} is not null and (exists (select 1 from workflow_column x
       where x.id = ${columnId} and x.removed_at is not null)
     or exists (select 1 from column_move m where m.project_id = ${projectId}
-      and m.from_column_id = ${columnId})))`;
+      and m.from_column_id = ${columnId} and m.to_column_id != m.from_column_id)))`;
 }
 
 interface CreateContext {

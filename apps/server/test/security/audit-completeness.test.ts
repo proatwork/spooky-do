@@ -252,6 +252,47 @@ describe("audit completeness (SC-007)", () => {
       call(req(`/api/workspaces/${w}/labels/${labelId}`, { method: "DELETE", cookie: da.cookie })),
     );
 
+    // Feature 009: a workspace template's life, and the workspace's workflow settings.
+    const tpl = await expectOne("template.created", () =>
+      call(
+        req(`/api/workspaces/${w}/templates`, {
+          method: "POST",
+          cookie: da.cookie,
+          body: { name: "Audit flow", fromTemplateId: "wft_starter" },
+        }),
+      ),
+    );
+    let flow = (
+      await json<{ template: { id: string; version: number; columns: { id: string }[] } }>(tpl)
+    ).template;
+    const flowPath = `/api/workspaces/${w}/templates/${flow.id}`;
+    const step = async (action: string, method: string, path: string, body: object) => {
+      const res = await expectOne(action, () =>
+        call(req(path, { method, cookie: da.cookie, body: { ...body, version: flow.version } })),
+      );
+      flow = (await json<{ template: typeof flow }>(res)).template;
+    };
+    await step("template.updated", "PATCH", flowPath, { name: "Audit flow 2" });
+    await step("template.column_added", "POST", `${flowPath}/columns`, {
+      name: "Review",
+      category: "in_progress",
+    });
+    const added = flow.columns.at(-1)?.id as string;
+    await step("template.column_updated", "PATCH", `${flowPath}/columns/${added}`, { name: "QA" });
+    await step("template.column_removed", "DELETE", `${flowPath}/columns/${added}`, {});
+    await expectOne("workflow.settings_changed", () =>
+      call(
+        req(`/api/workspaces/${w}/workflow-settings`, {
+          method: "PUT",
+          cookie: da.cookie,
+          body: { allowDetach: false },
+        }),
+      ),
+    );
+    await expectOne("template.deleted", () =>
+      call(req(flowPath, { method: "DELETE", cookie: da.cookie })),
+    );
+
     // Feature 007: email setup, test, on and off.
     fakeProvider();
     await expectOne("email.setup_changed", () =>
@@ -292,17 +333,6 @@ describe("audit completeness (SC-007)", () => {
     seen.add("settings.domains_changed");
     seen.add("settings.enforcement_changed");
 
-    // Feature 009 actions not exercised yet: each story removes its own from this list as its
-    // routes land (tasks.md T046 checks it's empty).
-    const pending009 = new Set<string>([
-      "template.created",
-      "template.updated",
-      "template.deleted",
-      "template.column_added",
-      "template.column_updated",
-      "template.column_removed",
-      "workflow.settings_changed",
-    ]);
-    expect([...seen].sort()).toEqual([...AUDIT_ACTIONS].filter((a) => !pending009.has(a)).sort());
+    expect([...seen].sort()).toEqual([...AUDIT_ACTIONS].sort());
   });
 });

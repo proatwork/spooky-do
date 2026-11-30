@@ -39,6 +39,7 @@ import { onboardingRoutes } from "./routes/onboarding";
 import { projectRoutes } from "./routes/projects";
 import { setupRoutes } from "./routes/setup";
 import { taskRoutes } from "./routes/tasks";
+import { templateRouteSet } from "./routes/templates";
 import { unsubscribeRoutes } from "./routes/unsubscribe";
 import { workspaceRoutes } from "./routes/workspaces";
 import { wsRoutes } from "./routes/ws";
@@ -110,6 +111,7 @@ const routes = app
   .route("/", taskRoutes)
   .route("/", commentRoutes)
   .route("/", labelRoutes)
+  .route("/", templateRouteSet)
   .route("/", unsubscribeRoutes);
 
 app.all("/api/*", () => {
