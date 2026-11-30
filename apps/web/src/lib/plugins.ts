@@ -1,9 +1,15 @@
 /**
- * Plugins in the web app (feature 011 contracts/http-api.md "Plugins"): what the deployment
- * offers and what this workspace installed (User Story 1), and each installation's delivery log
- * (User Story 3).
+ * Plugins in the web app (feature 011 contracts/http-api.md "Plugins"; feature 012): what the
+ * deployment offers and what this workspace installed (User Story 1), one installation's
+ * settings, filters, on/off, regenerated secrets and test events, and its delivery log (User
+ * Story 3). Webhooks are installations of the multi-instance `webhooks` plugin.
  */
-import { PLUGIN_SCOPE_KEYS, type PluginScope, type Translate } from "@ppm/shared";
+import {
+  ANY_OUTBOUND_HOST,
+  PLUGIN_SCOPE_KEYS,
+  type PluginScope,
+  type Translate,
+} from "@ppm/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { useTranslation } from "react-i18next";
@@ -11,24 +17,36 @@ import { api, unwrap } from "./api";
 import { formatList } from "./format";
 
 type PluginsEndpoint = (typeof api.api.workspaces)[":id"]["plugins"];
-type PluginEndpoint = PluginsEndpoint[":pluginId"];
+type InstallationEndpoint = (typeof api.api.workspaces)[":id"]["installations"][":installationId"];
 
 export type PluginsList = InferResponseType<PluginsEndpoint["$get"], 200>;
 export type Plugin = PluginsList["plugins"][number];
 export type Installation = PluginsList["installations"][number];
 export type SettingField = Plugin["settings"][number];
-export type DeliveryPage = InferResponseType<PluginEndpoint["deliveries"]["$get"], 200>;
+export type DeliveryPage = InferResponseType<InstallationEndpoint["deliveries"]["$get"], 200>;
 export type PluginDelivery = DeliveryPage["items"][number];
 export type DeliveryStatus = PluginDelivery["status"];
 export type DeliveryFilter = "all" | DeliveryStatus;
+export type DisabledReason = NonNullable<Installation["disabledReason"]>;
+/** The outbound host meaning "the addresses admins enter" (012 R7). */
+export const ANY_HOST = ANY_OUTBOUND_HOST;
+/** Generated secrets, shown once (012 R6). */
+export type GeneratedSecrets = Record<string, string>;
 
 /** What an admin sends: a value per field; `null` clears an optional one. */
 export type SettingsInput = Record<string, string | boolean | null>;
 
+/** A multi-instance installation's name, events and projects (012 FR-001, FR-003). */
+export interface InstallationFilters {
+  name?: string;
+  events?: string[] | null;
+  projectIds?: string[] | null;
+}
+
 export const pluginKeys = {
   all: (workspaceId: string) => ["plugins", workspaceId] as const,
-  deliveries: (workspaceId: string, pluginId: string, filter: DeliveryFilter) =>
-    ["plugins", workspaceId, pluginId, "deliveries", filter] as const,
+  deliveries: (workspaceId: string, installationId: string, filter: DeliveryFilter) =>
+    ["plugins", workspaceId, installationId, "deliveries", filter] as const,
 };
 
 export const pluginsQuery = (workspaceId: string) =>
@@ -38,34 +56,70 @@ export const pluginsQuery = (workspaceId: string) =>
       unwrap<PluginsList>(api.api.workspaces[":id"].plugins.$get({ param: { id: workspaceId } })),
   });
 
-const pluginParam = (workspaceId: string, pluginId: string) => ({ id: workspaceId, pluginId });
+const installationParam = (workspaceId: string, installationId: string) => ({
+  id: workspaceId,
+  installationId,
+});
+const installationApi = () => api.api.workspaces[":id"].installations[":installationId"];
 
-export function installPlugin(workspaceId: string, pluginId: string, settings: SettingsInput) {
-  return unwrap<{ installation: Installation }>(
-    api.api.workspaces[":id"].plugins[":pluginId"].$post({
-      param: pluginParam(workspaceId, pluginId),
-      json: { settings },
-    }),
-  );
-}
-
-export function updatePlugin(
+export function installPlugin(
   workspaceId: string,
   pluginId: string,
-  body: { settings?: SettingsInput; approveScopes?: boolean },
+  body: { settings: SettingsInput } & InstallationFilters,
 ) {
-  return unwrap<{ installation: Installation }>(
-    api.api.workspaces[":id"].plugins[":pluginId"].$patch({
-      param: pluginParam(workspaceId, pluginId),
+  return unwrap<{ installation: Installation; secrets: GeneratedSecrets }>(
+    api.api.workspaces[":id"].plugins[":pluginId"].$post({
+      param: { id: workspaceId, pluginId },
       json: body,
     }),
   );
 }
 
-export function uninstallPlugin(workspaceId: string, pluginId: string) {
+export function updateInstallation(
+  workspaceId: string,
+  installationId: string,
+  body: { settings?: SettingsInput; approveScopes?: boolean } & InstallationFilters,
+) {
+  return unwrap<{ installation: Installation }>(
+    installationApi().$patch({ param: installationParam(workspaceId, installationId), json: body }),
+  );
+}
+
+export function uninstallPlugin(workspaceId: string, installationId: string) {
   return unwrap<void>(
-    api.api.workspaces[":id"].plugins[":pluginId"].$delete({
-      param: pluginParam(workspaceId, pluginId),
+    installationApi().$delete({ param: installationParam(workspaceId, installationId) }),
+  );
+}
+
+/** Turns an installation off or on (012 FR-006). */
+export function setInstallationEnabled(
+  workspaceId: string,
+  installationId: string,
+  enabled: boolean,
+) {
+  const param = installationParam(workspaceId, installationId);
+  return unwrap<{ installation: Installation }>(
+    enabled
+      ? installationApi().enable.$post({ param })
+      : installationApi().disable.$post({ param }),
+  );
+}
+
+/** Replaces a generated secret; the new value comes back once (012 R6). */
+export function regenerateSecret(workspaceId: string, installationId: string, key: string) {
+  return unwrap<{ installation: Installation; secrets: GeneratedSecrets }>(
+    installationApi().settings[":key"].regenerate.$post({
+      param: { ...installationParam(workspaceId, installationId), key },
+    }),
+  );
+}
+
+/** Sends one of the installation's events as a test; resolves once it was tried (012 R9). */
+export function sendTestEvent(workspaceId: string, installationId: string, event: string) {
+  return unwrap<{ delivery: PluginDelivery }>(
+    installationApi().test.$post({
+      param: installationParam(workspaceId, installationId),
+      json: { event },
     }),
   );
 }
@@ -73,15 +127,15 @@ export function uninstallPlugin(workspaceId: string, pluginId: string) {
 /** Newest first, `status` filtered, "Load more" by cursor (User Story 3). */
 export const pluginDeliveriesQuery = (
   workspaceId: string,
-  pluginId: string,
+  installationId: string,
   filter: DeliveryFilter,
 ) =>
   infiniteQueryOptions({
-    queryKey: pluginKeys.deliveries(workspaceId, pluginId, filter),
+    queryKey: pluginKeys.deliveries(workspaceId, installationId, filter),
     queryFn: ({ pageParam }) =>
       unwrap<DeliveryPage>(
-        api.api.workspaces[":id"].plugins[":pluginId"].deliveries.$get({
-          param: pluginParam(workspaceId, pluginId),
+        installationApi().deliveries.$get({
+          param: installationParam(workspaceId, installationId),
           query: {
             ...(filter === "all" ? {} : { status: filter }),
             ...(pageParam ? { cursor: pageParam } : {}),
@@ -92,20 +146,40 @@ export const pluginDeliveriesQuery = (
     getNextPageParam: (last) => last.nextCursor,
   });
 
-export function replayDelivery(workspaceId: string, pluginId: string, deliveryId: string) {
+export function redeliverDelivery(workspaceId: string, installationId: string, deliveryId: string) {
   return unwrap<{ delivery: PluginDelivery }>(
-    api.api.workspaces[":id"].plugins[":pluginId"].deliveries[":deliveryId"].replay.$post({
-      param: { ...pluginParam(workspaceId, pluginId), deliveryId },
+    installationApi().deliveries[":deliveryId"].redeliver.$post({
+      param: { ...installationParam(workspaceId, installationId), deliveryId },
     }),
   );
 }
 
-export function replayFailedDeliveries(workspaceId: string, pluginId: string) {
+export function redeliverFailedDeliveries(workspaceId: string, installationId: string) {
   return unwrap<{ queued: number }>(
-    api.api.workspaces[":id"].plugins[":pluginId"].deliveries["replay-failed"].$post({
-      param: pluginParam(workspaceId, pluginId),
+    installationApi().deliveries["redeliver-failed"].$post({
+      param: installationParam(workspaceId, installationId),
     }),
   );
+}
+
+/** The fields an admin fills in: generated ones are made by the core (012 R6). */
+export function editableFields(fields: readonly SettingField[]): SettingField[] {
+  return fields.filter((f) => !f.generated);
+}
+
+/** The webhook events' names in words (spec Communication "Events"); others as their name. */
+const EVENT_KEYS: Record<string, string> = {
+  "project.created": "plugins.eventNames.projectCreated",
+  "task.created": "plugins.eventNames.taskCreated",
+  "comment.created": "plugins.eventNames.commentCreated",
+  "task.priority_changed": "plugins.eventNames.priorityChanged",
+  "task.status_changed": "plugins.eventNames.statusChanged",
+};
+
+export function useEventWords() {
+  const { t } = useTranslation();
+  const translate = t as unknown as Translate;
+  return (name: string) => (EVENT_KEYS[name] ? translate(EVENT_KEYS[name]) : name);
 }
 
 /**
@@ -195,4 +269,20 @@ export function settingsBody(
     }
   }
   return body;
+}
+
+/**
+ * A plugin's answer as words: plugins answer JSON (`{ ok, note }` or `{ ok: false, error }`), so
+ * the note or error is what to show; anything else is shown as it came.
+ */
+export function answerText(answer: string | null): string | null {
+  if (!answer) return null;
+  try {
+    const body = JSON.parse(answer) as { note?: unknown; error?: unknown };
+    if (typeof body.note === "string") return body.note;
+    if (typeof body.error === "string") return body.error;
+  } catch {
+    // Not JSON, or cut off at 500 characters.
+  }
+  return answer;
 }

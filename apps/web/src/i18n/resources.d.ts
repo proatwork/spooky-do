@@ -558,6 +558,7 @@ export default interface Resources {
       "tooShort": "Use at least 12 characters."
     },
     "plugins": {
+      "anyHost": "The addresses you enter",
       "approve": "Approve",
       "approveOf": "Approve {{plugin}}'s new permissions",
       "approvedNotice": "{{plugin}} has its new permissions.",
@@ -566,7 +567,20 @@ export default interface Resources {
       "changeSettingsOf": "Change settings for {{plugin}}",
       "choose": "Choose…",
       "contacts": "It contacts: {{hosts}}.",
+      "contactsAny": "It contacts: the addresses you enter.",
+      "disabledReason": {
+        "admin": "Turned off by an admin.",
+        "creatorLeft": "Turned off because the person who created it left the workspace. Turn it back on to take it over.",
+        "failures": "Turned off after 5 failed deliveries in a row. Fix the receiver, then turn it back on."
+      },
       "empty": "This deployment doesn't offer any plugins yet.",
+      "eventNames": {
+        "commentCreated": "Comment added",
+        "priorityChanged": "Priority changed",
+        "projectCreated": "Project created",
+        "statusChanged": "Status changed",
+        "taskCreated": "Task created"
+      },
       "events": "Listens to",
       "failedCount_one": "{{count}} delivery failed.",
       "failedCount_other": "{{count}} deliveries failed.",
@@ -577,6 +591,26 @@ export default interface Resources {
       "installTitle": "Install {{plugin}}",
       "installed": "Installed",
       "installedNotice": "{{plugin}} is installed.",
+      "instance": {
+        "add": "Add {{item}}",
+        "addSubmit": "Add",
+        "added": "{{name}} is added.",
+        "address": "Address",
+        "change": "Change",
+        "chosenProjects": "Chosen projects",
+        "delete": "Delete",
+        "deleteConfirm": "Delete the {{item}} {{name}}? It stops at once.",
+        "deleteTitle": "Delete {{name}}",
+        "deleted": "{{name}} is deleted.",
+        "empty": "Nothing added yet.",
+        "events": "Events",
+        "listOf": "{{plugin}} in this workspace",
+        "name": "Name",
+        "pickEvent": "Choose at least one event.",
+        "pickProject": "Choose at least one project.",
+        "projects": "Projects",
+        "wholeWorkspace": "Whole workspace"
+      },
       "intro": "Plugins add features to this workspace. Each one only does what its permissions allow.",
       "listTitle": "Plugins this deployment offers",
       "log": {
@@ -595,15 +629,16 @@ export default interface Resources {
         "loadMore": "Load more",
         "queued_one": "{{count}} delivery queued again.",
         "queued_other": "{{count}} deliveries queued again.",
-        "replay": "Replay",
-        "replayAll": "Replay all failed",
-        "replayOf": "Replay {{event}} for {{subject}}",
+        "redeliver": "Redeliver",
+        "redeliverAll": "Redeliver all failed",
+        "redeliverOf": "Redeliver {{event}} for {{subject}}",
         "replayed": "Queued again.",
         "retention": "Deliveries are kept for 30 days.",
         "retrying": "Retrying",
         "show": "Delivery log",
         "status": "Status",
         "subject": "Subject",
+        "test": "Test",
         "time": "Time",
         "title": "Delivery log for {{plugin}}"
       },
@@ -618,6 +653,7 @@ export default interface Resources {
       "scopes": {
         "commentsRead": "Read comments and task history",
         "commentsWrite": "Write comments",
+        "eventsRead": "Read the details of events it receives",
         "labelsRead": "Read labels",
         "labelsWrite": "Create and change labels, and add them to tasks",
         "membersRead": "See the workspace's members",
@@ -626,15 +662,46 @@ export default interface Resources {
         "tasksRead": "Read tasks",
         "tasksWrite": "Create, change, move and archive tasks"
       },
+      "secret": {
+        "copied": "Copied",
+        "copy": "Copy",
+        "done": "Done",
+        "once": "Copy this secret now. You won't see it again.",
+        "regenerate": "Regenerate secret",
+        "regenerateConfirm": "Regenerate the signing secret? The old one stops working at once, so update your receiver.",
+        "regenerateOf": "Regenerate the secret of {{name}}",
+        "regenerateTitle": "Regenerate the secret of {{name}}",
+        "title": "Signing secret"
+      },
       "secretSaved": "Saved. Enter a new value to replace it.",
       "settingsSaved": "{{plugin}}'s settings are saved.",
       "settingsTitle": "Settings for {{plugin}}",
+      "status": {
+        "active": "Active",
+        "disabled": "Disabled"
+      },
+      "test": {
+        "delivered": "Delivered: {{answer}}",
+        "event": "Event",
+        "failed": "Failed: {{answer}}",
+        "send": "Send test event",
+        "sendOf": "Send a test event to {{name}}",
+        "title": "Send a test event to {{name}}"
+      },
+      "turnOff": "Turn off",
+      "turnOffOf": "Turn off {{name}}",
+      "turnOn": "Turn on",
+      "turnOnOf": "Turn on {{name}}",
       "unavailable": "This plugin isn't available in this deployment any more. Uninstall it, or ask the deployment admin.",
       "uninstall": "Uninstall",
       "uninstallConfirm": "Uninstall {{plugin}}? It stops at once, and its saved data is deleted. What it already did stays.",
       "uninstallTitle": "Uninstall {{plugin}}",
       "uninstalledNotice": "{{plugin}} is uninstalled.",
-      "version": "Version {{version}}"
+      "version": "Version {{version}}",
+      "webhooks": {
+        "empty": "No webhooks yet. Add one to send this workspace's changes to another system.",
+        "limit": "A workspace can have up to {{max}} webhooks."
+      }
     },
     "profile": {
       "accountPassword": "Email and password",

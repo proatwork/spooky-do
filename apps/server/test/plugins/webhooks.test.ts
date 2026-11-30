@@ -584,6 +584,8 @@ describe("receivers get signed, readable events (US2)", () => {
     expect(narrow.task).toBeNull();
     expect(narrow.project).toBeNull();
     expect(narrow.summary).toContain("created a task.");
+    // The link doesn't give the task away either.
+    expect((narrow as unknown as { url: string }).url).toBe(`${ORIGIN}/workspace/${t.workspaceId}`);
     // Without events:read, refused.
     await env.DB.prepare("update plugin_installation set scopes = ? where id = ?")
       .bind(JSON.stringify(["tasks:read"]), a.installation.id)
@@ -808,6 +810,27 @@ describe("failures: extended retries and auto-disable (US3)", () => {
           cookie: t.admin.cookie,
         }),
       ),
+    );
+    expect(enabled.installation).toMatchObject({ status: "active", installedBy: t.admin.id });
+  });
+
+  it("hands over a webhook that was already off when its creator left", async () => {
+    const t = await team();
+    await env.DB.prepare('update member set role = ? where "userId" = ? and "organizationId" = ?')
+      .bind("admin", t.member.id, t.workspaceId)
+      .run();
+    const res = await addWebhook(t, { name: "Off already" }, t.member.cookie);
+    const { installation } = await json<{ installation: ApiWebhook }>(res);
+    const path = installationPath(t.workspaceId, installation.id);
+    await quiet(req(`${path}/disable`, { method: "POST", cookie: t.admin.cookie }));
+    await quiet(
+      req(`/api/workspaces/${t.workspaceId}/members/${t.member.id}`, {
+        method: "DELETE",
+        cookie: t.admin.cookie,
+      }),
+    );
+    const enabled = await json<{ installation: ApiWebhook }>(
+      await quiet(req(`${path}/enable`, { method: "POST", cookie: t.admin.cookie })),
     );
     expect(enabled.installation).toMatchObject({ status: "active", installedBy: t.admin.id });
   });

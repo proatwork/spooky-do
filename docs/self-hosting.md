@@ -27,6 +27,7 @@ one company.
 | `PLUGIN_QUEUE` | The `ppm-plugins` Queue: wakes the job that sends events and scheduled runs to plugins (feature 011). Retries are kept on each delivery, not in the queue. Failed wake-ups go to the `ppm-plugins-dlq` dead-letter queue. |
 | `PLUGIN_RATE_LIMITER` | A Workers Rate Limiting binding: 60 API calls a minute per plugin installation. |
 | `PLUGIN_SAMPLE` | A service binding to the `ppm-plugin-sample` Worker (`plugins/sample`). Each plugin the deployment offers is one such binding; remove a binding to stop offering that plugin. |
+| `PLUGIN_WEBHOOKS` | A service binding to the `ppm-plugin-webhooks` Worker (`plugins/webhooks`): outbound webhooks (feature 012). |
 
 Two Cron Triggers run on the Worker: every minute, a sweep re-wakes the notification job if a
 change has waited more than 30 seconds or a workflow change has waited more than a minute, and
@@ -91,6 +92,7 @@ wrangler queues create ppm-workflow-dlq                 # once per account
 wrangler queues create ppm-plugins                      # once per account
 wrangler queues create ppm-plugins-dlq                  # once per account
 (cd ../../plugins/sample && wrangler deploy)            # every plugin, before the core
+(cd ../../plugins/webhooks && wrangler deploy)
 wrangler d1 migrations apply DB --remote                # always before deploying
 wrangler deploy
 ```
@@ -115,9 +117,36 @@ through the API with a short-lived token.
   admin used. A Worker fetching another Worker in the same Cloudflare account by URL can be
   refused depending on how the core is routed (a custom domain works; some `workers.dev` and
   same-zone route setups don't). Install the sample plugin, complete a task, and check its
-  delivery log shows "Delivered". If it shows failures, serve the core on a custom domain.
+  delivery log shows "Delivered". If it shows failures, serve the core on a custom domain. The
+  webhooks plugin reads each event's details the same way, so a webhook's real events (not its
+  test event, which skips that read) fail the same way.
+
+## Webhooks (feature 012)
+
+Webhooks are the `webhooks` plugin: workspace admins add them in Workspace → Plugins → Webhooks,
+up to 20 per workspace. Receivers are documented in [webhooks.md](webhooks.md).
+
+- **Addresses** must be public `https`. The deployment refuses localhost, private, link-local,
+  metadata and other reserved addresses, in any notation, when a webhook is saved and again
+  before each request.
+- **Internal receivers:** Workers can't reach a private network. Give the receiver a public
+  address, or put it behind a Cloudflare Tunnel and use the tunnel's hostname.
+- **Turned off after failures:** after 5 failed deliveries in a row (each retried for about 24
+  hours) a webhook turns itself off. The workspace's admins are emailed when email is set up
+  (Admin → Email), and the Plugins page says why either way.
 
 ## Upgrades
+
+**Upgrading to feature 012 (webhooks):** deploy the webhooks plugin once before deploying the
+core, which binds it:
+
+```bash
+(cd plugins/webhooks && wrangler deploy)
+```
+
+Migration `0010` lets a plugin have several installations per workspace, adds the on/off state,
+and rebuilds `plugin_delivery` and the audit log, copying every row. The plugin routes keyed by
+plugin ID moved to `/api/workspaces/{id}/installations/{installationId}/…`.
 
 **Upgrading to feature 011 (plugins):** create the plugin queues and deploy the sample plugin once
 before deploying the core:

@@ -560,6 +560,7 @@ export async function redeliverFailed(
  */
 export async function recordTestDelivery(
   d1: D1Database,
+  scope: WorkspaceScope,
   input: {
     id: string;
     installationId: string;
@@ -572,29 +573,20 @@ export async function recordTestDelivery(
 ): Promise<DeliveryView> {
   const now = clock().now();
   const status = input.outcome.ok ? "delivered" : "failed";
-  await getDb(d1)
-    .k.insertInto("plugin_delivery")
-    .values({
-      id: input.id,
-      installation_id: input.installationId,
-      change_event_id: null,
-      event: input.event,
-      event_version: input.version,
-      idempotency_key: `test:${input.id}`,
-      subject_id: input.subjectId,
-      sequence: 0,
-      payload: input.payload,
-      status,
-      attempts: 1,
-      max_attempts: 1,
-      test: 1,
-      next_attempt_at: now,
-      last_status: input.outcome.status,
-      last_answer: input.outcome.answer,
-      created_at: now,
-      updated_at: now,
-    })
-    .execute();
+  const db = getDb(d1);
+  // Only while the installation is live in this workspace (constitution VI).
+  await db.batch([
+    raw(
+      db,
+      sql`insert into plugin_delivery (id, installation_id, change_event_id, event, event_version,
+          idempotency_key, subject_id, sequence, payload, status, attempts, max_attempts, test,
+          next_attempt_at, last_status, last_answer, created_at, updated_at)
+        select ${input.id}, ${input.installationId}, null, ${input.event}, ${input.version},
+          ${`test:${input.id}`}, ${input.subjectId}, 0, ${input.payload}, ${status}, 1, 1, 1,
+          ${now}, ${input.outcome.status}, ${input.outcome.answer}, ${now}, ${now}
+        where exists ${liveInstallationId(scope.workspaceId, input.installationId)}`,
+    ),
+  ]);
   return {
     id: input.id,
     event: input.event,

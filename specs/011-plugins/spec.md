@@ -334,7 +334,7 @@ re-maps of 10,000 tasks).
 | Unavailable | Workspace Admins | Plugins page | "This plugin isn't available in this deployment any more. Uninstall it, or ask the deployment admin." |
 | Robot member | Everyone | Members, timelines | "{plugin} (Plugin)"; timelines: "via a plugin" |
 | Delivery statuses | Workspace Admins | Delivery log | "Delivered", "Retrying", "Failed" |
-| Replay | Workspace Admins | Delivery log | "Replay"; "Replay all failed" |
+| Redeliver | Workspace Admins | Delivery log | "Redeliver"; "Redeliver all failed" (renamed by 012) |
 | Replayed | Workspace Admins | Toast | "{count} deliveries queued again." |
 | Log empty | Workspace Admins | Delivery log | "Nothing delivered in the last 30 days." |
 | Log retention | Workspace Admins | Delivery log footer | "Deliveries are kept for 30 days." |

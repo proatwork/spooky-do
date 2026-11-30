@@ -1090,6 +1090,8 @@
     "noHosts": "No external sites",
     "asksTo": "{{plugin}} asks to: {{permissions}}.",
     "contacts": "It contacts: {{hosts}}.",
+    "contactsAny": "It contacts: the addresses you enter.",
+    "anyHost": "The addresses you enter",
     "install": "Install",
     "installTitle": "Install {{plugin}}",
     "installedNotice": "{{plugin}} is installed.",
@@ -1123,7 +1125,8 @@
       "labelsRead": "Read labels",
       "labelsWrite": "Create and change labels, and add them to tasks",
       "membersRead": "See the workspace's members",
-      "storage": "Use its own storage"
+      "storage": "Use its own storage",
+      "eventsRead": "Read the details of events it receives"
     },
     "log": {
       "show": "Delivery log",
@@ -1143,15 +1146,79 @@
       "attempts": "Attempts",
       "answer": "Last answer",
       "answerWithStatus": "{{status}}: {{answer}}",
-      "replay": "Replay",
-      "replayOf": "Replay {{event}} for {{subject}}",
+      "test": "Test",
+      "redeliver": "Redeliver",
+      "redeliverOf": "Redeliver {{event}} for {{subject}}",
       "replayed": "Queued again.",
-      "replayAll": "Replay all failed",
+      "redeliverAll": "Redeliver all failed",
       "queued_one": "{{count}} delivery queued again.",
       "queued_other": "{{count}} deliveries queued again.",
       "empty": "Nothing delivered in the last 30 days.",
       "retention": "Deliveries are kept for 30 days.",
       "loadMore": "Load more"
+    },
+    "eventNames": {
+      "projectCreated": "Project created",
+      "taskCreated": "Task created",
+      "commentCreated": "Comment added",
+      "priorityChanged": "Priority changed",
+      "statusChanged": "Status changed"
+    },
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "disabledReason": {
+      "failures": "Turned off after 5 failed deliveries in a row. Fix the receiver, then turn it back on.",
+      "creatorLeft": "Turned off because the person who created it left the workspace. Turn it back on to take it over.",
+      "admin": "Turned off by an admin."
+    },
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "turnOffOf": "Turn off {{name}}",
+    "turnOnOf": "Turn on {{name}}",
+    "test": {
+      "send": "Send test event",
+      "sendOf": "Send a test event to {{name}}",
+      "title": "Send a test event to {{name}}",
+      "event": "Event",
+      "delivered": "Delivered: {{answer}}",
+      "failed": "Failed: {{answer}}"
+    },
+    "secret": {
+      "title": "Signing secret",
+      "once": "Copy this secret now. You won't see it again.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "Done",
+      "regenerate": "Regenerate secret",
+      "regenerateOf": "Regenerate the secret of {{name}}",
+      "regenerateTitle": "Regenerate the secret of {{name}}",
+      "regenerateConfirm": "Regenerate the signing secret? The old one stops working at once, so update your receiver."
+    },
+    "instance": {
+      "add": "Add {{item}}",
+      "addSubmit": "Add",
+      "listOf": "{{plugin}} in this workspace",
+      "name": "Name",
+      "address": "Address",
+      "events": "Events",
+      "projects": "Projects",
+      "wholeWorkspace": "Whole workspace",
+      "chosenProjects": "Chosen projects",
+      "pickEvent": "Choose at least one event.",
+      "pickProject": "Choose at least one project.",
+      "change": "Change",
+      "delete": "Delete",
+      "deleteTitle": "Delete {{name}}",
+      "deleteConfirm": "Delete the {{item}} {{name}}? It stops at once.",
+      "added": "{{name}} is added.",
+      "deleted": "{{name}} is deleted.",
+      "empty": "Nothing added yet."
+    },
+    "webhooks": {
+      "empty": "No webhooks yet. Add one to send this workspace's changes to another system.",
+      "limit": "A workspace can have up to {{max}} webhooks."
     }
   }
 }

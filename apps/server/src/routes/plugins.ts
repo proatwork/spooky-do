@@ -712,7 +712,7 @@ export const pluginRoutes = new OpenAPIHono<AppEnv>()
         workspaceArchived: false,
       },
     );
-    const delivery = await recordTestDelivery(c.env.DB, {
+    const delivery = await recordTestDelivery(c.env.DB, c.var.scope, {
       id,
       installationId: current.id,
       event: name,

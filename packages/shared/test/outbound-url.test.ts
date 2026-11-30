@@ -80,6 +80,13 @@ describe("checkOutboundUrl (012 research R7)", () => {
     "https://[fe80::1]/",
     "https://[fec0::1]/",
     "https://[ff02::1]/",
+    "https://[100::1]/",
+    "https://[2001:10::1]/",
+    // more than one trailing dot, or an empty label
+    "https://localhost../",
+    "https://127.0.0.1../",
+    "https://metadata.google.internal../",
+    "https://foo..example.com/",
   ])("refuses the host of %s", (url) => {
     expect(checkOutboundUrl(url)).toBe("host");
   });

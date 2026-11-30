@@ -7,12 +7,14 @@
  */
 import { ApiCallError, checkOutboundUrl, createPlugin } from "@ppm/plugin-kit";
 import { type EventDetails, eventDetailsSchema } from "@ppm/shared";
-import { buildPayload, signature } from "./build";
+import { buildPayload, cutText, signature } from "./build";
 import { WEBHOOK_HEADERS, WEBHOOK_USER_AGENT } from "./payload";
 
 const WEBHOOK_TIMEOUT_MS = 10_000;
 const HTTP_NOT_FOUND = 404;
 const RECEIVER_TEXT_MAX = 120;
+/** Bytes-ish of a receiver's error answer read at most. */
+const RECEIVER_READ_MAX = 4096;
 
 async function readDetails(
   api: { get(path: string): Promise<unknown> },
@@ -27,9 +29,23 @@ async function readDetails(
   }
 }
 
+/** The start of the receiver's answer: reads at most a few KB, cut by characters. */
 async function receiverText(res: Response): Promise<string> {
-  const text = (await res.text().catch(() => "")).trim().replace(/\s+/g, " ");
-  return text ? `: ${text.slice(0, RECEIVER_TEXT_MAX)}` : "";
+  let text = "";
+  try {
+    const reader = res.body?.getReader();
+    const decoder = new TextDecoder();
+    while (reader && text.length < RECEIVER_READ_MAX) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+    }
+    await reader?.cancel().catch(() => undefined);
+  } catch {
+    // No readable answer: the status says enough.
+  }
+  const clean = text.trim().replace(/\s+/g, " ");
+  return clean ? `: ${cutText(clean, RECEIVER_TEXT_MAX).text}` : "";
 }
 
 export default createPlugin({

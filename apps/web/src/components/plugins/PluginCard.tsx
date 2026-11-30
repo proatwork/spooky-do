@@ -2,20 +2,23 @@
  * One plugin on Workspace → Plugins (feature 011 User Stories 1 and 3): what it does, the events
  * it listens to, its permissions as words and the sites it contacts, and whether it's installed.
  * Workspace admins install it, change its settings, approve new permissions, read its delivery
- * log and uninstall it; everyone else reads only (FR-002).
+ * log and uninstall it; everyone else reads only (FR-002). Since 012 it can also be turned off
+ * and on, and sent a test event. Plugins added more than once (webhooks) use MultiPluginCard.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import {
+  ANY_HOST,
+  type GeneratedSecrets,
   type Installation,
   installPlugin,
   type Plugin,
   pluginKeys,
   type SettingsInput,
   uninstallPlugin,
-  updatePlugin,
+  updateInstallation,
   useScopeWords,
 } from "../../lib/plugins";
 import { workspaceKeys } from "../../lib/workspaces";
@@ -23,12 +26,13 @@ import { Button } from "../ui/button";
 import { ConfirmDialog } from "../ui/confirm-dialog";
 import { Dialog } from "../ui/dialog";
 import { ErrorText } from "../ui/field";
+import { InstallationControls, SecretOnceDialog, StatusBadge } from "./InstallationControls";
 import { PluginDeliveryLog } from "./PluginDeliveryLog";
 import { PluginSettingsForm } from "./PluginSettingsForm";
 
-const NOTICE_CLASS = "rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink";
+export const NOTICE_CLASS = "rounded-md border border-line bg-notice px-3 py-2 text-sm text-ink";
 
-function Detail({ term, children }: { term: string; children: ReactNode }) {
+export function Detail({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
       <dt className="shrink-0 text-muted sm:w-32">{term}</dt>
@@ -66,6 +70,7 @@ export function PluginCard({
   const [showLog, setShowLog] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [secrets, setSecrets] = useState<GeneratedSecrets | null>(null);
 
   const name = plugin?.name ?? installation?.robot.name ?? "";
   const pluginId = plugin?.id ?? installation?.pluginId ?? "";
@@ -82,15 +87,16 @@ export function PluginCard({
     ]);
 
   async function install(settings: SettingsInput) {
-    await installPlugin(workspaceId, pluginId, settings);
+    const out = await installPlugin(workspaceId, pluginId, { settings });
     await refresh();
     setError(null);
     setInstalling(false);
     onNotice(t("plugins.installedNotice", { plugin: name }));
+    if (Object.keys(out.secrets).length > 0) setSecrets(out.secrets);
   }
 
   async function saveSettings(settings: SettingsInput) {
-    await updatePlugin(workspaceId, pluginId, { settings });
+    await updateInstallation(workspaceId, (installation as Installation).id, { settings });
     await queryClient.invalidateQueries({ queryKey: pluginKeys.all(workspaceId) });
     setError(null);
     setEditing(false);
@@ -101,7 +107,9 @@ export function PluginCard({
     setApproving(true);
     setError(null);
     try {
-      await updatePlugin(workspaceId, pluginId, { approveScopes: true });
+      await updateInstallation(workspaceId, (installation as Installation).id, {
+        approveScopes: true,
+      });
       await queryClient.invalidateQueries({ queryKey: pluginKeys.all(workspaceId) });
       onNotice(t("plugins.approvedNotice", { plugin: name }));
     } catch (e) {
@@ -117,12 +125,7 @@ export function PluginCard({
         {t("plugins.asksTo", { plugin: name, permissions: scopes.list(plugin.scopes) })}
       </p>
     ) : null;
-  const hostsSentence =
-    plugin && plugin.outboundHosts.length > 0 ? (
-      <p className="text-sm text-ink">
-        {t("plugins.contacts", { hosts: plugin.outboundHosts.join(", ") })}
-      </p>
-    ) : null;
+  const hostsSentence = plugin ? <HostsSentence hosts={plugin.outboundHosts} /> : null;
 
   return (
     <li
@@ -143,50 +146,11 @@ export function PluginCard({
             {t("plugins.installed")}
           </span>
         ) : null}
+        {installation ? <StatusBadge installation={installation} /> : null}
       </div>
       {plugin ? <p className="max-w-[70ch] text-sm text-ink">{plugin.description}</p> : null}
 
-      {plugin ? (
-        <dl className="flex flex-col gap-2 text-sm">
-          <Detail term={t("plugins.events")}>
-            {plugin.events.length > 0 ? (
-              <ul className="flex flex-wrap gap-x-3 gap-y-1">
-                {plugin.events.map((e) => (
-                  <li key={e.name} className="font-mono text-xs">
-                    {e.name}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              t("plugins.noEvents")
-            )}
-          </Detail>
-          <Detail term={t("plugins.permissions")}>
-            {granted.length > 0 ? (
-              <ul className="flex flex-col gap-0.5">
-                {granted.map((s) => (
-                  <li key={s}>{scopes.word(s)}</li>
-                ))}
-              </ul>
-            ) : (
-              t("plugins.noPermissions")
-            )}
-          </Detail>
-          <Detail term={t("plugins.hosts")}>
-            {plugin.outboundHosts.length > 0 ? (
-              <ul className="flex flex-col gap-0.5">
-                {plugin.outboundHosts.map((h) => (
-                  <li key={h} className="break-all">
-                    {h}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              t("plugins.noHosts")
-            )}
-          </Detail>
-        </dl>
-      ) : null}
+      {plugin ? <PluginDetails plugin={plugin} granted={granted} /> : null}
 
       {isAdmin && installation && !available ? (
         <p role="status" className={NOTICE_CLASS}>
@@ -218,6 +182,16 @@ export function PluginCard({
       ) : null}
 
       {error ? <ErrorText>{error}</ErrorText> : null}
+
+      {isAdmin && installation ? (
+        <InstallationControls
+          workspaceId={workspaceId}
+          plugin={plugin}
+          installation={installation}
+          name={name}
+          canManage={canManage}
+        />
+      ) : null}
 
       {isAdmin ? (
         <div className="flex flex-wrap gap-2">
@@ -267,10 +241,10 @@ export function PluginCard({
       {isAdmin && installation && showLog ? (
         <PluginDeliveryLog
           workspaceId={workspaceId}
-          pluginId={pluginId}
+          installationId={installation.id}
           pluginName={name}
           failed={failed}
-          canReplay={canManage}
+          canReplay={canManage && installation.status === "active"}
         />
       ) : null}
 
@@ -321,7 +295,7 @@ export function PluginCard({
           confirmLabel={t("plugins.uninstall")}
           onConfirm={async () => {
             try {
-              await uninstallPlugin(workspaceId, pluginId);
+              await uninstallPlugin(workspaceId, installation.id);
             } catch (e) {
               throw new Error(e instanceof ApiError ? e.message : t("common.unexpectedError"));
             }
@@ -330,6 +304,73 @@ export function PluginCard({
           }}
         />
       ) : null}
+      <SecretOnceDialog secrets={secrets} plugin={plugin} onClose={() => setSecrets(null)} />
     </li>
+  );
+}
+
+/** "It contacts: …", or "the addresses you enter" for a plugin that calls any of them (012). */
+export function HostsSentence({ hosts }: { hosts: readonly string[] }) {
+  const { t } = useTranslation();
+  if (hosts.length === 0) return null;
+  return (
+    <p className="text-sm text-ink">
+      {hosts.includes(ANY_HOST)
+        ? t("plugins.contactsAny")
+        : t("plugins.contacts", { hosts: hosts.join(", ") })}
+    </p>
+  );
+}
+
+/** What a plugin listens to, may do and contacts. */
+export function PluginDetails({
+  plugin,
+  granted,
+}: {
+  plugin: Plugin;
+  granted: readonly Plugin["scopes"][number][];
+}) {
+  const { t } = useTranslation();
+  const scopes = useScopeWords();
+  return (
+    <dl className="flex flex-col gap-2 text-sm">
+      <Detail term={t("plugins.events")}>
+        {plugin.events.length > 0 ? (
+          <ul className="flex flex-wrap gap-x-3 gap-y-1">
+            {plugin.events.map((e) => (
+              <li key={e.name} className="font-mono text-xs">
+                {e.name}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          t("plugins.noEvents")
+        )}
+      </Detail>
+      <Detail term={t("plugins.permissions")}>
+        {granted.length > 0 ? (
+          <ul className="flex flex-col gap-0.5">
+            {granted.map((s) => (
+              <li key={s}>{scopes.word(s)}</li>
+            ))}
+          </ul>
+        ) : (
+          t("plugins.noPermissions")
+        )}
+      </Detail>
+      <Detail term={t("plugins.hosts")}>
+        {plugin.outboundHosts.length > 0 ? (
+          <ul className="flex flex-col gap-0.5">
+            {plugin.outboundHosts.map((h) => (
+              <li key={h} className="break-all">
+                {h === ANY_HOST ? t("plugins.anyHost") : h}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          t("plugins.noHosts")
+        )}
+      </Detail>
+    </dl>
   );
 }

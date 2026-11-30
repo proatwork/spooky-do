@@ -2,11 +2,14 @@
  * A plugin's settings form (feature 011 User Story 1; FR-004), built from its manifest's fields:
  * text, url, secret (write-only: "Saved. Enter a new value to replace it."), select and boolean.
  * Required fields must be filled; the server's per-field refusals show under their field.
+ * Generated fields (a webhook's signing secret, feature 012) are the core's to fill, so they're
+ * left out. Multi-instance plugins add their name, events and projects through `extra`.
  */
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import {
+  editableFields,
   type Installation,
   initialSettings,
   missingRequired,
@@ -44,9 +47,12 @@ function serverErrors(e: ApiError, fieldMessage: string): Errors {
 }
 
 export function PluginSettingsForm({
-  fields,
+  fields: allFields,
   installation,
   intro,
+  extra,
+  beforeSubmit,
+  formError,
   submitLabel,
   onSubmit,
   onCancel,
@@ -56,12 +62,19 @@ export function PluginSettingsForm({
   installation?: Installation | undefined;
   /** Shown above the fields, e.g. the permissions sentence. */
   intro?: ReactNode;
+  /** More fields, kept by the caller, shown first (012: name, events, projects). */
+  extra?: ReactNode;
+  /** The caller's own check of `extra`; false stops the submit. */
+  beforeSubmit?: () => boolean;
+  /** Turns a refusal not tied to a settings field into a sentence, or null for the default. */
+  formError?: (error: ApiError) => string | null;
   submitLabel: string;
   /** Rejects with an ApiError to show; resolves when saved. */
   onSubmit: (settings: SettingsInput) => Promise<void>;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
+  const fields = editableFields(allFields);
   const [values, setValues] = useState<SettingsValues>(() => initialSettings(fields, installation));
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -77,16 +90,19 @@ export function PluginSettingsForm({
     e.preventDefault();
     const missing = missingRequired(fields, values, installation);
     setErrors(Object.fromEntries(missing.map((key) => [key, t("plugins.required")])));
-    if (missing.length > 0) return;
+    const extraOk = beforeSubmit ? beforeSubmit() : true;
+    if (missing.length > 0 || !extraOk) return;
     setSaving(true);
     try {
       await onSubmit(settingsBody(fields, values, installation));
     } catch (err) {
-      setErrors(
-        err instanceof ApiError && err.code === "VALIDATION_FAILED"
-          ? serverErrors(err, t("plugins.fieldInvalid"))
-          : { [FORM_ERROR]: err instanceof ApiError ? err.message : t("common.unexpectedError") },
-      );
+      if (!(err instanceof ApiError)) setErrors({ [FORM_ERROR]: t("common.unexpectedError") });
+      else if (err.code === "VALIDATION_FAILED") {
+        setErrors(serverErrors(err, t("plugins.fieldInvalid")));
+      } else if (err.code === "UNSAFE_URL") {
+        // The server's sentence says what's wrong with the address; show it under the field.
+        setErrors(serverErrors(err, err.message));
+      } else setErrors({ [FORM_ERROR]: formError?.(err) ?? err.message });
     } finally {
       setSaving(false);
     }
@@ -95,7 +111,8 @@ export function PluginSettingsForm({
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={submit}>
       {intro}
-      {fields.length === 0 && installation ? (
+      {extra}
+      {fields.length === 0 && installation && !extra ? (
         <p className="text-sm text-muted">{t("plugins.noSettings")}</p>
       ) : null}
       {fields.map((field) => {

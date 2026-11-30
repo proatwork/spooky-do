@@ -19,7 +19,9 @@ afterEach(() => {
 
 const PLUGINS_PATH = "/api/workspaces/eng/plugins";
 const SAMPLE_PATH = `${PLUGINS_PATH}/sample`;
-const LOG_PATH = `${SAMPLE_PATH}/deliveries`;
+/** One installation's routes (feature 012). */
+const PI1_PATH = "/api/workspaces/eng/installations/pi1";
+const LOG_PATH = `${PI1_PATH}/deliveries`;
 const MEMBERS_KEY = workspaceKeys.members("eng");
 
 const SAMPLE = {
@@ -33,13 +35,22 @@ const SAMPLE = {
   ],
   scopes: ["tasks:read", "comments:write", "storage"],
   settings: [
-    { key: "channel", label: "Channel", type: "text", required: true },
-    { key: "token", label: "API token", type: "secret", required: true },
-    { key: "mode", label: "Mode", type: "select", required: false, options: ["daily", "weekly"] },
-    { key: "loud", label: "Loud", type: "boolean", required: false },
+    { key: "channel", label: "Channel", type: "text", required: true, generated: false },
+    { key: "token", label: "API token", type: "secret", required: true, generated: false },
+    {
+      key: "mode",
+      label: "Mode",
+      type: "select",
+      required: false,
+      options: ["daily", "weekly"],
+      generated: false,
+    },
+    { key: "loud", label: "Loud", type: "boolean", required: false, generated: false },
   ],
   schedules: ["0 6 * * *"],
   outboundHosts: ["hooks.example.com"],
+  instances: null,
+  retries: "standard",
   available: true,
 };
 
@@ -56,10 +67,17 @@ const QUIET = {
 const INSTALLED = {
   id: "pi1",
   pluginId: "sample",
+  name: "Sample",
   robot: { userId: "r1", name: "Sample" },
   scopes: ["tasks:read", "comments:write", "storage"],
   pendingScopes: [] as string[],
   settings: { channel: "#ops", token: { set: true }, mode: "daily", loud: false },
+  events: null,
+  projectIds: null,
+  status: "active",
+  disabledReason: null,
+  disabledAt: null,
+  consecutiveFailures: 0,
   installedAt: 1,
   installedBy: "u1",
   counts: { failed: 2 },
@@ -74,6 +92,8 @@ function delivery(id: string, status: string, overrides: Record<string, unknown>
     idempotencyKey: `k_${id}`,
     status,
     attempts: 1,
+    maxAttempts: 5,
+    test: false,
     nextAttemptAt: null,
     lastStatus: 200,
     lastAnswer: "ok",
@@ -148,7 +168,7 @@ describe("Workspace → Plugins", () => {
           json({ plugins: [SAMPLE], installations: installed ? [INSTALLED] : [] }),
         [`POST ${SAMPLE_PATH}`]: () => {
           installed = true;
-          return json({ installation: INSTALLED }, 201);
+          return json({ installation: INSTALLED, secrets: {} }, 201);
         },
       },
     );
@@ -197,7 +217,7 @@ describe("Workspace → Plugins", () => {
     const calls = setup(
       "admin",
       { plugins: [SAMPLE], installations: [INSTALLED] },
-      { [`PATCH ${SAMPLE_PATH}`]: () => json({ installation: INSTALLED }) },
+      { [`PATCH ${PI1_PATH}`]: () => json({ installation: INSTALLED }) },
     );
     renderApp("/workspace/eng/plugins");
     fireEvent.click(
@@ -215,7 +235,7 @@ describe("Workspace → Plugins", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Save" }));
 
     expect((await screen.findByRole("status")).textContent).toBe("Sample's settings are saved.");
-    expect(callsTo(calls, "PATCH", SAMPLE_PATH).map((c) => c.body)).toEqual([
+    expect(callsTo(calls, "PATCH", PI1_PATH).map((c) => c.body)).toEqual([
       { settings: { channel: "#dev", mode: null } },
     ]);
   });
@@ -224,7 +244,7 @@ describe("Workspace → Plugins", () => {
     const calls = setup(
       "admin",
       { plugins: [SAMPLE], installations: [INSTALLED] },
-      { [`PATCH ${SAMPLE_PATH}`]: () => json({ installation: INSTALLED }) },
+      { [`PATCH ${PI1_PATH}`]: () => json({ installation: INSTALLED }) },
     );
     renderApp("/workspace/eng/plugins");
     fireEvent.click(
@@ -236,13 +256,13 @@ describe("Workspace → Plugins", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     // The saved secret counts as filled; only the emptied channel is refused.
     expect(dialog.getAllByText("Fill in this field.")).toHaveLength(1);
-    expect(callsTo(calls, "PATCH", SAMPLE_PATH)).toHaveLength(0);
+    expect(callsTo(calls, "PATCH", PI1_PATH)).toHaveLength(0);
 
     fireEvent.change(dialog.getByLabelText("Channel"), { target: { value: "#ops" } });
     fireEvent.change(dialog.getByLabelText("API token"), { target: { value: "n3w" } });
     fireEvent.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(callsTo(calls, "PATCH", SAMPLE_PATH).map((c) => c.body)).toEqual([
+      expect(callsTo(calls, "PATCH", PI1_PATH).map((c) => c.body)).toEqual([
         { settings: { token: "n3w" } },
       ]),
     );
@@ -280,7 +300,7 @@ describe("Workspace → Plugins", () => {
         plugins: [{ ...SAMPLE, scopes: [...SAMPLE.scopes, "labels:write"] }],
         installations: [{ ...INSTALLED, pendingScopes: ["labels:write"] }],
       },
-      { [`PATCH ${SAMPLE_PATH}`]: () => json({ installation: INSTALLED }) },
+      { [`PATCH ${PI1_PATH}`]: () => json({ installation: INSTALLED }) },
     );
     renderApp("/workspace/eng/plugins");
     const sample = await card("Sample");
@@ -292,7 +312,7 @@ describe("Workspace → Plugins", () => {
     ).toBeTruthy();
     fireEvent.click(sample.getByRole("button", { name: "Approve Sample's new permissions" }));
     await waitFor(() =>
-      expect(callsTo(calls, "PATCH", SAMPLE_PATH).map((c) => c.body)).toEqual([
+      expect(callsTo(calls, "PATCH", PI1_PATH).map((c) => c.body)).toEqual([
         { approveScopes: true },
       ]),
     );
@@ -304,7 +324,13 @@ describe("Workspace → Plugins", () => {
       plugins: [{ ...SAMPLE, available: false }],
       installations: [
         INSTALLED,
-        { ...INSTALLED, id: "pi2", pluginId: "gone", robot: { userId: "r2", name: "Gone" } },
+        {
+          ...INSTALLED,
+          id: "pi2",
+          pluginId: "gone",
+          name: "Gone",
+          robot: { userId: "r2", name: "Gone" },
+        },
       ],
     });
     renderApp("/workspace/eng/plugins");
@@ -329,7 +355,7 @@ describe("Workspace → Plugins", () => {
       {
         [`GET ${PLUGINS_PATH}`]: () =>
           json({ plugins: [SAMPLE], installations: installed ? [INSTALLED] : [] }),
-        [`DELETE ${SAMPLE_PATH}`]: () => {
+        [`DELETE ${PI1_PATH}`]: () => {
           installed = false;
           return json(null, 204);
         },
@@ -343,10 +369,10 @@ describe("Workspace → Plugins", () => {
         "Uninstall Sample? It stops at once, and its saved data is deleted. What it already did stays.",
       ),
     ).toBeTruthy();
-    expect(callsTo(calls, "DELETE", SAMPLE_PATH)).toHaveLength(0);
+    expect(callsTo(calls, "DELETE", PI1_PATH)).toHaveLength(0);
     fireEvent.click(dialog.getByRole("button", { name: "Uninstall" }));
     expect((await screen.findByRole("status")).textContent).toBe("Sample is uninstalled.");
-    expect(callsTo(calls, "DELETE", SAMPLE_PATH)).toHaveLength(1);
+    expect(callsTo(calls, "DELETE", PI1_PATH)).toHaveLength(1);
     await waitFor(() => expect(screen.queryByText("Installed")).toBeNull());
   });
 });
@@ -400,7 +426,7 @@ describe("the delivery log", () => {
     expect(failed.getByText("t9")).toBeTruthy();
     expect(failed.getByText("5")).toBeTruthy();
     expect(failed.getByText("500: boom")).toBeTruthy();
-    expect(within(rows[1] as HTMLElement).queryByRole("button", { name: /^Replay/ })).toBeNull();
+    expect(within(rows[1] as HTMLElement).queryByRole("button", { name: /^Redeliver/ })).toBeNull();
     expect(screen.getByText("Deliveries are kept for 30 days.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
@@ -423,26 +449,26 @@ describe("the delivery log", () => {
     );
   });
 
-  it("replays one failed delivery, and all failed ones", async () => {
+  it("redelivers one failed delivery, and all failed ones", async () => {
     const calls = openLog({
-      [`POST ${LOG_PATH}/d3/replay`]: () => json({ delivery: { ...FAILED, status: "pending" } }),
-      [`POST ${LOG_PATH}/replay-failed`]: () => json({ queued: 3 }),
+      [`POST ${LOG_PATH}/d3/redeliver`]: () => json({ delivery: { ...FAILED, status: "pending" } }),
+      [`POST ${LOG_PATH}/redeliver-failed`]: () => json({ queued: 3 }),
     });
     fireEvent.click(
       (await card("Sample")).getByRole("button", { name: "Delivery log for Sample" }),
     );
     const table = await screen.findByRole("table");
     const before = callsTo(calls, "GET", LOG_PATH).length;
-    fireEvent.click(within(table).getByRole("button", { name: "Replay task.completed for t9" }));
+    fireEvent.click(within(table).getByRole("button", { name: "Redeliver task.completed for t9" }));
     expect((await screen.findByRole("status")).textContent).toBe("Queued again.");
-    expect(callsTo(calls, "POST", `${LOG_PATH}/d3/replay`)).toHaveLength(1);
+    expect(callsTo(calls, "POST", `${LOG_PATH}/d3/redeliver`)).toHaveLength(1);
     await waitFor(() => expect(callsTo(calls, "GET", LOG_PATH).length).toBeGreaterThan(before));
 
-    fireEvent.click(screen.getByRole("button", { name: "Replay all failed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Redeliver all failed" }));
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe("3 deliveries queued again."),
     );
-    expect(callsTo(calls, "POST", `${LOG_PATH}/replay-failed`)).toHaveLength(1);
+    expect(callsTo(calls, "POST", `${LOG_PATH}/redeliver-failed`)).toHaveLength(1);
   });
 
   it("says when nothing was delivered", async () => {
@@ -457,7 +483,7 @@ describe("the delivery log", () => {
     fireEvent.click(sample.getByRole("button", { name: "Delivery log for Sample" }));
     expect(await screen.findByText("Nothing delivered in the last 30 days.")).toBeTruthy();
     expect(
-      (screen.getByRole("button", { name: "Replay all failed" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Redeliver all failed" }) as HTMLButtonElement).disabled,
     ).toBe(true);
   });
 });
@@ -509,5 +535,354 @@ describe("settingsBody", () => {
     expect(select.getAttribute("aria-describedby")).toBe(error.id);
     fireEvent.change(select, { target: { value: "weekly" } });
     expect(dialog.queryByText("Fill in this field.")).toBeNull();
+  });
+});
+
+describe("Webhooks: a plugin added more than once (feature 012)", () => {
+  const WEBHOOKS_PATH = `${PLUGINS_PATH}/webhooks`;
+  const W1_PATH = "/api/workspaces/eng/installations/w1";
+  const SECRET = "whsec_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG";
+  const WEBHOOKS = {
+    id: "webhooks",
+    name: "Webhooks",
+    version: "1.0.0",
+    description: "Sends this workspace's changes to another system.",
+    events: [
+      { name: "project.created", version: 1 },
+      { name: "task.created", version: 1 },
+      { name: "comment.created", version: 1 },
+      { name: "task.priority_changed", version: 1 },
+      { name: "task.status_changed", version: 1 },
+    ],
+    scopes: ["events:read", "tasks:read"],
+    settings: [
+      { key: "url", label: "Address (https)", type: "url", required: true, generated: false },
+      { key: "secret", label: "Signing secret", type: "secret", required: true, generated: true },
+    ],
+    schedules: [],
+    outboundHosts: ["*"],
+    instances: { max: 20, itemName: "webhook" },
+    retries: "extended",
+    available: true,
+  };
+  const HOOK = {
+    ...INSTALLED,
+    id: "w1",
+    pluginId: "webhooks",
+    name: "CI dashboard",
+    robot: { userId: "r9", name: "Webhooks" },
+    scopes: ["events:read", "tasks:read"],
+    settings: { url: "https://ci.example.com/hooks", secret: { set: true } },
+    events: ["task.status_changed"],
+    projectIds: ["p1"],
+    counts: { failed: 0 },
+  };
+
+  it("says when there are none, and offers to add one", async () => {
+    setup("admin", { plugins: [WEBHOOKS], installations: [] });
+    renderApp("/workspace/eng/plugins");
+    const webhooks = await card("Webhooks");
+    expect(
+      webhooks.getByText(
+        "No webhooks yet. Add one to send this workspace's changes to another system.",
+      ),
+    ).toBeTruthy();
+    expect(webhooks.getByText("The addresses you enter")).toBeTruthy();
+    expect(webhooks.getByRole("button", { name: "Add webhook" })).toBeTruthy();
+  });
+
+  it("adds a webhook with a name, events and projects, then shows its secret once", async () => {
+    let added = false;
+    const calls = setup(
+      "admin",
+      { plugins: [WEBHOOKS], installations: [] },
+      {
+        [`GET ${PLUGINS_PATH}`]: () =>
+          json({ plugins: [WEBHOOKS], installations: added ? [HOOK] : [] }),
+        [`POST ${WEBHOOKS_PATH}`]: () => {
+          added = true;
+          return json({ installation: HOOK, secrets: { secret: SECRET } }, 201);
+        },
+      },
+    );
+    const { queryClient } = renderApp("/workspace/eng/plugins");
+    queryClient.setQueryData(MEMBERS_KEY, []);
+    fireEvent.click((await card("Webhooks")).getByRole("button", { name: "Add webhook" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Add webhook" }));
+    expect(dialog.getByText("It contacts: the addresses you enter.")).toBeTruthy();
+    // The signing secret is the core's to make: there's no field for it.
+    expect(dialog.queryByLabelText("Signing secret")).toBeNull();
+
+    // Nothing is sent until the name, an event and a project are there.
+    for (const e of ["Project created", "Task created", "Comment added", "Priority changed"]) {
+      fireEvent.click(dialog.getByRole("checkbox", { name: e }));
+    }
+    fireEvent.click(dialog.getByRole("checkbox", { name: "Status changed" }));
+    fireEvent.click(dialog.getByRole("radio", { name: "Chosen projects" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Add" }));
+    expect(dialog.getAllByText("Fill in this field.")).toHaveLength(2);
+    expect(dialog.getByText("Choose at least one event.")).toBeTruthy();
+    expect(dialog.getByText("Choose at least one project.")).toBeTruthy();
+    expect(callsTo(calls, "POST", WEBHOOKS_PATH)).toHaveLength(0);
+
+    fireEvent.change(dialog.getByLabelText("Name"), { target: { value: " CI dashboard " } });
+    fireEvent.change(dialog.getByLabelText("Address (https)"), {
+      target: { value: "https://ci.example.com/hooks" },
+    });
+    fireEvent.click(dialog.getByRole("checkbox", { name: "Status changed" }));
+    fireEvent.click(await dialog.findByRole("checkbox", { name: "ONB · Onboarding" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Add" }));
+
+    const secret = within(await screen.findByRole("dialog", { name: "Signing secret" }));
+    expect(secret.getByText("Copy this secret now. You won't see it again.")).toBeTruthy();
+    expect((secret.getByLabelText("Signing secret") as HTMLInputElement).value).toBe(SECRET);
+    expect(callsTo(calls, "POST", WEBHOOKS_PATH).map((c) => c.body)).toEqual([
+      {
+        settings: { url: "https://ci.example.com/hooks" },
+        name: "CI dashboard",
+        events: ["task.status_changed"],
+        projectIds: ["p1"],
+      },
+    ]);
+    fireEvent.click(secret.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByText(SECRET)).toBeNull());
+    expect(screen.queryByDisplayValue(SECRET)).toBeNull();
+
+    const webhooks = await card("Webhooks");
+    const row = within(
+      (await webhooks.findByRole("heading", { name: "CI dashboard", level: 4 })).closest(
+        "li",
+      ) as HTMLElement,
+    );
+    expect(row.getByText("https://ci.example.com/hooks")).toBeTruthy();
+    expect(row.getByText("Status changed")).toBeTruthy();
+    expect(row.getByText("ONB")).toBeTruthy();
+    expect(row.getByText("Active")).toBeTruthy();
+  });
+
+  it("shows the server's refusal of an unsafe address under the field", async () => {
+    setup(
+      "admin",
+      { plugins: [WEBHOOKS], installations: [] },
+      {
+        [`POST ${WEBHOOKS_PATH}`]: () =>
+          json(
+            {
+              code: "UNSAFE_URL",
+              message: "This address can't receive webhooks. Use a public https address.",
+              details: { issues: [{ path: "settings.url", message: "host" }] },
+            },
+            422,
+          ),
+      },
+    );
+    renderApp("/workspace/eng/plugins");
+    fireEvent.click((await card("Webhooks")).getByRole("button", { name: "Add webhook" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Add webhook" }));
+    fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "Local" } });
+    fireEvent.change(dialog.getByLabelText("Address (https)"), {
+      target: { value: "https://127.0.0.1/x" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Add" }));
+    expect((await dialog.findByRole("alert")).textContent).toBe(
+      "This address can't receive webhooks. Use a public https address.",
+    );
+  });
+
+  it("says how many webhooks a workspace can have when the limit is reached", async () => {
+    setup(
+      "admin",
+      { plugins: [WEBHOOKS], installations: [] },
+      {
+        [`POST ${WEBHOOKS_PATH}`]: () =>
+          json({ code: "INSTALLATION_LIMIT", message: "…", details: { max: 20 } }, 409),
+      },
+    );
+    renderApp("/workspace/eng/plugins");
+    fireEvent.click((await card("Webhooks")).getByRole("button", { name: "Add webhook" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Add webhook" }));
+    fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "One more" } });
+    fireEvent.change(dialog.getByLabelText("Address (https)"), {
+      target: { value: "https://ci.example.com/x" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Add" }));
+    expect((await dialog.findByRole("alert")).textContent).toBe(
+      "A workspace can have up to 20 webhooks.",
+    );
+  });
+
+  it("regenerates the secret after a confirmation, and shows the new one once", async () => {
+    const calls = setup(
+      "admin",
+      { plugins: [WEBHOOKS], installations: [HOOK] },
+      {
+        [`POST ${W1_PATH}/settings/secret/regenerate`]: () =>
+          json({ installation: HOOK, secrets: { secret: `${SECRET}2` } }),
+      },
+    );
+    renderApp("/workspace/eng/plugins");
+    fireEvent.click(
+      (await card("Webhooks")).getByRole("button", {
+        name: "Regenerate the secret of CI dashboard",
+      }),
+    );
+    const confirm = within(
+      await screen.findByRole("dialog", { name: "Regenerate the secret of CI dashboard" }),
+    );
+    expect(
+      confirm.getByText(
+        "Regenerate the signing secret? The old one stops working at once, so update your receiver.",
+      ),
+    ).toBeTruthy();
+    expect(callsTo(calls, "POST", `${W1_PATH}/settings/secret/regenerate`)).toHaveLength(0);
+    fireEvent.click(confirm.getByRole("button", { name: "Regenerate secret" }));
+    const secret = within(await screen.findByRole("dialog", { name: "Signing secret" }));
+    expect((secret.getByLabelText("Signing secret") as HTMLInputElement).value).toBe(`${SECRET}2`);
+  });
+
+  it("sends a test event and shows the answer inline", async () => {
+    let ok = true;
+    const calls = setup(
+      "admin",
+      { plugins: [WEBHOOKS], installations: [HOOK] },
+      {
+        [`POST ${W1_PATH}/test`]: () =>
+          json({
+            delivery: delivery("t1", ok ? "delivered" : "failed", {
+              test: true,
+              event: "task.status_changed",
+              lastStatus: ok ? 200 : 500,
+              lastAnswer: ok
+                ? JSON.stringify({ ok: true, note: "The receiver answered 200." })
+                : JSON.stringify({ ok: false, error: "The receiver answered 500: down" }),
+            }),
+          }),
+      },
+    );
+    renderApp("/workspace/eng/plugins");
+    fireEvent.click(
+      (await card("Webhooks")).getByRole("button", { name: "Send a test event to CI dashboard" }),
+    );
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Send a test event to CI dashboard" }),
+    );
+    // Only this webhook's events.
+    expect(
+      within(dialog.getByLabelText("Event"))
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Status changed"]);
+    fireEvent.click(dialog.getByRole("button", { name: "Send test event" }));
+    expect(await dialog.findByText("Delivered: The receiver answered 200.")).toBeTruthy();
+    expect(callsTo(calls, "POST", `${W1_PATH}/test`).map((c) => c.body)).toEqual([
+      { event: "task.status_changed" },
+    ]);
+    ok = false;
+    fireEvent.click(dialog.getByRole("button", { name: "Send test event" }));
+    expect(await dialog.findByText("Failed: The receiver answered 500: down")).toBeTruthy();
+  });
+
+  it("turns a webhook off and on, and says why one is off", async () => {
+    let state: Record<string, unknown> = { ...HOOK };
+    const calls = setup(
+      "admin",
+      { plugins: [WEBHOOKS], installations: [state] },
+      {
+        [`GET ${PLUGINS_PATH}`]: () => json({ plugins: [WEBHOOKS], installations: [state] }),
+        [`POST ${W1_PATH}/disable`]: () => {
+          state = { ...HOOK, status: "disabled", disabledReason: "admin", disabledAt: 2 };
+          return json({ installation: state });
+        },
+        [`POST ${W1_PATH}/enable`]: () => {
+          state = { ...HOOK };
+          return json({ installation: state });
+        },
+      },
+    );
+    renderApp("/workspace/eng/plugins");
+    fireEvent.click(
+      (await card("Webhooks")).getByRole("button", { name: "Turn off CI dashboard" }),
+    );
+    expect(await screen.findByText("Turned off by an admin.")).toBeTruthy();
+    expect((await card("Webhooks")).getByText("Disabled")).toBeTruthy();
+    fireEvent.click((await card("Webhooks")).getByRole("button", { name: "Turn on CI dashboard" }));
+    await waitFor(() => expect(screen.queryByText("Turned off by an admin.")).toBeNull());
+    expect(callsTo(calls, "POST", `${W1_PATH}/disable`)).toHaveLength(1);
+    expect(callsTo(calls, "POST", `${W1_PATH}/enable`)).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      "failures",
+      "Turned off after 5 failed deliveries in a row. Fix the receiver, then turn it back on.",
+    ],
+    [
+      "creator_left",
+      "Turned off because the person who created it left the workspace. Turn it back on to take it over.",
+    ],
+  ])("explains a webhook turned off for %s", async (reason, text) => {
+    setup("admin", {
+      plugins: [WEBHOOKS],
+      installations: [{ ...HOOK, status: "disabled", disabledReason: reason, disabledAt: 2 }],
+    });
+    renderApp("/workspace/eng/plugins");
+    expect((await card("Webhooks")).getByText(text)).toBeTruthy();
+  });
+
+  it("marks test deliveries and redelivers a delivered one", async () => {
+    const calls = setup(
+      "admin",
+      { plugins: [WEBHOOKS], installations: [HOOK] },
+      {
+        [`GET ${W1_PATH}/deliveries`]: () =>
+          json({
+            items: [delivery("d9", "delivered", { test: true, event: "task.status_changed" })],
+            nextCursor: null,
+          }),
+        [`POST ${W1_PATH}/deliveries/d9/redeliver`]: () =>
+          json({ delivery: delivery("d9", "pending") }),
+      },
+    );
+    renderApp("/workspace/eng/plugins");
+    fireEvent.click(
+      (await card("Webhooks")).getByRole("button", { name: "Delivery log for CI dashboard" }),
+    );
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Test")).toBeTruthy();
+    fireEvent.click(
+      within(table).getByRole("button", { name: "Redeliver task.status_changed for t1" }),
+    );
+    await waitFor(() =>
+      expect(callsTo(calls, "POST", `${W1_PATH}/deliveries/d9/redeliver`)).toHaveLength(1),
+    );
+  });
+
+  it("deletes a webhook after a confirmation that names it", async () => {
+    const calls = setup(
+      "admin",
+      { plugins: [WEBHOOKS], installations: [HOOK] },
+      { [`DELETE ${W1_PATH}`]: () => json(null, 204) },
+    );
+    const { queryClient } = renderApp("/workspace/eng/plugins");
+    queryClient.setQueryData(MEMBERS_KEY, []);
+    fireEvent.click((await card("Webhooks")).getByRole("button", { name: "Delete CI dashboard" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Delete CI dashboard" }));
+    expect(dialog.getByText("Delete the webhook CI dashboard? It stops at once.")).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Delete" }));
+    expect((await screen.findByRole("status")).textContent).toBe("CI dashboard is deleted.");
+    expect(callsTo(calls, "DELETE", W1_PATH)).toHaveLength(1);
+  });
+
+  it.each(["member", "viewer"])("shows a %s the webhooks without their address", async (role) => {
+    setup(role, {
+      plugins: [WEBHOOKS],
+      installations: [{ ...HOOK, settings: { url: { set: true }, secret: { set: true } } }],
+    });
+    renderApp("/workspace/eng/plugins");
+    const webhooks = await card("Webhooks");
+    expect(await webhooks.findByRole("heading", { name: "CI dashboard", level: 4 })).toBeTruthy();
+    expect(webhooks.queryByText("Address")).toBeNull();
+    expect(webhooks.queryByText(/ci\.example\.com/)).toBeNull();
+    expect(webhooks.queryByRole("button")).toBeNull();
   });
 });

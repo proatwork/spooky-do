@@ -95,16 +95,18 @@ export function eventDetails(
           fromPriority: derived.name === "task.priority_changed" ? str(data.fromPriority) : null,
         }
       : null;
+  // Only what the token's scopes cover, for the summary and the link too (review finding).
   const visible: EventRows = {
     ...rows,
     project: can("projects:read") || readsTasks ? rows.project : null,
     task: readsTasks ? rows.task : null,
+    fromColumn: readsTasks ? rows.fromColumn : null,
   };
   const workspace = `${origin}/workspace/${encodeURIComponent(rows.change.workspaceId)}`;
-  const url = rows.task
-    ? `${workspace}/t/${encodeURIComponent(rows.task.ref)}`
-    : rows.project
-      ? `${workspace}/p/${encodeURIComponent(rows.project.key)}`
+  const url = visible.task
+    ? `${workspace}/t/${encodeURIComponent(visible.task.ref)}`
+    : visible.project
+      ? `${workspace}/p/${encodeURIComponent(visible.project.key)}`
       : workspace;
   return {
     event: { id: eventId, name: derived.name },

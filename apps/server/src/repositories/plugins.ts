@@ -520,6 +520,14 @@ export function disableCreatedBy(
           updated_at = ${now}
         where id in (${theirs}) and ${removed}`,
     ),
+    // Already off for another reason: it now waits for a new creator too (review finding), so
+    // turning it back on hands it to that admin. Last, because `theirs` is re-read each time.
+    raw(
+      db,
+      sql`update plugin_installation set disabled_reason = 'creator_left', updated_at = ${now}
+        where workspace_id = ${workspaceId} and installed_by = ${userId}
+          and uninstalled_at is null and disabled_at is not null and ${removed}`,
+    ),
   ];
 }
 
@@ -588,6 +596,8 @@ export async function workspaceAdminEmails(
     .where("m.organizationId", "in", [...new Set(workspaceIds)])
     .where("m.role", "=", "admin")
     .where("u.robot", "=", 0)
+    // Deactivated people get no email (as in notification-delivery).
+    .where("u.banned", "=", 0)
     .execute();
   return rows;
 }

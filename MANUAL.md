@@ -124,6 +124,21 @@ cd apps/server && npx wrangler d1 execute DB --local --command "select event, st
 A plugin's own tests: `pnpm --filter @ppm/plugin-sample test` (Workers runtime, fake event
 harness). To write a plugin, start from `plugins/sample/README.md` and `docs/plugins/GUIDE.md`.
 
+## Webhooks locally (feature 012)
+
+`pnpm dev` also runs the webhooks plugin. Add a webhook in Workspace → Plugins → Webhooks. The
+address must be public `https`: localhost and private addresses are refused. To receive on your
+machine, run a Cloudflare Tunnel (`cloudflared tunnel --url http://localhost:3000`) and use the
+`https://….trycloudflare.com` address it prints. "Send test event" answers at once. Real events
+go out on the next drain, and the minute cron (above) wakes retries.
+
+```bash
+pnpm --filter @ppm/plugin-webhooks test                                    # harness tests
+pnpm --filter @ppm/server exec vitest run test/plugins/webhooks.test.ts    # end to end via the core
+```
+
+Receivers verify signatures as `docs/webhooks.md` shows.
+
 ## Before the first e2e run
 
 ```bash

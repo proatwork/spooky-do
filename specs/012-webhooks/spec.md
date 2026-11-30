@@ -125,6 +125,39 @@
   another status, a 3xx, a timeout after 10 seconds, or a connection error. The first 500
   characters of the answer are kept in the log, as for every plugin.
 
+### Decisions made while building (2026-12-01)
+
+- **One read per event is a new operation.** The task API alone has no actor, column or project
+  names, so a summary would take three reads, and bursts would hit the 60-a-minute rate limit.
+  The plugin API gains `GET /api/plugin/events/{eventId}` behind a new scope, `events:read`
+  (research R8). It works only for events the installation was sent. It returns the actor,
+  project, task (with the old status and priority), comment, an English summary and the link.
+  Slack and Teams can use it later.
+- **Installation routes moved** to `/api/workspaces/{id}/installations/{installationId}/…`,
+  because several installations of one plugin can't be addressed by plugin ID. Install stays on
+  `/plugins/{pluginId}`. "Replay" became "Redeliver" and also works on delivered deliveries.
+  Redelivering to a turned-off installation is refused with `PLUGIN_DISABLED`.
+- **The payload's `task` also carries** `fromStatus`, `fromStatusCategory` and `fromPriority`,
+  so receivers get the old values without reading `data`.
+- **`depth` counts from 1 for a top-level task**, as the Task API does. It's null for tasks created
+  before 012.
+- **A test event is tried, then recorded once with its outcome**, so the request stays inside 4
+  queries. The plugin's success note ("The receiver answered 200.") is what the log and the
+  inline result show.
+- **Plugin handlers may return `{ note }`**, which the delivery log shows. Webhooks use it for the
+  receiver's status.
+- **The signature timestamp comes from the plugin's own clock** on each attempt, so retries are
+  signed afresh.
+- **The auto-disable email is generic:** "The {item} {name} in {workspace} was turned off", with
+  "It failed 5 deliveries in a row, so it was stopped. Fix the problem, then turn it back on in
+  Workspace → Plugins." It goes to the workspace's admins through the 007 email provider, and is
+  skipped when email isn't set up.
+- **`url` settings in every plugin** must now be public `https`. In 011 `http:` was accepted.
+- **Coverage thresholds** now cover the plugin runtime: `src/plugins/**`, `src/jobs/plugins.ts`,
+  the outbox drain and the plugin repositories (constitution XI). The webhooks plugin's own code
+  is covered by its harness tests and the core's end-to-end tests. The plugin package has no
+  separate threshold.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Create a webhook (Priority: P1)
@@ -430,28 +463,31 @@ Defined size: 20 webhooks per workspace, 200 workspaces, and 003's change volume
 
 | Event | Who needs to know | How they're told | Wording (English source) |
 |---|---|---|---|
-| Add | Workspace Admins | Plugins page, Webhooks | "Add webhook" |
+| Add | Workspace Admins | Plugins page, Webhooks | "Add {item}" ("Add webhook") |
 | No webhooks | Everyone | Webhooks section | "No webhooks yet. Add one to send this workspace's changes to another system." |
 | Hosts | Workspace Admins | Add dialog | "It contacts: the addresses you enter." |
 | Name | Workspace Admins | Add dialog | "Name" |
 | Events | Workspace Admins | Add dialog | "Events" with the catalog names: "Project created", "Task created", "Comment added", "Priority changed", "Status changed" |
 | Projects | Workspace Admins | Add dialog | "Whole workspace" / "Chosen projects" |
-| Secret shown once | Workspace Admins | After add or regenerate | "Signing secret" and "Copy this secret now. You won't see it again." |
+| Secret shown once | Workspace Admins | After add or regenerate | "Signing secret" and "Copy this secret now. You won't see it again."; "Copy" |
 | Regenerate | Workspace Admins | Confirmation | "Regenerate the signing secret? The old one stops working at once, so update your receiver." |
 | Unsafe URL | Workspace Admins | Form error | `UNSAFE_URL`: "This address can't receive webhooks. Use a public https address." |
 | Limit | Workspace Admins | Form error | `INSTALLATION_LIMIT`: "A workspace can have up to {max} webhooks." |
+| Hosts (any) | Workspace Admins | Plugin card | "The addresses you enter" |
+| Permission | Workspace Admins | Install dialog | "Read the details of events it receives" (`events:read`) |
+| Pick events | Workspace Admins | Add dialog | "Choose at least one event." / "Choose at least one project." |
 | Statuses | Everyone | Webhooks list | "Active", "Disabled" |
 | Auto-disabled | Workspace Admins | Plugins page | "Turned off after 5 failed deliveries in a row. Fix the receiver, then turn it back on." |
 | Creator left | Workspace Admins | Plugins page | "Turned off because the person who created it left the workspace. Turn it back on to take it over." |
 | Turned off by an admin | Workspace Admins | Plugins page | "Turned off by an admin." |
-| Auto-disabled | Workspace Admins | Email (subject) | "The webhook {name} in {workspace} was turned off" |
-| Auto-disabled | Workspace Admins | Email (body) | "It failed 5 deliveries in a row, so we stopped sending to it. Fix the receiver, then turn it back on in Workspace → Plugins." |
+| Auto-disabled | Workspace Admins | Email (subject) | "The {item} {name} in {workspace} was turned off" ("The webhook CI dashboard in Acme was turned off") |
+| Auto-disabled | Workspace Admins | Email (body) | "It failed {failures} deliveries in a row, so it was stopped. Fix the problem, then turn it back on in Workspace → Plugins." and "Open Plugins" |
 | Enable / Disable | Workspace Admins | Buttons | "Turn on" / "Turn off" |
 | Test | Workspace Admins | Button | "Send test event" |
-| Test result | Workspace Admins | Inline | "Delivered ({status})" / "Failed: {answer}" |
+| Test result | Workspace Admins | Inline | "Delivered: {answer}" / "Failed: {answer}", where the answer is the plugin's note (the webhooks plugin writes the receiver's status; plugin text, not catalogue) |
 | Test entry | Workspace Admins | Delivery log | "Test" |
-| Redeliver | Workspace Admins | Delivery log | "Redeliver" |
-| Delete | Workspace Admins | Confirmation | "Delete the webhook {name}? It stops at once." |
+| Redeliver | Workspace Admins | Delivery log | "Redeliver"; "Redeliver all failed" (hidden while turned off) |
+| Delete | Workspace Admins | Confirmation | "Delete the {item} {name}? It stops at once." |
 | Robot member | Everyone | Members, timelines | "Webhooks (Plugin)" |
 | Disabled delivery | Workspace Admins | Delivery log answer | "Disabled" |
 | Payload summary | Receivers | Payload `summary` | e.g. "Bo moved PLAT-7 “Fix login” from In progress to Done." (English only) |

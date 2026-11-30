@@ -1,7 +1,8 @@
 /**
- * A plugin's delivery log (feature 011 User Story 3; FR-010): its deliveries newest first, with
- * a status filter, "Load more", "Replay" on failed ones and "Replay all failed", and the 30-day
- * retention note. Workspace admins only; replaying needs a workspace that isn't archived.
+ * An installation's delivery log (feature 011 User Story 3; FR-010; feature 012 FR-010): its
+ * deliveries newest first, with a status filter, "Load more", "Redeliver" on delivered and failed
+ * ones, "Redeliver all failed", test deliveries marked "Test", and the 30-day retention note.
+ * Workspace admins only; redelivering needs a workspace that isn't archived.
  */
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -9,13 +10,14 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
 import {
+  answerText,
   type DeliveryFilter,
   type DeliveryStatus,
   type PluginDelivery,
   pluginDeliveriesQuery,
   pluginKeys,
-  replayDelivery,
-  replayFailedDeliveries,
+  redeliverDelivery,
+  redeliverFailedDeliveries,
 } from "../../lib/plugins";
 import { Button } from "../ui/button";
 import { ErrorText } from "../ui/field";
@@ -44,16 +46,24 @@ function Row({
   const { t } = useTranslation();
   const statusLabel = useStatusLabel();
   const [busy, setBusy] = useState(false);
+  const text = answerText(d.lastAnswer);
   const answer =
-    d.lastStatus !== null && d.lastAnswer
-      ? t("plugins.log.answerWithStatus", { status: d.lastStatus, answer: d.lastAnswer })
-      : (d.lastAnswer ?? (d.lastStatus !== null ? String(d.lastStatus) : ""));
+    d.lastStatus !== null && text
+      ? t("plugins.log.answerWithStatus", { status: d.lastStatus, answer: text })
+      : (text ?? (d.lastStatus !== null ? String(d.lastStatus) : ""));
   return (
     <tr className="border-t border-line align-top">
       <td className="px-3 py-2 whitespace-nowrap text-muted">
         <time dateTime={new Date(d.createdAt).toISOString()}>{formatDateTime(d.createdAt)}</time>
       </td>
-      <td className="px-3 py-2 font-mono text-xs break-all">{d.event}</td>
+      <td className="px-3 py-2 text-xs break-all">
+        <span className="font-mono">{d.event}</span>
+        {d.test ? (
+          <span className="ml-2 rounded border border-line-strong px-1 text-ink">
+            {t("plugins.log.test")}
+          </span>
+        ) : null}
+      </td>
       <td className="px-3 py-2 font-mono text-xs break-all">{d.subjectId}</td>
       <td className={`px-3 py-2 ${d.status === "failed" ? "font-medium text-danger" : ""}`}>
         {statusLabel(d.status)}
@@ -61,11 +71,11 @@ function Row({
       <td className="px-3 py-2 tabular-nums">{d.attempts}</td>
       <td className="px-3 py-2 break-words text-muted">{answer}</td>
       <td className="px-3 py-2">
-        {canReplay && d.status === "failed" ? (
+        {canReplay && d.status !== "pending" ? (
           <Button
             variant="secondary"
             size="sm"
-            aria-label={t("plugins.log.replayOf", { event: d.event, subject: d.subjectId })}
+            aria-label={t("plugins.log.redeliverOf", { event: d.event, subject: d.subjectId })}
             pending={busy}
             onClick={async () => {
               setBusy(true);
@@ -76,7 +86,7 @@ function Row({
               }
             }}
           >
-            {t("plugins.log.replay")}
+            {t("plugins.log.redeliver")}
           </Button>
         ) : null}
       </td>
@@ -86,15 +96,16 @@ function Row({
 
 export function PluginDeliveryLog({
   workspaceId,
-  pluginId,
+  installationId,
   pluginName,
   failed,
   canReplay,
 }: {
   workspaceId: string;
-  pluginId: string;
+  installationId: string;
+  /** The installation's name. */
   pluginName: string;
-  /** The installation's failed deliveries; "Replay all failed" needs at least one. */
+  /** The installation's failed deliveries; "Redeliver all failed" needs at least one. */
   failed: number;
   /** Admins of a workspace that isn't archived. */
   canReplay: boolean;
@@ -107,7 +118,7 @@ export function PluginDeliveryLog({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [replayingAll, setReplayingAll] = useState(false);
-  const log = useInfiniteQuery(pluginDeliveriesQuery(workspaceId, pluginId, filter));
+  const log = useInfiniteQuery(pluginDeliveriesQuery(workspaceId, installationId, filter));
   const items = log.data?.pages.flatMap((p) => p.items);
 
   /** The log's pages and the failed count on the plugin both change. */
@@ -126,14 +137,14 @@ export function PluginDeliveryLog({
 
   const replayOne = (d: PluginDelivery) =>
     run(async () => {
-      await replayDelivery(workspaceId, pluginId, d.id);
+      await redeliverDelivery(workspaceId, installationId, d.id);
       return t("plugins.log.replayed");
     });
 
   async function replayAll() {
     setReplayingAll(true);
     await run(async () => {
-      const { queued } = await replayFailedDeliveries(workspaceId, pluginId);
+      const { queued } = await redeliverFailedDeliveries(workspaceId, installationId);
       return t("plugins.log.queued", { count: queued });
     });
     setReplayingAll(false);
@@ -163,7 +174,7 @@ export function PluginDeliveryLog({
             pending={replayingAll}
             onClick={replayAll}
           >
-            {t("plugins.log.replayAll")}
+            {t("plugins.log.redeliverAll")}
           </Button>
         ) : null}
       </div>
@@ -210,7 +221,7 @@ export function PluginDeliveryLog({
                   {t("plugins.log.answer")}
                 </th>
                 <th scope="col" className="px-3 py-2 font-medium">
-                  <span className="sr-only">{t("plugins.log.replay")}</span>
+                  <span className="sr-only">{t("plugins.log.redeliver")}</span>
                 </th>
               </tr>
             </thead>

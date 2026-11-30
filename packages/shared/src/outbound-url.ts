@@ -101,7 +101,8 @@ function isPrivateV6(h: number[]): boolean {
   if (zeroThrough(6)) return true; // IPv4-compatible (deprecated)
   if (a === 0x64 && b === 0xff9b) return isPrivateV4(embeddedV4); // NAT64
   if (a === 0x2002) return isPrivateV4(b * 65_536 + (h[2] ?? 0)); // 6to4
-  if (a === 0x2001 && b === 0) return true; // Teredo
+  if (a === 0x100 && b === 0 && h[2] === 0 && h[3] === 0) return true; // discard-only 100::/64
+  if (a === 0x2001 && b < 0x200) return true; // IETF special-purpose 2001::/23, Teredo included
   if (a === 0x2001 && b === 0xdb8) return true; // documentation
   if ((a & 0xfe00) === 0xfc00) return true; // unique local
   if ((a & 0xffc0) === 0xfe80) return true; // link-local
@@ -111,8 +112,9 @@ function isPrivateV6(h: number[]): boolean {
 }
 
 function isUnsafeHost(hostname: string): boolean {
-  const host = hostname.replace(/\.$/, "").toLowerCase();
-  if (host === "") return true;
+  // Any number of trailing dots, and no empty labels (review finding).
+  const host = hostname.replace(/\.+$/, "").toLowerCase();
+  if (host === "" || host.includes("..")) return true;
   if (host.startsWith("[") && host.endsWith("]")) {
     const hextets = v6Hextets(host.slice(1, -1));
     return hextets === null || isPrivateV6(hextets);

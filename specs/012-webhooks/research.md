@@ -70,6 +70,9 @@
     up. The email is sent once per disable, keyed by installation ID and `disabled_at`.
   - Disable and enable are admin routes. Enabling resets the counter. An admin who enables a
     `creator_left` installation becomes `installed_by`.
+  - A delivery whose last attempt never recorded an outcome (the worker died, the lease ran out)
+    is failed with "No answer was recorded" by the next claim, and isn't counted. That's rare,
+    and counting it would need the installation's row in the claim (accepted, review finding).
 - **Rationale:** the counter lives on the row the drain already joins. The inbox isn't used,
   because its notifications belong to tasks.
 

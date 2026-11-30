@@ -26,8 +26,13 @@ and how to bind the new plugin to the core.
 1. **Deploy.** The plugin's Worker is deployed with the deployment, before the core. The
    deployment's plugins are the ones the core binds. There's no marketplace and no upload.
 2. **Install.** A workspace admin installs the plugin in a workspace and fills in its settings.
+   They can also narrow which of its events it receives, and limit it to chosen projects.
    Installing creates the plugin's robot member in that workspace. The robot can't sign in. It
    appears as the plugin's name, marked "Plugin", wherever it acts.
+   - **More than once.** A manifest with `instances: { max, itemName }` can be added up to `max`
+     times per workspace, each with its own name, settings, filters and delivery log, such as
+     one per webhook. All of a plugin's installations in a workspace share one robot member.
+     `installation.id` tells them apart.
 3. **Token.** Each delivery and each scheduled run comes with a fresh token (the `api.token`
    field of the request body). The kit's `api` client sends it for you.
    - It grants exactly the manifest's scopes, in that one workspace.
@@ -37,9 +42,13 @@ and how to bind the new plugin to the core.
    to `POST /scheduled`.
 5. **New versions.** If a new manifest asks for more scopes, existing installations keep the old
    scopes until an admin approves the new ones.
-6. **Uninstall.** Uninstalling removes the robot member, deletes the plugin's storage in that
-   workspace and stops deliveries. Tokens stop working at once. What the plugin already did stays
-   attributed to it.
+6. **Turn off and on.** An admin can turn an installation off. The core also turns it off after
+   5 deliveries in a row end failed, or when the admin who installed it leaves the workspace.
+   While it's off, no events are recorded for it and waiting deliveries fail with `Disabled`.
+   Turning it back on starts the failure count over.
+7. **Uninstall.** Uninstalling deletes the installation's storage and stops deliveries. The robot
+   member goes with the plugin's last installation in the workspace. Tokens stop working at
+   once. What the plugin already did stays attributed to it.
 
 When a workspace is archived, deliveries and scheduled runs stop, and tokens become read-only.
 Deliveries for an archived workspace or an uninstalled plugin are marked failed at once, without
@@ -55,7 +64,8 @@ The core POSTs JSON to the plugin. `createPlugin` validates the body and calls y
 What the plugin answers:
 
 - **2xx** acknowledges the call. `createPlugin` answers `200 { ok: true }` when your handler
-  returns.
+  returns. If `onEvent` returns `{ note }`, the answer carries it, for example what an outside
+  system answered. It's kept to 200 characters and shown in the delivery log.
 - **Anything else, or a timeout,** is a failure. When your handler throws, `createPlugin` answers
   500 with the error message (at most 200 characters).
 - The core keeps the first 500 characters of the answer in the delivery log. Don't put secrets in
@@ -71,6 +81,22 @@ In the handler:
 - `api.storage` is the plugin's storage (see below).
 - `fetch` calls outbound hosts. Use it rather than the global `fetch`, so tests can stub those
   calls too.
+- `api.baseUrl` is the deployment's address, for links into the app.
+- `delivery.test` is true for a test event an admin sent from the Plugins page. The event is the
+  catalog example: its IDs don't exist, so don't read them through the API. It's tried once and
+  never counts toward turning the installation off.
+
+### Reading what an event is about in one call
+
+With the `events:read` scope, ``api.get(`/plugin/events/${event.id}`)`` gives the event's
+details:
+- the actor's name, and the project and task with their names and status;
+- the comment;
+- an English sentence and a link.
+
+It only works for events this installation was sent. Fields your other scopes don't cover are
+`null`: task fields need `tasks:read`, and comment text needs `comments:read`. One call per event
+keeps a burst of events inside the rate limit. A 404 means the subject is gone.
 
 ## Delivery guarantees
 
@@ -84,9 +110,15 @@ In the handler:
   subject, drop events older than the newest one you've handled.
 - **Retries.** A failed delivery is retried after 1, 5, 15 and 40 minutes. After the fifth attempt
   it is marked failed. A plugin missing from the deployment is retried the same way, and the log
-  says it isn't available. `delivery.attempt` says which attempt this is (1 to 5).
-- **Replay.** Workspace admins see the delivery log for 30 days and can replay failed deliveries.
-  A replay sends the same event with the same `event.id`.
+  says it isn't available. `delivery.attempt` says which attempt this is.
+  - With `delivery: { retries: "extended" }` in the manifest, there are three more retries after
+    2, 6 and 15 hours: 8 attempts over about 24 hours. This is for plugins that call systems
+    that can be down for a while.
+- **Turned off after failures.** When 5 deliveries in a row end failed, the installation is turned
+  off and the workspace's admins are told. Failures the core causes don't count: uninstalled,
+  archived, or unavailable.
+- **Redelivery.** Workspace admins see the delivery log for 30 days. They can redeliver any
+  delivered or failed delivery. A redelivery sends the same event with the same `event.id`.
 - **Your own changes.** Changes your plugin makes raise events like anyone else's. You receive
   them with `actor.userId` set to your robot member and `actor.via` set to `"plugin"`.
 
@@ -130,6 +162,7 @@ that work.
 | `labels:write` | Change labels. |
 | `members:read` | Read workspace members. |
 | `storage` | Use the plugin's own storage. |
+| `events:read` | Read the details of the events it receives (one call per event). |
 
 The reference lists the exact API operations each scope opens. Each catalog event lists the
 scopes needed to act on it. The manifest doesn't force you to ask for them, but without them you
@@ -160,6 +193,11 @@ The manifest's `settings` describe the form an admin fills in when installing. F
   `const greeting = settings.greeting ?? "Hello"`.
 - Secret fields are encrypted at rest. They arrive decrypted with each call.
 - Use settings for the current call only. Never write them to storage, logs or error messages.
+- **`url` fields** must hold a public `https` address. The core refuses unsafe ones when they're
+  saved (`UNSAFE_URL`): localhost, private, link-local, metadata or reserved addresses.
+- **Generated secrets:** a `secret` field with `generated: true` is made by the core
+  (`whsec_…`), shown to the admin once, and can be regenerated. Admins never type it. Use it for
+  signing, as the webhooks plugin does.
 
 ## Plugin storage
 
@@ -198,6 +236,11 @@ transactions, so two deliveries running at once can both read the old value.
 List every external hostname the plugin calls in `outboundHosts`, without scheme or port (for
 example `hooks.slack.com`). The list is reviewed with the plugin. Hosts of AI model providers
 aren't allowed.
+
+A plugin that calls the addresses admins enter, like webhooks, lists `"*"` instead. That needs a
+`url` setting. Before each call, check the address with `checkOutboundUrl` from
+`@ppm/plugin-kit`, and call with `redirect: "manual"`, because a followed redirect could lead
+anywhere.
 
 ## Not allowed
 
