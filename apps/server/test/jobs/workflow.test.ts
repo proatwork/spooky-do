@@ -153,7 +153,7 @@ describe("moves", () => {
        insert into task (id, workspace_id, project_id, number, title, column_id, status_category,
          rank, created_by, updated_by, created_at, updated_at)
        select 'bulk' || printf('%028d', i), ?1, ?2, 1000 + i, 'Bulk ' || i, ?3, 'todo',
-         'a' || printf('%06d', i), ?4, ?4, 0, 0 from k`,
+         'd' || printf('%04d', i), ?4, ?4, 0, 0 from k`,
     )
       .bind(t.workspaceId, project.id, todo.id, t.admin.id)
       .run();
