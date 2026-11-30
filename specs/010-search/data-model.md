@@ -64,3 +64,9 @@ migration.
 - **Scope:** member workspaces, one workspace, or one project (research R4).
 - **Match set:** `task_fts match ?`, union `comment_fts` matches mapped to tasks (with comments
   on), intersected with the compiled filters.
+
+## Caveat for later migrations
+
+A migration that rebuilds `task` or `comment` (create-copy-drop-rename, as 0006 and 0007 did for
+`audit_log_entry`) drops these triggers with the old table. It must re-create them, and use
+`pragma defer_foreign_keys = on` for the `references task (id)` and `references comment (id)` keys.

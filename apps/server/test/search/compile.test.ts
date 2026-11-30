@@ -27,7 +27,7 @@ describe("dateRange (research R7)", () => {
 
   it("crosses month and year ends, and rejects what it doesn't understand", () => {
     expect(dateRange("this-week", "2027-01-01")).toEqual({ from: "2026-12-28", to: "2027-01-03" });
-    for (const bad of ["someday", "2026-13", "+7", "7d", ""])
+    for (const bad of ["someday", "2026-13", "2026-02-31", "2026-13-01", "+7", "7d", ""])
       expect(dateRange(bad, today), bad).toBeNull();
   });
 });

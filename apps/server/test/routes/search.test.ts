@@ -375,3 +375,49 @@ describe("the board's filter (spec FR-002, research R8)", () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe("review fixes", () => {
+  it("keeps undated tasks out of -due:overdue's exclusion, and refuses pages past the cap", async () => {
+    const { t, project } = await setup();
+    await createTask(t, project.key, { title: "Undated" });
+    await createTask(t, project.key, { title: "Late", dueDate: "2020-01-01" });
+    const page = await search(t.member, { q: "-due:overdue", workspace: t.workspaceId });
+    expect(titles(page)).toEqual(["Undated"]);
+    const past = await search(t.member, { q: "", workspace: t.workspaceId, cursor: "5000" });
+    expect(past.items).toEqual([]);
+    expect(past.nextCursor).toBeNull();
+  });
+
+  it("filters the board by a task reference as text", async () => {
+    const { t, project, columns } = await setup();
+    const todo = columns[0]?.id as string;
+    const target = await createTask(t, project.key, { title: "Target", columnId: todo });
+    await createTask(t, project.key, { title: "Other", columnId: todo });
+    const res = await call(
+      req(
+        `/api/workspaces/${t.workspaceId}/projects/${project.key}/columns/${todo}/tasks?q=${target.ref}`,
+        { cookie: t.member.cookie },
+      ),
+    );
+    const body = await json<{ items: { title: string }[] }>(res);
+    // "KEY-n" searches its words: the number appears in no title here, so nothing matches.
+    expect(body.items.map((i) => i.title)).not.toContain("Other");
+  });
+
+  it("doesn't jump when the reference exists in two of the person's workspaces", async () => {
+    const a = await team();
+    const b = await team();
+    const key = "DUPE";
+    const pa = await createProject(a, a.member, { key });
+    const pb = await createProject(b, b.member, { key });
+    await createTask(a, pa.project.key, { title: "In A" });
+    await createTask(b, pb.project.key, { title: "In B" });
+    await env.DB.prepare(
+      "insert into member (id, organizationId, userId, role, createdAt) values (?, ?, ?, 'member', ?)",
+    )
+      .bind(`dupe-${a.member.id}`, b.workspaceId, a.member.id, new Date().toISOString())
+      .run();
+    const page = await search(a.member, { q: `${key}-1` });
+    expect(page.jump).toBeNull();
+  });
+});

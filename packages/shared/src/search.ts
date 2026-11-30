@@ -44,6 +44,8 @@ export const RELATIVE_DATES = [
 
 export const MAX_QUERY_LENGTH = 500;
 export const MAX_QUERY_WORDS = 20;
+/** Keeps a query's bound parameters well under D1's 100 (feature 010 review). */
+export const MAX_QUERY_FILTERS = 20;
 export const SEARCH_PAGE_SIZE = 25;
 /** The deepest result a search pages to (research R3). */
 export const MAX_SEARCH_RESULTS = 1000;
@@ -66,7 +68,7 @@ export interface SearchFilter {
   raw: string;
 }
 
-export type ParseProblemCode = "unknown_filter" | "too_many_words";
+export type ParseProblemCode = "unknown_filter" | "too_many_words" | "too_many_filters";
 
 export interface ParseProblem {
   code: ParseProblemCode;
@@ -162,6 +164,16 @@ export function parseQuery(input: string): ParsedQuery {
     for (const word of part.text.split(/[^\p{L}\p{N}_]+/u)) {
       if (word) words.push(word);
     }
+  }
+  if (filters.length > MAX_QUERY_FILTERS) {
+    problems.push({
+      code: "too_many_filters",
+      raw: filters
+        .slice(MAX_QUERY_FILTERS)
+        .map((f) => f.raw)
+        .join(" "),
+    });
+    filters.length = MAX_QUERY_FILTERS;
   }
   if (words.length > MAX_QUERY_WORDS) {
     problems.push({ code: "too_many_words", raw: words.slice(MAX_QUERY_WORDS).join(" ") });

@@ -101,23 +101,24 @@ interface PageRow {
   column_name: string;
 }
 
-function offsetOf(cursor: string | undefined): number {
+/** The cursor's offset; null past the 1,000-result cap (research R3). */
+function offsetOf(cursor: string | undefined): number | null {
   const n = cursor ? Number.parseInt(cursor, 10) : 0;
-  return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_SEARCH_RESULTS) : 0;
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return n < MAX_SEARCH_RESULTS ? n : null;
 }
 
 /** One page of a search (contracts `GET /search`). */
 export async function searchTasks(d1: D1Database, input: SearchInput): Promise<SearchPage> {
   const db = getDb(d1);
   const parsed = parseQuery(input.q);
-  // A reference that isn't a task you can see searches as text (spec Edge Cases).
-  const query: ParsedQuery = parsed.ref
-    ? { ...parsed, words: [parsed.ref.key, String(parsed.ref.number)] }
-    : parsed;
   const scope = scopeOf(input.where, input.actorId);
-  const compiled = compileQuery(query, scope, input.timeZone, input.now);
+  const compiled = compileQuery(parsed, scope, input.timeZone, input.now);
   const checks = checksSql(compiled.checks);
   const offset = offsetOf(input.cursor);
+  if (offset === null) {
+    return { items: [], nextCursor: null, total: 0, problems: [], jump: null };
+  }
   const from = compiled.match
     ? sql`(${hitsSql(compiled.match, input.comments)}) h join task t on t.id = h.task_id`
     : sql`task t`;
@@ -141,7 +142,8 @@ export async function searchTasks(d1: D1Database, input: SearchInput): Promise<S
       parsed.ref
         ? sql`select p.key, t.number, t.workspace_id from task t join project p on p.id = t.project_id
             where t.workspace_id in (${scope.workspaces}) and p.key = ${parsed.ref.key}
-              and t.number = ${parsed.ref.number}`
+              and t.number = ${parsed.ref.number}
+            order by t.workspace_id limit 2`
         : sql`select null where 0`,
     ),
     raw(db, checks.sql ?? sql`select 1 as none`),
@@ -155,9 +157,11 @@ export async function searchTasks(d1: D1Database, input: SearchInput): Promise<S
   const rows = (pageRows?.rows ?? []) as unknown as PageRow[];
   const page = rows.slice(0, SEARCH_PAGE_SIZE);
   const ids = JSON.stringify(page.map((r) => r.id));
-  const jumpRow = jumpRows?.rows[0] as
-    | { key: string; number: number; workspace_id: string }
-    | undefined;
+  // The same reference in two of the person's workspaces is ambiguous: list both, jump to neither.
+  const jumpRow =
+    (jumpRows?.rows.length ?? 0) === 1
+      ? (jumpRows?.rows[0] as { key: string; number: number; workspace_id: string })
+      : undefined;
 
   let titles = new Map<string, { title: string | null; excerpt: string | null }>();
   let commentHits = new Map<string, { id: string; excerpt: string }>();

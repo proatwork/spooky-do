@@ -65,6 +65,15 @@ describe("parseQuery (feature 010 research R2)", () => {
     expect(q.problems[0]?.code).toBe("too_many_words");
   });
 
+  it("uses only the first 20 filters, and says so", () => {
+    const q = parseQuery(Array.from({ length: 25 }, (_, i) => `label:l${i}`).join(" "));
+    expect(q.filters).toHaveLength(20);
+    expect(q.problems[0]).toEqual({
+      code: "too_many_filters",
+      raw: "label:l20 label:l21 label:l22 label:l23 label:l24",
+    });
+  });
+
   it("ignores an empty filter value", () => {
     expect(parseQuery("label: laptop").filters).toEqual([]);
   });

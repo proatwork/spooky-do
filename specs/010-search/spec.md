@@ -287,6 +287,7 @@ The session and access checks take 2 of each budget (feature 001).
 | Unknown filter | Everyone | Beside results | "There's no filter called {name}. Try assignee:, status:, is:, priority:, label:, due:, created: or parent:." |
 | Unknown value | Everyone | Beside results | "No label called {value}." / "No one called {value}." / "No column called {value}." / "{value} isn't a priority." / "{value} isn't a date we understand." / "{value} isn't a state. Try open, done or archived." / "No task {value}." |
 | Too many words | Everyone | Beside results | "Only the first 20 words are searched." |
+| Too many filters | Everyone | Beside results | "Only the first 20 filters are used." |
 | Query too long | Everyone | Inline | "A search can be up to 500 characters." |
 | Chips | Everyone | Chips | "Assignee", "Status", "Priority", "Label", "Due"; "Any" for none chosen |
 | Archived result | Everyone | Result | "Archived" |

@@ -21,6 +21,7 @@ import { type RawBuilder, sql } from "kysely";
 export type SearchProblemCode =
   | "unknown_filter"
   | "too_many_words"
+  | "too_many_filters"
   | "unknown_label"
   | "unknown_person"
   | "unknown_column"
@@ -72,6 +73,12 @@ function addDays(date: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** Whether `YYYY-MM-DD` is a day that exists (no 31 February). */
+function realDate(date: string): boolean {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) === date;
+}
+
 /** Monday of the week holding `date` (ISO weeks, as 007's weekly digest). */
 function weekStart(date: string): string {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
@@ -82,7 +89,7 @@ function weekStart(date: string): string {
 /** A date value as an inclusive range of local dates, or null if it isn't one (research R7). */
 export function dateRange(value: string, today: string): { from: string; to: string } | null {
   const v = value.toLowerCase();
-  if (DATE.test(v)) return { from: v, to: v };
+  if (DATE.test(v)) return realDate(v) ? { from: v, to: v } : null;
   switch (v) {
     case "today":
       return { from: today, to: today };
@@ -164,6 +171,9 @@ export function compileQuery(
   timeZone: string,
   now: number,
 ): CompiledQuery {
+  // A task reference searches as text wherever it's used; the search endpoint also offers the
+  // jump (spec Edge Cases). The board and the search page then agree on the same `q`.
+  if (query.ref) query = { ...query, words: [query.ref.key, String(query.ref.number)] };
   const problems: SearchProblem[] = query.problems.map((p) => ({ code: p.code, raw: p.raw }));
   const checks: CompiledQuery["checks"] = [];
   const today = localDate(now, timeZone);
@@ -237,7 +247,8 @@ export function compileQuery(
         const word = v.toLowerCase();
         if (f.op === "=" && word === "none") return sql`t.due_date is null`;
         if (f.op === "=" && word === "overdue") {
-          return sql`(t.due_date < ${today} and ${OPEN})`;
+          // Not null first, so `-due:overdue` keeps undated tasks (NULL would drop them).
+          return sql`(t.due_date is not null and t.due_date < ${today} and ${OPEN})`;
         }
         const from = dateRange(v, today);
         const to = f.op === ".." ? dateRange(f.to ?? "", today) : from;
@@ -272,7 +283,7 @@ export function compileQuery(
             and pt.number = ${ref.number})`;
         checks.push({ raw: f.raw, code: "unknown_task", exists: sql`exists ${parent}` });
         return sql`t.id in (with recursive sub(id) as (
-            select id from task where parent_id = ${parent}
+            select id from task where parent_id in ${parent}
             union all select c.id from task c join sub on c.parent_id = sub.id)
           select id from sub)`;
       }
