@@ -12,7 +12,7 @@ import {
   SEARCH_PAGE_SIZE,
   type StatusCategory,
 } from "@ppm/shared";
-import { type RawBuilder, sql } from "kysely";
+import { sql } from "kysely";
 import { AppError } from "../http/errors";
 import { raw } from "./change-events";
 import { getDb } from "./db";
