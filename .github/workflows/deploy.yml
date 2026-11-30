@@ -27,7 +27,7 @@ jobs:
         working-directory: apps/server
         run: |
           existing="$(pnpm exec wrangler queues list)"
-          for queue in ppm-events ppm-events-dlq ppm-email ppm-email-dlq; do
+          for queue in ppm-events ppm-events-dlq ppm-email ppm-email-dlq ppm-workflow ppm-workflow-dlq; do
             # Whole names only: `ppm-events` must not match `ppm-events-dlq`.
             if ! grep -qE "(^|[^[:alnum:]_-])${queue}([^[:alnum:]_-]|$)" <<<"$existing"; then
               pnpm exec wrangler queues create "$queue"

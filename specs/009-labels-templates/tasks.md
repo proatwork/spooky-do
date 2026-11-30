@@ -9,10 +9,14 @@ description: "Task list for feature 009: labels and workflow templates"
 **Prerequisites**: plan.md, spec.md, research.md (R1–R13), data-model.md, contracts/http-api.md,
 contracts/ui-contract.md, quickstart.md
 
-**Tests**: required. Constitution XI makes tests part of done, including every re-map kind with Each story's test task adds an `expectBudget` test per new endpoint, and T001 adds contract rows only for the endpoints of the story in progress (the rest go in with their story), so the budget coverage test stays green at every phase commit.
+**Tests**: required. Constitution XI makes tests part of done, including every re-map kind with
 the counter check (research R8). Within each story, write the tests first and see them fail. During
 development, run only the new e2e specs in Chromium; the full three-browser suite runs once in the
 Polish phase.
+
+**Budgets**: each story's test task adds an `expectBudget` test for every endpoint it adds. T001
+copies only the shapes; each story copies its own endpoint rows into the living contract, so the
+budget coverage test stays green at every phase commit.
 
 **Organization**: grouped by user story in priority order. US1 (label tasks), US3 (shape columns)
 and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 is P3.
@@ -30,14 +34,14 @@ and US4 (remove a column) are P1 and form the MVP. US2, US5 and US6 are P2; US7 
 
 **Purpose**: living contracts, platform resources, wording.
 
-- [ ] T001 [P] Copy `specs/009-labels-templates/contracts/http-api.md` into `specs/001-setup-signin-workspaces/contracts/http-api.md` under "Labels and workflows (feature 009)". Write the extended rows into 003's and 004's tables: Column `icon`, Task `labelIds`, Project `template`, `movingColumns`, TimelinePage `columns`, create budget 4, `COLUMN_REMOVING`. Add `WORKFLOW_CHANGED` to `specs/001-setup-signin-workspaces/contracts/live-channel.md` (constitution III)
-- [ ] T002 [P] Queue config in `apps/server/wrangler.jsonc`:
+- [X] T001 [P] Copy `specs/009-labels-templates/contracts/http-api.md` into `specs/001-setup-signin-workspaces/contracts/http-api.md` under "Labels and workflows (feature 009)". Write the extended rows into 003's and 004's tables: Column `icon`, Task `labelIds`, Project `template`, `movingColumns`, TimelinePage `columns`, create budget 4, `COLUMN_REMOVING`. Add `WORKFLOW_CHANGED` to `specs/001-setup-signin-workspaces/contracts/live-channel.md` (constitution III)
+- [X] T002 [P] Queue config in `apps/server/wrangler.jsonc`:
   - producer `WORKFLOW_QUEUE` → `ppm-workflow`;
   - consumer with `max_batch_size: 1`, `max_retries: 5`, `max_concurrency: 1` and `dead_letter_queue: "ppm-workflow-dlq"` (research R5);
   - declare `WORKFLOW_QUEUE` in `apps/server/src/env.ts`;
   - regenerate `worker-configuration.d.ts` with `pnpm typecheck`;
   - extend the wrangler config test in `apps/server/test/jobs/queue-e2e.test.ts`.
-- [ ] T003 [P] Add Label, Workflow (template), Company template, Workspace template and Detached project to `GLOSSARY.md`, with their stored names (`label`, `workflow_template`, `project_id` scope) (spec Communication)
+- [X] T003 [P] Add Label, Workflow (template), Company template, Workspace template and Detached project to `GLOSSARY.md`, with their stored names (`label`, `workflow_template`, `project_id` scope) (spec Communication)
 
 ---
 

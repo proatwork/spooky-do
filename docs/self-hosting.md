@@ -23,9 +23,11 @@ one company.
 | `PROJECT_HUB` | A Durable Object namespace for live project updates. It holds no data. |
 | `EVENTS` | The `ppm-events` Queue: after every change, it wakes the job that turns changes into notifications (feature 006). Failed runs go to the `ppm-events-dlq` dead-letter queue. |
 | `EMAIL_QUEUE` | The `ppm-email` Queue: digest scans and one message per digest email (feature 007). Messages that keep failing go to the `ppm-email-dlq` dead-letter queue. |
+| `WORKFLOW_QUEUE` | The `ppm-workflow` Queue: moves tasks in batches after a column is removed, a column's category changes or a project's workflow changes, and tells open boards about template changes (feature 009). Failed runs go to the `ppm-workflow-dlq` dead-letter queue. |
 
 Two Cron Triggers run on the Worker: every minute, a sweep re-wakes the notification job if a
-change has waited more than 30 seconds, and every fifth minute it also starts a digest scan;
+change has waited more than 30 seconds or a workflow change has waited more than a minute, and
+every fifth minute it also starts a digest scan;
 daily at 03:17 UTC, notifications and delivery log entries older than 30 days are deleted. Queues
 and Cron Triggers are included in the Workers Paid plan.
 
@@ -81,6 +83,8 @@ wrangler queues create ppm-events                       # once per account
 wrangler queues create ppm-events-dlq                   # once per account
 wrangler queues create ppm-email                        # once per account
 wrangler queues create ppm-email-dlq                    # once per account
+wrangler queues create ppm-workflow                     # once per account
+wrangler queues create ppm-workflow-dlq                 # once per account
 wrangler d1 migrations apply DB --remote                # always before deploying
 wrangler deploy
 ```
@@ -104,6 +108,18 @@ wrangler queues create ppm-events-dlq
 
 Migration `0005` marks all existing history as already delivered, so nobody is notified about
 changes made before the upgrade, and makes creators and assignees of open tasks follow them.
+
+**Upgrading to feature 009 (labels and workflows):** create the workflow queues once before
+deploying:
+
+```bash
+cd apps/server
+wrangler queues create ppm-workflow
+wrangler queues create ppm-workflow-dlq
+```
+
+Migration `0007` keeps every project on its current columns; the Starter workflow becomes the
+company default.
 
 **Upgrading to feature 007 (email digests):** create the email queues once before deploying:
 

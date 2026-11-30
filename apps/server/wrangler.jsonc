@@ -59,10 +59,14 @@
   // inside 5 s. Both queues must exist before deploying (docs/self-hosting.md).
   // Feature 007: `ppm-email` carries digest scans and sends (research R5). Small batches and two
   // consumers keep sends under Resend's 10 requests a second; retries are per message.
+  // Feature 009: `ppm-workflow` re-maps tasks after column and template changes, and announces
+  // template changes to open boards (research R5, R9). One message and one consumer at a time,
+  // so re-maps of one template never overlap.
   "queues": {
     "producers": [
       { "binding": "EVENTS", "queue": "ppm-events" },
-      { "binding": "EMAIL_QUEUE", "queue": "ppm-email" }
+      { "binding": "EMAIL_QUEUE", "queue": "ppm-email" },
+      { "binding": "WORKFLOW_QUEUE", "queue": "ppm-workflow" }
     ],
     "consumers": [
       {
@@ -82,6 +86,14 @@
         "max_retries": 10,
         "max_concurrency": 2,
         "dead_letter_queue": "ppm-email-dlq"
+      },
+      {
+        "queue": "ppm-workflow",
+        "max_batch_size": 1,
+        "max_batch_timeout": 0,
+        "max_retries": 5,
+        "max_concurrency": 1,
+        "dead_letter_queue": "ppm-workflow-dlq"
       }
     ]
   },

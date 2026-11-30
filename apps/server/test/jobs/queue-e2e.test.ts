@@ -33,7 +33,15 @@ describe("the outbox Queue", () => {
     expect(config.queues.producers).toEqual([
       { binding: "EVENTS", queue: "ppm-events" },
       { binding: "EMAIL_QUEUE", queue: "ppm-email" },
+      { binding: "WORKFLOW_QUEUE", queue: "ppm-workflow" },
     ]);
+    // Feature 009 research R5: one message and one consumer at a time, so re-maps never overlap.
+    expect(config.queues.consumers[2]).toMatchObject({
+      queue: "ppm-workflow",
+      max_batch_size: 1,
+      max_concurrency: 1,
+      dead_letter_queue: "ppm-workflow-dlq",
+    });
     expect(config.queues.consumers[0]).toMatchObject({
       queue: "ppm-events",
       max_batch_timeout: 0,

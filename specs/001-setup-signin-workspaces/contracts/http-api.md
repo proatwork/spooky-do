@@ -132,7 +132,7 @@ Added by feature 003 ([../../003-projects-tasks/contracts/http-api.md](../../003
 **Project:** `{ id, key, name, description, templateId, showSubtasksOnBoard, createdBy, createdAt,
 updatedAt, archivedAt, archivedBy, openTaskCount? }`. `openTaskCount` only in the list.
 
-**Column:** `{ id, name, category, color }`, in template order.
+**Column:** `{ id, name, category, color, icon }`, in `(rank, id)` order; live columns only (feature 009).
 
 **Task:** `{ id, ref, number, projectId, title, description?, columnId, statusCategory, rank,
 priority, dueDate, parentId, depth, ancestors: [{ id, ref, number, title }], progress: { done,
@@ -362,6 +362,46 @@ attempts, provider, providerMessageId, error, entryCount, createdAt, updatedAt }
   (RFC 8058). Rate-limited like sign-in.
 - `GET` only checks the token, for the page; it changes nothing (FR-025).
 - The answer never names the person (FR-026).
+
+## Labels and workflows (feature 009)
+
+Added by feature 009 ([../../009-labels-templates/contracts/http-api.md](../../009-labels-templates/contracts/http-api.md)). Viewers get `FORBIDDEN` for every write; people outside the workspace get `NOT_FOUND`; writes in an archived workspace get `WORKSPACE_ARCHIVED`. The endpoint tables are added story by story as each is built.
+
+### Shapes
+
+- **Label:** `{ id, name, color, taskCount? }`. `taskCount` (live tasks) appears only in the list.
+- **Column** (003, extended): `{ id, name, category, color, icon }`, in `(rank, id)` order.
+- **MovingColumn:** `{ id, name, category, color, icon, movingTo }`. `movingTo` is a live column's
+  id.
+- **Template:**
+  - `{ id, name, scope: "company" | "workspace" | "project", version, columns: [Column],
+    isCompanyDefault, isWorkspaceDefault?, usage: { projects, workspaces? } }`.
+  - `usage.workspaces` appears only for company templates.
+  - `isWorkspaceDefault` appears when read through a workspace route.
+- **WorkflowSettings:** `{ defaultTemplateId, inheritsCompanyDefault, allowDetach }`.
+- **Task** (003, extended): gains `labelIds: string[]`, sorted by label name on the client.
+- **Project** (003, extended): gains `template: { id, name, scope }`. `scope` is `project` when the
+  project has its own columns.
+- **TimelinePage** (004, extended): gains `columns: { [columnId]: { name } }` for every column its
+  entries reference (research R6).
+
+### Error codes
+
+| Code | Status |
+|---|---|
+| `LABEL_NAME_TAKEN` | 409 |
+| `LABEL_LIMIT` | 409 |
+| `TASK_LABEL_LIMIT` | 409 |
+| `TEMPLATE_NAME_TAKEN` | 409 |
+| `TEMPLATE_LIMIT` | 409 |
+| `TEMPLATE_IN_USE` | 409 |
+| `TEMPLATE_CHANGED` | 409 |
+| `COLUMN_LIMIT` | 409 |
+| `LAST_COLUMN` | 409 |
+| `COLUMN_TARGET_REQUIRED` | 422 |
+| `COLUMN_REMOVING` | 409 |
+| `WORKFLOW_CHANGE_RUNNING` | 409 |
+| `DETACH_LOCKED` | 409 |
 
 ## Live channel
 

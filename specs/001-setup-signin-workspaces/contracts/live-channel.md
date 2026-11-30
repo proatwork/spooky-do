@@ -84,6 +84,7 @@ apply a stale patch; wording comes from the client's catalogue.
 | `COMMENT_CREATED` | `{ ref, commentId }` (feature 004) | Refetches the task's timeline and the project's activity if loaded, and the column pages (the comment count) |
 | `COMMENT_UPDATED` | `{ ref, commentId }` (feature 004) | Refetches the task's timeline and the project's activity if loaded |
 | `COMMENT_DELETED` | `{ ref, commentId }` (feature 004) | Same as `COMMENT_CREATED` |
+| `WORKFLOW_CHANGED` | — (feature 009) | Refetches the project (its columns and moving columns) and its loaded column pages. Sent when the project's template or own columns change, when a re-map of the project finishes, and when its workflow is switched, detached or linked. Template changes reach linked projects through the `ppm-workflow` announce job. |
 
 From feature 004, the task messages above also refetch the named task's timeline and the
 project's activity. Refetching never touches the comment composer's text.

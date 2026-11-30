@@ -28,8 +28,12 @@ The UI, API, docs and plugin reference use these terms word for word (constituti
 | **Subtask** | A task under another task, in the same project. It's a full task. Tasks nest up to 5 levels. | `task.parent_id` |
 | **Column** | One step of a project's workflow, such as To Do or Done. A task's status is its column. | `workflow_column` |
 | **Status category** | What a column means for progress: backlog, todo, in progress, done or cancelled. | `workflow_column.category` |
-| **Workflow template** | An ordered list of columns that projects use. Every deployment starts with the starter template. | `workflow_template` |
+| **Workflow** (template) | An ordered list of columns that projects use. A project linked to a workflow follows every change to it. Every deployment starts with the Starter workflow. | `workflow_template` |
+| **Company template** | A workflow deployment admins manage, usable in every workspace. One is the company default. | `workflow_template` with `workspace_id` null; `deployment_settings.default_template_id` |
+| **Workspace template** | A workflow a workspace's admins manage, usable only in that workspace. One can be the workspace default. | `workflow_template.workspace_id`; `workspace_workflow.default_template_id` |
+| **Detached project** | A project with its own columns instead of a linked workflow. Workspaces can turn detaching off. | `workflow_template.project_id`; `workspace_workflow.allow_detach` |
 | **Priority** | None, Low, Medium, High or Urgent. | `task.priority` |
+| **Label** | A coloured tag such as "Bug" that anyone can put on tasks. Labels belong to the workspace, so every project shares them. | `label`, `task_label` |
 | **Assignee** | A workspace member a task is assigned to. A task can have several. | `task_assignee` |
 | **Archive** (task or project) | Taking a task (with its subtasks) or a project out of view without deleting it. It can be restored. | `task.archived_at`, `project.archived_at` |
 | **Comment** | A message a Member or Admin writes on a task, in Markdown. Its author can edit or delete it; a deleted comment leaves "Comment deleted" in its place and its text is gone. | `comment` |
