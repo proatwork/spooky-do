@@ -660,6 +660,19 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
     expect(row.getByText("Active")).toBeTruthy();
   });
 
+  it("names a chosen project that's gone instead of showing its ID, and lets it be unticked", async () => {
+    setup("admin", { plugins: [WEBHOOKS], installations: [{ ...HOOK, projectIds: ["gone"] }] });
+    renderApp("/workspace/eng/plugins");
+    const webhooks = await card("Webhooks");
+    const row = within(
+      (await webhooks.findByRole("heading", { name: "CI dashboard", level: 4 })).closest(
+        "li",
+      ) as HTMLElement,
+    );
+    expect(await row.findByText("Archived or deleted project")).toBeTruthy();
+    expect(row.queryByText("gone")).toBeNull();
+  });
+
   it("shows the server's refusal of an unsafe address under the field", async () => {
     setup(
       "admin",
@@ -723,7 +736,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
     renderApp("/workspace/eng/plugins");
     fireEvent.click(
       (await card("Webhooks")).getByRole("button", {
-        name: "Regenerate the secret of CI dashboard",
+        name: "Regenerate “Signing secret” of CI dashboard",
       }),
     );
     const confirm = within(

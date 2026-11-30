@@ -609,6 +609,7 @@ export default interface Resources {
         "pickEvent": "Choose at least one event.",
         "pickProject": "Choose at least one project.",
         "projects": "Projects",
+        "unavailableProject": "Archived or deleted project",
         "wholeWorkspace": "Whole workspace"
       },
       "intro": "Plugins add features to this workspace. Each one only does what its permissions allow.",
@@ -669,7 +670,7 @@ export default interface Resources {
         "once": "Copy this secret now. You won't see it again.",
         "regenerate": "Regenerate secret",
         "regenerateConfirm": "Regenerate the signing secret? The old one stops working at once, so update your receiver.",
-        "regenerateOf": "Regenerate the secret of {{name}}",
+        "regenerateOf": "Regenerate “{{field}}” of {{name}}",
         "regenerateTitle": "Regenerate the secret of {{name}}",
         "title": "Signing secret"
       },
@@ -684,6 +685,7 @@ export default interface Resources {
         "delivered": "Delivered: {{answer}}",
         "event": "Event",
         "failed": "Failed: {{answer}}",
+        "noAnswer": "No answer from the address.",
         "send": "Send test event",
         "sendOf": "Send a test event to {{name}}",
         "title": "Send a test event to {{name}}"

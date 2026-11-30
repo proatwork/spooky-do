@@ -1183,7 +1183,8 @@
       "title": "Send a test event to {{name}}",
       "event": "Event",
       "delivered": "Delivered: {{answer}}",
-      "failed": "Failed: {{answer}}"
+      "failed": "Failed: {{answer}}",
+      "noAnswer": "No answer from the address."
     },
     "secret": {
       "title": "Signing secret",
@@ -1192,7 +1193,7 @@
       "copied": "Copied",
       "done": "Done",
       "regenerate": "Regenerate secret",
-      "regenerateOf": "Regenerate the secret of {{name}}",
+      "regenerateOf": "Regenerate “{{field}}” of {{name}}",
       "regenerateTitle": "Regenerate the secret of {{name}}",
       "regenerateConfirm": "Regenerate the signing secret? The old one stops working at once, so update your receiver."
     },
@@ -1214,7 +1215,8 @@
       "deleteConfirm": "Delete the {{item}} {{name}}? It stops at once.",
       "added": "{{name}} is added.",
       "deleted": "{{name}} is deleted.",
-      "empty": "Nothing added yet."
+      "empty": "Nothing added yet.",
+      "unavailableProject": "Archived or deleted project"
     },
     "webhooks": {
       "empty": "No webhooks yet. Add one to send this workspace's changes to another system.",

@@ -89,6 +89,8 @@ function FilterFields({
   const { t } = useTranslation();
   const eventWord = useEventWords();
   const projects = useQuery(projectsQuery(workspaceId));
+  const known = new Set((projects.data ?? []).map((p) => p.id));
+  const staleIds = projects.data ? values.projectIds.filter((id) => !known.has(id)) : [];
   const eventsId = useId();
   const projectsId = useId();
   const toggle = (list: string[], item: string, on: boolean) =>
@@ -124,6 +126,7 @@ function FilterFields({
         <label className="inline-flex items-center gap-2 text-sm text-ink">
           <input
             type="radio"
+            name={projectsId}
             checked={values.whole}
             onChange={() => onChange({ ...values, whole: true })}
           />
@@ -132,6 +135,7 @@ function FilterFields({
         <label className="inline-flex items-center gap-2 text-sm text-ink">
           <input
             type="radio"
+            name={projectsId}
             checked={!values.whole}
             onChange={() => onChange({ ...values, whole: false })}
           />
@@ -146,6 +150,17 @@ function FilterFields({
                 checked={values.projectIds.includes(p.id)}
                 onChange={(on) =>
                   onChange({ ...values, projectIds: toggle(values.projectIds, p.id, on) })
+                }
+              />
+            ))}
+            {/* Chosen before it was archived or deleted: shown, so it can be unticked. */}
+            {staleIds.map((id) => (
+              <Checkbox
+                key={id}
+                label={t("plugins.instance.unavailableProject")}
+                checked
+                onChange={() =>
+                  onChange({ ...values, projectIds: values.projectIds.filter((x) => x !== id) })
                 }
               />
             ))}
@@ -259,8 +274,10 @@ function InstanceRow({
       plugin?.settings.find((f) => f.key === key)?.type === "url" && !isSecretState(value),
   )?.[1];
   const events = installation.events ?? (plugin?.events ?? []).map((e) => e.name);
+  // Never raw IDs: unknown ones (archived or deleted) get a word; nothing until loaded.
   const projectNames = installation.projectIds?.map(
-    (id) => projects.data?.find((p) => p.id === id)?.key ?? id,
+    (id) =>
+      projects.data?.find((p) => p.id === id)?.key ?? t("plugins.instance.unavailableProject"),
   );
   const refresh = () =>
     Promise.all([
@@ -284,7 +301,11 @@ function InstanceRow({
         ) : null}
         <Detail term={t("plugins.instance.events")}>{events.map(eventWord).join(", ")}</Detail>
         <Detail term={t("plugins.instance.projects")}>
-          {projectNames ? projectNames.join(", ") : t("plugins.instance.wholeWorkspace")}
+          {!projectNames
+            ? t("plugins.instance.wholeWorkspace")
+            : projects.data
+              ? projectNames.join(", ")
+              : t("plugins.instance.chosenProjects")}
         </Detail>
       </dl>
       {isAdmin && installation.counts.failed > 0 ? (

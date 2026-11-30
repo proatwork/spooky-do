@@ -146,7 +146,9 @@ function TestEventDialog({
     setResult(null);
     try {
       const { delivery } = await sendTestEvent(workspaceId, installation.id, event);
-      const answer = answerText(delivery.lastAnswer) ?? String(delivery.lastStatus ?? "");
+      const answer =
+        answerText(delivery.lastAnswer) ??
+        (delivery.lastStatus === null ? t("plugins.test.noAnswer") : String(delivery.lastStatus));
       setResult(
         delivery.status === "delivered"
           ? { ok: true, text: t("plugins.test.delivered", { answer }) }
@@ -275,7 +277,7 @@ export function InstallationControls({
                 <Button
                   key={f.key}
                   variant="secondary"
-                  aria-label={t("plugins.secret.regenerateOf", { name })}
+                  aria-label={t("plugins.secret.regenerateOf", { name, field: f.label })}
                   onClick={() => setRegenerating(f.key)}
                 >
                   {t("plugins.secret.regenerate")}

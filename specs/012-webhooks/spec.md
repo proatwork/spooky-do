@@ -486,6 +486,8 @@ Defined size: 20 webhooks per workspace, 200 workspaces, and 003's change volume
 | Test | Workspace Admins | Button | "Send test event" |
 | Test result | Workspace Admins | Inline | "Delivered: {answer}" / "Failed: {answer}", where the answer is the plugin's note (the webhooks plugin writes the receiver's status; plugin text, not catalogue) |
 | Test entry | Workspace Admins | Delivery log | "Test" |
+| No answer | Workspace Admins | Test result | "No answer from the address." |
+| Project gone | Workspace Admins | Webhooks list, edit dialog | "Archived or deleted project" |
 | Redeliver | Workspace Admins | Delivery log | "Redeliver"; "Redeliver all failed" (hidden while turned off) |
 | Delete | Workspace Admins | Confirmation | "Delete the {item} {name}? It stops at once." |
 | Robot member | Everyone | Members, timelines | "Webhooks (Plugin)" |
