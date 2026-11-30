@@ -26,9 +26,10 @@
 - **Members create labels as they work.** Typing a new name in a task's label picker offers
   "Create label {name}". Members and Admins can also rename and recolour labels. Only workspace
   Admins delete labels, because deleting removes them from every task.
-- **Label colours and column colours come from one preset palette** (neutral, gray, blue, teal,
-  green, amber, orange, red, pink, purple), checked for contrast in both themes. There's no free
-  colour picker (PRODUCT.md).
+- **Label colours and column colours come from one preset palette:** neutral plus 002's eight
+  accent presets (graphite, blue, indigo, violet, rose, orange, green, teal), already checked for
+  contrast in both themes. There's no free colour picker (PRODUCT.md), and red stays reserved for
+  warnings, as in 002.
 - **History keeps the name a label or column had.** Timelines still read "added Bug" after the
   label is renamed or deleted, and "moved from Review to Done" after Review is removed. Removed
   columns are kept out of sight for this, not deleted.
@@ -411,6 +412,7 @@ every project in the deployment (20,000 projects; the starter's case).
 | Read one template with usage counts | 3 |
 | Change a template or one of its columns | 5 |
 | Start a re-mapping (remove column, category change, switch, re-link, detach) | 6 |
+| Create a project with a chosen template | 4 (003: 3) |
 | Board and list pages | 003's budgets, unchanged |
 
 The session and access checks take 2 of each budget (feature 001).
