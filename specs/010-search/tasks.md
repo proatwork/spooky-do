@@ -51,7 +51,7 @@ data-model.md, contracts/http-api.md.
 
 ## Phase 4: User Story 2 (P1), server
 
-- [ ] T008 [US2] `q` on column pages (`apps/server/src/repositories/tasks.ts` `columnPage`, `routes/tasks.ts`), with `problems` in the response, and `project` scope with `ancestors` in search. Tests in `test/routes/search.test.ts` and `test/routes/tasks-board.test.ts`, including budget 4.
+- [X] T008 [US2] `q` on column pages (`apps/server/src/repositories/tasks.ts` `columnPage`, `routes/tasks.ts`), with `problems` in the response, and `project` scope with `ancestors` in search. Tests in `test/routes/search.test.ts` and `test/routes/tasks-board.test.ts`, including budget 4.
 
 ## Phase 5: User Stories 1–4, web
 
@@ -62,7 +62,7 @@ data-model.md, contracts/http-api.md.
 
 ## Phase 6: Polish
 
-- [ ] T013 [P] Bench in `apps/server/test/bench/search.test.ts`: 10,000 tasks and 50,000 comments, with free text, filters only and combined, timed against 200 ms (project) and 300 ms (global) (SC-002).
+- [X] T013 [P] Bench in `apps/server/test/bench/search.test.ts`: 10,000 tasks and 50,000 comments, with free text, filters only and combined, timed against 200 ms (project) and 300 ms (global) (SC-002).
 - [ ] T014 Full gates: `pnpm check`, `typecheck`, `build`, `openapi:check`, `i18n:check`, `test`.
 - [ ] T015 Reviewers per the owner's CLAUDE.md. Fix real issues and list the skipped ones.
 

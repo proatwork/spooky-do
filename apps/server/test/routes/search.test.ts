@@ -326,3 +326,52 @@ describe("search budget", () => {
     );
   });
 });
+
+describe("the board's filter (spec FR-002, research R8)", () => {
+  it("narrows a column page to matching tasks in board order, counts them, and explains", async () => {
+    const { t, project, columns } = await setup();
+    const todo = columns[0]?.id as string;
+    await createTask(t, project.key, { title: "Laptop one", columnId: todo });
+    await createTask(t, project.key, { title: "Desk", columnId: todo });
+    await createTask(t, project.key, { title: "Laptop two", columnId: todo, priority: "high" });
+    const page = async (q: string) => {
+      const res = await call(
+        req(
+          `/api/workspaces/${t.workspaceId}/projects/${project.key}/columns/${todo}/tasks?q=${encodeURIComponent(q)}`,
+          { cookie: t.viewer.cookie },
+        ),
+      );
+      expect(res.status).toBe(200);
+      return json<{ items: { title: string }[]; total: number; problems?: { code: string }[] }>(
+        res,
+      );
+    };
+    const laptops = await page("lapt");
+    expect(laptops.items.map((i) => i.title)).toEqual(["Laptop one", "Laptop two"]);
+    expect(laptops.total).toBe(2);
+    expect((await page("lapt priority:high")).items.map((i) => i.title)).toEqual(["Laptop two"]);
+    const unknown = await page("label:nothing");
+    expect(unknown.items).toEqual([]);
+    expect(unknown.problems?.map((p) => p.code)).toEqual(["unknown_label"]);
+    // Another project's tasks never leak into this column, even by number.
+    const other = await createProject(t);
+    await createTask(t, other.project.key, { title: "Laptop elsewhere" });
+    expect((await page("laptop")).total).toBe(2);
+  });
+
+  it("stays within 4 queries with a filter", async () => {
+    const { t, project, columns } = await setup();
+    const counter = countingD1(env.DB);
+    const run = (r: Request) => callWith(r, { DB: counter.db });
+    await run(req("/api/me", { cookie: t.member.cookie }));
+    const res = await expectBudget(counter, 4, () =>
+      run(
+        req(
+          `/api/workspaces/${t.workspaceId}/projects/${project.key}/columns/${columns[0]?.id}/tasks?q=laptop%20label:bug`,
+          { cookie: t.member.cookie },
+        ),
+      ),
+    );
+    expect(res.status).toBe(200);
+  });
+});

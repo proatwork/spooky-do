@@ -94,6 +94,8 @@ export const TaskPageSchema = z
     nextCursor: z.string().nullable(),
     /** A board column's first page only: its live tasks as the board shows them (feature 005). */
     total: z.number().optional(),
+    /** Feature 010: what a filter `q` didn't understand. */
+    problems: z.array(z.object({ code: z.string(), raw: z.string() })).optional(),
   })
   .openapi("TaskPage");
 

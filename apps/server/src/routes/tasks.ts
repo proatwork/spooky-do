@@ -2,7 +2,9 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
   dueDateSchema,
+  MAX_QUERY_LENGTH,
   PRIORITIES,
+  parseQuery,
   prioritySchema,
   STATUS_CATEGORIES,
   taskDescriptionSchema,
@@ -23,6 +25,7 @@ import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
 import { publishToProject } from "../live/publish";
 import { workspaceAccess } from "../permissions/workspace-access";
+import { clock } from "../ports/clock";
 import { setFollowing } from "../repositories/follows";
 import { archiveTask, reparentTask, restoreTask } from "../repositories/hierarchy";
 import { myTasks } from "../repositories/my-tasks";
@@ -38,6 +41,7 @@ import {
   setAssignees,
   TASK_POSITIONS,
 } from "../repositories/tasks";
+import { searchTimeZone } from "./search";
 import { requestVia } from "./via";
 
 /** Assignees one task can have (contracts/http-api.md `PUT …/assignees`, feature 005 create). */
@@ -109,7 +113,12 @@ const columnPageRoute = createRoute({
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: {
     params: projectParams.extend({ columnId: z.string() }),
-    query: z.object({ cursor: z.string().optional() }),
+    query: z.object({
+      cursor: z.string().optional(),
+      // Feature 010 research R8: the board's filter, in the search language.
+      q: z.string().max(MAX_QUERY_LENGTH).optional(),
+      tz: z.string().optional(),
+    }),
   },
   responses: { 200: jsonContent(TaskPageSchema), ...errorResponses(401, 404) },
 });
@@ -329,13 +338,15 @@ export const taskRoutes = new OpenAPIHono<AppEnv>()
   })
   .openapi(columnPageRoute, async (c) => {
     const { key, columnId } = c.req.valid("param");
-    const page = await columnPage(
-      c.env.DB,
-      c.var.scope,
-      key,
-      columnId,
-      c.req.valid("query").cursor,
-    );
+    const { cursor, q, tz } = c.req.valid("query");
+    const filter = q?.trim()
+      ? {
+          query: parseQuery(q),
+          timeZone: searchTimeZone(c.var.principal.digest.timeZone, tz),
+          now: clock().now(),
+        }
+      : undefined;
+    const page = await columnPage(c.env.DB, c.var.scope, key, columnId, cursor, filter);
     return c.json(page, 200);
   })
   .openapi(getTaskRoute, async (c) => {

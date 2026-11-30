@@ -10,6 +10,7 @@ import {
   isDoneCategory,
   MAX_DEPTH,
   needsRenumbering,
+  type ParsedQuery,
   type Priority,
   rankBetween,
   type StatusCategory,
@@ -20,6 +21,7 @@ import { newId } from "../lib/ids";
 import { changeEventInsert, raw } from "./change-events";
 import { type Db, getDb } from "./db";
 import type { WorkspaceScope } from "./scope";
+import { matchingTaskIds, type SearchProblem } from "./search-compile";
 
 /** Tasks per page of a column or list (contracts/http-api.md "Page"). */
 export const PAGE_SIZE = 50;
@@ -712,12 +714,24 @@ export async function columnPage(
   projectKey: string,
   columnId: string,
   cursor: string | undefined,
-): Promise<Page<Task> & { total?: number }> {
+  search?: { query: ParsedQuery; timeZone: string; now: number },
+): Promise<Page<Task> & { total?: number; problems?: SearchProblem[] }> {
   const after = decodeCursor(cursor);
   const key = projectKey.toUpperCase();
+  // Feature 010 research R8: a filtered board shows only matching tasks, in board order.
+  const matching = search
+    ? matchingTaskIds(
+        search.query,
+        { kind: "project", workspaceId: scope.workspaceId, key },
+        scope.actor.userId,
+        search.timeZone,
+        search.now,
+      )
+    : null;
   const onBoard = sql`from task t join project p on p.id = t.project_id
     where p.workspace_id = ${scope.workspaceId} and p.key = ${key} and t.column_id = ${columnId}
-      and t.archived_at is null and (p.show_subtasks_on_board = 1 or t.depth = 1)`;
+      and t.archived_at is null and (p.show_subtasks_on_board = 1 or t.depth = 1)
+      and (${matching ? 0 : 1} or t.id in (${matching?.ids ?? sql`select null`}))`;
   const filter = sql`${onBoard}
       and (${after === null ? 1 : 0} or t.rank > ${after?.[0] ?? ""}
         or (t.rank = ${after?.[0] ?? ""} and t.id > ${after?.[1] ?? ""}))`;
@@ -732,11 +746,17 @@ export async function columnPage(
           select 1 from column_move m where m.project_id = p.id and m.from_column_id = c.id))
       where p.workspace_id = ${scope.workspaceId} and p.key = ${key}`,
   );
-  const count = after === null ? [raw(db, sql`select count(*) as n ${onBoard}`)] : [];
-  const loaded = await loadPage(d1, scope, page, ids, [check, ...count]);
+  const count = raw(db, after === null ? sql`select count(*) as n ${onBoard}` : sql`select 0 as n`);
+  const valueChecks = raw(db, matching?.checks.sql ?? sql`select 1 as none`);
+  const loaded = await loadPage(d1, scope, page, ids, [check, count, valueChecks]);
   if ((loaded.extra[0] ?? []).length === 0) throw new AppError("NOT_FOUND");
   const result = toPage(loaded, (row) => [row.rank, row.id]);
-  return after === null ? { ...result, total: Number(loaded.extra[1]?.[0]?.n ?? 0) } : result;
+  const problems = matching
+    ? { problems: [...matching.problems, ...matching.checks.read(loaded.extra[2]?.[0])] }
+    : {};
+  return after === null
+    ? { ...result, total: Number(loaded.extra[1]?.[0]?.n ?? 0), ...problems }
+    : { ...result, ...problems };
 }
 
 export function toPage(

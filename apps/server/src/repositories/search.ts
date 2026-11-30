@@ -16,7 +16,14 @@ import { type RawBuilder, sql } from "kysely";
 import { AppError } from "../http/errors";
 import { raw } from "./change-events";
 import { getDb } from "./db";
-import { compileQuery, type SearchProblem, type SearchScope } from "./search-compile";
+import {
+  checksSql,
+  compileQuery,
+  hitsSql,
+  type SearchProblem,
+  type SearchWhere,
+  scopeOf,
+} from "./search-compile";
 import { ancestorsQuery, groupAncestors, type TaskAncestor } from "./tasks";
 
 /** A piece of highlighted text (contracts "Segment"). */
@@ -53,10 +60,7 @@ export interface SearchPage {
   jump: { ref: string; workspaceId: string } | null;
 }
 
-export type SearchWhere =
-  | { kind: "member"; userId: string }
-  | { kind: "workspace"; workspaceId: string }
-  | { kind: "project"; workspaceId: string; key: string };
+export type { SearchWhere };
 
 export interface SearchInput {
   q: string;
@@ -79,77 +83,6 @@ export function segments(marked: string | null): Segment[] | null {
     if (part) out.push({ text: part, match: i % 2 === 1 });
   }
   return out;
-}
-
-function scopeOf(where: SearchWhere, actorId: string): SearchScope {
-  switch (where.kind) {
-    case "member":
-      return {
-        workspaces: sql`select m.organizationId from member m where m.userId = ${where.userId}`,
-        actorId,
-      };
-    case "workspace":
-      return { workspaces: sql`select ${where.workspaceId}`, actorId };
-    case "project":
-      return {
-        workspaces: sql`select ${where.workspaceId}`,
-        projectId: sql`(select id from project where workspace_id = ${where.workspaceId}
-          and key = ${where.key.toUpperCase()})`,
-        actorId,
-      };
-  }
-}
-
-/** Task ids matching the words (tasks, and comments when asked), with their best score. */
-function hitsSql(match: string, comments: boolean): RawBuilder<unknown> {
-  const tasks = sql`select s.task_id, bm25(task_fts, 10.0, 1.0) as score
-    from task_fts join task_search s on s.rowid = task_fts.rowid where task_fts match ${match}`;
-  if (!comments) return tasks;
-  return sql`select task_id, min(score) as score from (
-      ${tasks}
-      union all
-      select c.task_id, bm25(comment_fts) as score
-      from comment_fts join comment_search cs on cs.rowid = comment_fts.rowid
-      join comment c on c.id = cs.comment_id
-      where comment_fts match ${match} and c.body is not null)
-    group by task_id`;
-}
-
-/**
- * The ids of tasks a query selects within a scope, for narrowing other reads (the board's column
- * pages, research R8). Null when the query has no words and no filters.
- */
-export function matchingTaskIds(
-  query: ParsedQuery,
-  where: SearchWhere,
-  actorId: string,
-  timeZone: string,
-  now: number,
-): { ids: RawBuilder<unknown>; problems: SearchProblem[]; checks: ReturnType<typeof checksSql> } {
-  const compiled = compileQuery(query, scopeOf(where, actorId), timeZone, now);
-  const from = compiled.match
-    ? sql`(${hitsSql(compiled.match, false)}) h join task t on t.id = h.task_id`
-    : sql`task t`;
-  return {
-    ids: sql`select t.id from ${from} join project p on p.id = t.project_id
-      where ${compiled.where}`,
-    problems: compiled.problems,
-    checks: checksSql(compiled.checks),
-  };
-}
-
-function checksSql(checks: ReturnType<typeof compileQuery>["checks"]) {
-  return {
-    sql:
-      checks.length > 0
-        ? sql`select ${sql.join(checks.map((c, i) => sql`${c.exists} as ${sql.raw(`c${i}`)}`))}`
-        : null,
-    read(row: Record<string, unknown> | undefined): SearchProblem[] {
-      return checks
-        .filter((_, i) => Number(row?.[`c${i}`] ?? 0) === 0)
-        .map((c) => ({ code: c.code, raw: c.raw }));
-    },
-  };
 }
 
 interface PageRow {
