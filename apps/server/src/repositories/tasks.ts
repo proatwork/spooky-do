@@ -304,9 +304,27 @@ export interface CreateTaskInput {
  */
 function removing(projectId: RawBuilder<unknown>, columnId: string | null) {
   return sql<0 | 1>`(${columnId} is not null and (exists (select 1 from workflow_column x
-      where x.id = ${columnId} and x.removed_at is not null)
+      where x.id = ${columnId} and x.removed_at is not null
+        and x.template_id = (select template_id from project where id = ${projectId}))
     or exists (select 1 from column_move m where m.project_id = ${projectId}
       and m.from_column_id = ${columnId} and m.to_column_id != m.from_column_id)))`;
+}
+
+/**
+ * Feature 009: the target column is still live with the category the write was worked out from.
+ * An admin may remove or re-categorise it between the read and the write (research R8).
+ */
+function columnStillLive(columnId: string, category: StatusCategory) {
+  return sql`exists (select 1 from workflow_column wc where wc.id = ${columnId}
+    and wc.removed_at is null and wc.category = ${category})`;
+}
+
+/** Whether a refused write was refused because its column changed under it. */
+async function columnGone(db: Db, columnId: string, category: StatusCategory): Promise<boolean> {
+  const { rows } = await db.k.executeQuery(
+    sql<{ live: number }>`select ${columnStillLive(columnId, category)} as live`.compile(db.k),
+  );
+  return Number(rows[0]?.live ?? 0) === 0;
 }
 
 interface CreateContext {
@@ -440,6 +458,7 @@ export async function createTask(
           ${actor}, ${actor}, ${now}, ${now}
         from project p
         where p.id = ${ctx.project_id} and p.archived_at is null
+          and ${columnStillLive(ctx.column_id, ctx.category)}
           and (${parentId} is null or exists (select 1 from task pt where pt.id = ${parentId}
             and pt.archived_at is null and pt.depth < ${MAX_DEPTH}))`,
     ),
@@ -480,6 +499,7 @@ export async function createTask(
   const row = results.at(-2)?.rows[0] as TaskRow | undefined;
   if (!row) {
     // The guard refused it: something changed since the read. Report what.
+    if (await columnGone(db, ctx.column_id, ctx.category)) throw new AppError("COLUMN_REMOVING");
     if (parentId) {
       const parentRef = formatTaskRef(ctx.project_key, ctx.parent_ref_number as number);
       throw new AppError("PARENT_ARCHIVED", { parentRef }, { parent: parentRef });
@@ -594,6 +614,7 @@ export async function moveTask(
           rank = ${rank}, updated_by = ${scope.actor.userId}, updated_at = ${now}
         where id = ${ctx.id} and archived_at is null and column_id = ${ctx.from_column}
           and status_category = ${ctx.from_category} and parent_id is ${ctx.parent_id}
+          and ${columnStillLive(ctx.to_column, ctx.to_category)}
           and exists (select 1 from project where id = ${ctx.project_id} and archived_at is null)`,
     ),
     ...[ancestorCounters(db, ctx.parent_id, { count: 0, done: doneDelta }, moved)].filter(

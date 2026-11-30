@@ -191,15 +191,9 @@ export async function processChunk(d1: D1Database, now: number): Promise<ChunkRe
             + (select delta from totals where totals.anc = task.id)
         where id in (select anc from totals)`,
     ),
-    // 2. The tasks themselves.
-    raw(
-      db,
-      sql`update task set column_id = ${move.to_column_id}, status_category = ${move.to_category},
-          rank = json_extract(u.v, '$.rank'), updated_by = ${move.actor_id}, updated_at = ${now}
-        from (${unchanged}) u
-        where task.id = json_extract(u.v, '$.id')`,
-    ),
-    // 3. One `task.moved` per task actually moved, with why (research R5).
+    // 2. One `task.moved` per task this batch moves, with why (research R5). Written before the
+    //    update, from the same pre-state, so a batch that lost a race to another worker writes
+    //    none: tasks already moved no longer match `unchanged`.
     raw(
       db,
       sql`insert into change_event
@@ -209,13 +203,19 @@ export async function processChunk(d1: D1Database, now: number): Promise<ChunkRe
           coalesce((select max(e.sequence) from change_event e
             where e.subject_type = 'task' and e.subject_id = d.id), 0) + 1,
           'task.moved', ${move.actor_id}, ${move.via},
-          json_object('columnId', ${move.to_column_id}, 'rank', d.rank,
+          json_object('columnId', ${move.to_column_id}, 'rank', json_extract(u.v, '$.rank'),
             'fromColumnId', ${move.from_column_id}, 'reason', ${move.kind}),
           ${now}
-        from task d join json_each(${json}) j on d.id = json_extract(j.value, '$.id')
-        where d.workspace_id = ${move.workspace_id} and d.column_id = ${move.to_column_id}
-          and d.rank = json_extract(j.value, '$.rank') and d.updated_at = ${now}
-          and (${same ? 1 : 0} = 0 or d.status_category = ${move.to_category})`,
+        from (${unchanged}) u join task d on d.id = json_extract(u.v, '$.id')
+        where d.workspace_id = ${move.workspace_id}`,
+    ),
+    // 3. The tasks themselves.
+    raw(
+      db,
+      sql`update task set column_id = ${move.to_column_id}, status_category = ${move.to_category},
+          rank = json_extract(u.v, '$.rank'), updated_by = ${move.actor_id}, updated_at = ${now}
+        from (${unchanged}) u
+        where task.id = json_extract(u.v, '$.id')`,
     ),
   ]);
   return { kind: "moved", projectId: move.project_id, count: tasks.length };

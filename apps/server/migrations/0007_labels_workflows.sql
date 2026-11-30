@@ -56,10 +56,13 @@ update workflow_column set icon = case category
   when 'in_progress' then 'circle-half'
   when 'done' then 'circle-check'
   else 'circle-x' end;
--- Fractional-indexing keys in position order ('a0'…'a9' cover 003's starter columns, R4).
-update workflow_column set rank = 'a' || (
-  select count(*) from workflow_column c
-  where c.template_id = workflow_column.template_id and c.position < workflow_column.position);
+-- Fractional-indexing keys in position order: 'a' and one base-62 digit (a0…a9, aA…az), valid
+-- for up to 62 columns per template (R4; the limit is 20).
+update workflow_column set rank = 'a' || substr(
+  '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
+  (select count(*) from workflow_column c
+    where c.template_id = workflow_column.template_id and c.position < workflow_column.position) + 1,
+  1);
 create index workflow_column_template_idx on workflow_column (template_id, removed_at, rank, id);
 
 -- [OWN] deployment_settings: the company default (FR-017) --------------------------------------

@@ -45,24 +45,35 @@ export async function runMoves(env: Env, now: () => number): Promise<number> {
   let chunks = 0;
   let wrote = false;
   const finished = new Set<string>();
-  while (chunks < WORKFLOW_MAX_CHUNKS) {
-    const result = await processChunk(env.DB, now());
-    if (result.kind === "idle") break;
-    chunks++;
-    if (result.kind === "moved") wrote = true;
-    if (result.kind === "finished") finished.add(result.projectId);
+  try {
+    while (chunks < WORKFLOW_MAX_CHUNKS) {
+      const result = await processChunk(env.DB, now());
+      if (result.kind === "idle") break;
+      chunks++;
+      if (result.kind === "moved") wrote = true;
+      if (result.kind === "finished") finished.add(result.projectId);
+    }
+  } finally {
+    // Even when a later chunk fails (and the message retries), projects that already finished
+    // are told: their `column_move` rows are gone, so a retry wouldn't tell them again.
+    if (wrote) await wakeOutbox(env.EVENTS);
+    if (finished.size > 0) await tellFinished(env, finished);
   }
-  if (wrote) await wakeOutbox(env.EVENTS);
-  if (finished.size > 0) {
+  if (chunks >= WORKFLOW_MAX_CHUNKS) await wakeMoves(env.WORKFLOW_QUEUE);
+  return chunks;
+}
+
+async function tellFinished(env: Env, finished: Set<string>): Promise<void> {
+  try {
     const keys = await env.DB.prepare(
       "select id, key from project where id in (select value from json_each(?))",
     )
       .bind(JSON.stringify([...finished]))
       .all<{ id: string; key: string }>();
     await Promise.all(keys.results.map((p) => tell(env, p.id, p.key)));
+  } catch (error) {
+    console.error("workflow finish publish failed", String(error));
   }
-  if (chunks >= WORKFLOW_MAX_CHUNKS) await wakeMoves(env.WORKFLOW_QUEUE);
-  return chunks;
 }
 
 /** One page of the announcement; the next page is its own message (research R9). */
@@ -74,10 +85,15 @@ export async function runAnnounce(
   await Promise.all(page.map((p) => tell(env, p.id, p.key)));
   const last = page.at(-1);
   if (page.length === WORKFLOW_ANNOUNCE_PAGE && last) {
-    await env.WORKFLOW_QUEUE.send(
-      { kind: "announce", templateId: job.templateId, after: last.id },
-      { contentType: "json" },
-    );
+    // Best-effort, as live updates are: a lost page leaves boards to refetch on their own.
+    try {
+      await env.WORKFLOW_QUEUE.send(
+        { kind: "announce", templateId: job.templateId, after: last.id },
+        { contentType: "json" },
+      );
+    } catch (error) {
+      console.error("workflow announce failed", String(error));
+    }
   }
   return page.length;
 }

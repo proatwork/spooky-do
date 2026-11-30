@@ -22,6 +22,7 @@ interface WorkflowContext {
   template_id: string;
   template_name: string;
   template_project_id: string | null;
+  template_version: number;
   allow_detach: 0 | 1;
 }
 
@@ -39,6 +40,7 @@ async function workflowContext(d1: D1Database, scope: WorkspaceScope, key: strin
       db,
       sql`select p.id as project_id, p.key as project_key, p.archived_at as project_archived_at,
           wt.id as template_id, wt.name as template_name, wt.project_id as template_project_id,
+          wt.version as template_version,
           coalesce((select allow_detach from workspace_workflow where workspace_id = p.workspace_id), 1)
             as allow_detach
         from project p join workflow_template wt on wt.id = p.template_id
@@ -123,9 +125,13 @@ export async function changeWorkflow(
   if (running) throw new AppError("WORKFLOW_CHANGE_RUNNING");
   const detached = ctx.template_project_id !== null;
   const now = Date.now();
-  // Pinned to the template the mapping was worked out from.
-  const unchanged = sql<boolean>`exists (select 1 from project where id = ${ctx.project_id}
-    and template_id = ${ctx.template_id} and archived_at is null)`;
+  // Pinned to the project's template, and to the version its columns were read at: an edit to
+  // that template in between (a column removed or added) would make the mapping stale.
+  const source = sql<boolean>`exists (select 1 from project where id = ${ctx.project_id}
+    and template_id = ${ctx.template_id} and archived_at is null)
+    and exists (select 1 from workflow_template where id = ${ctx.template_id}
+      and version = ${ctx.template_version})`;
+  let unchanged = source;
 
   let toTemplateId: string;
   let toTemplateName: string;
@@ -173,6 +179,9 @@ export async function changeWorkflow(
     toTemplateId = target.id;
     toTemplateName = target.name;
     mapping = change.mapping;
+    // And to the target as it was read: its columns are the mapping's targets.
+    unchanged = sql<boolean>`${source} and exists (select 1 from workflow_template
+      where id = ${target.id} and version = ${target.version} and deleted_at is null)`;
   }
   const kind = change.action === "detach" ? "detached" : "linked";
   writes.push(
@@ -211,10 +220,11 @@ export async function changeWorkflow(
     raw(
       db,
       sql`update project set template_id = ${toTemplateId}, updated_at = ${now}
-        where id = ${ctx.project_id} and template_id = ${ctx.template_id} and archived_at is null`,
+        where id = ${ctx.project_id} and ${unchanged}`,
     ),
   );
   const results = await db.batch(writes);
-  if ((results.at(-1)?.changes ?? 0) === 0) throw new AppError("WORKFLOW_CHANGE_RUNNING");
+  // Nothing was written: the project or a template changed since the read. Read again.
+  if ((results.at(-1)?.changes ?? 0) === 0) throw new AppError("TEMPLATE_CHANGED");
   return { projectId: ctx.project_id, projectKey: ctx.project_key };
 }

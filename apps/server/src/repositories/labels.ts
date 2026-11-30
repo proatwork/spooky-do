@@ -14,7 +14,7 @@ import {
 import { sql } from "kysely";
 import { AppError } from "../http/errors";
 import { newId } from "../lib/ids";
-import { auditInsert } from "./audit";
+import { auditWhen } from "./audit";
 import { raw } from "./change-events";
 import { getDb } from "./db";
 import type { WorkspaceScope } from "./scope";
@@ -137,17 +137,24 @@ export async function deleteLabel(
   const label = rows[0];
   if (!label) throw new AppError("NOT_FOUND");
   const removedFrom = Number(label.uses);
-  await db.batch([
+  // The audit entry first, while the label still exists: a second delete racing this one writes
+  // none (its label is already gone when its batch runs).
+  const results = await db.batch([
+    auditWhen(
+      d1,
+      {
+        action: "label.deleted",
+        actor: scope.actor,
+        target: { type: "label", id: labelId, snapshot: { name: label.name, color: label.color } },
+        workspaceId: scope.workspaceId,
+        details: { removedFrom },
+      },
+      sql`exists (select 1 from label where id = ${labelId})`,
+    ),
     db.k.deleteFrom("task_label").where("label_id", "=", labelId),
     db.k.deleteFrom("label").where("id", "=", labelId),
-    auditInsert(d1, {
-      action: "label.deleted",
-      actor: scope.actor,
-      target: { type: "label", id: labelId, snapshot: { name: label.name, color: label.color } },
-      workspaceId: scope.workspaceId,
-      details: { removedFrom },
-    }),
   ]);
+  if ((results[2]?.changes ?? 1) === 0) throw new AppError("NOT_FOUND");
   return { removedFrom };
 }
 
@@ -241,9 +248,14 @@ export async function attachLabel(
   ]);
   const task = fromReadBack(results);
   if ((results[0]?.changes ?? 0) === 0) {
-    // Someone else added it at the same moment, or the task is full.
+    // Someone else added it at the same moment, the task is full, or the label or task went
+    // away since the read: say which.
     if (task.labelIds.includes(labelId)) return { task, changed: false };
-    throw new AppError("TASK_LABEL_LIMIT", { limit: MAX_LABELS_PER_TASK });
+    if (task.labelIds.length >= MAX_LABELS_PER_TASK) {
+      throw new AppError("TASK_LABEL_LIMIT", { limit: MAX_LABELS_PER_TASK });
+    }
+    if (task.archivedAt !== null) throw new AppError("PROJECT_ARCHIVED");
+    throw new AppError("NOT_FOUND");
   }
   return { task, changed: true };
 }

@@ -117,8 +117,10 @@ function templateReads(db: Db, view: TemplateView, ids: RawBuilder<unknown>): Co
     ),
     raw(
       db,
+      // A workspace sees only its own projects; deployment-wide counts are Admin's (FR-024).
       sql`select template_id, count(*) as projects, count(distinct workspace_id) as workspaces
-        from project where template_id in (${ids}) group by template_id`,
+        from project where template_id in (${ids}) and ${inView(view, sql`workspace_id`)}
+        group by template_id`,
     ),
     defaultsQuery(db, view),
   ];
@@ -176,7 +178,9 @@ function toTemplates(view: TemplateView, results: Rows[]): Template[] {
       ...(view.kind === "workspace" ? { isWorkspaceDefault: row.id === workspaceDefault } : {}),
       usage: {
         projects: Number(use?.projects ?? 0),
-        ...(scope === "company" ? { workspaces: Number(use?.workspaces ?? 0) } : {}),
+        ...(scope === "company" && view.kind === "company"
+          ? { workspaces: Number(use?.workspaces ?? 0) }
+          : {}),
       },
     };
   });
@@ -219,6 +223,11 @@ export async function getTemplate(
   const template = toTemplates(view, results)[0];
   if (!template) throw new AppError("NOT_FOUND");
   return template;
+}
+
+/** Rows of the view's workspace only; everything for Admin. */
+function inView(view: TemplateView, column: RawBuilder<unknown>): RawBuilder<unknown> {
+  return view.kind === "company" ? sql`1` : sql`${column} = ${view.workspaceId}`;
 }
 
 function oneVisible(view: TemplateView, templateId: string): RawBuilder<unknown> {
@@ -397,6 +406,9 @@ export async function renameTemplate(
 ): Promise<Template> {
   const db = getDb(d1);
   const ctx = await editContext(db, view, templateId, "template");
+  if (ctx.template.name === input.name && ctx.template.version === input.version) {
+    return getTemplate(d1, view, templateId);
+  }
   const now = Date.now();
   const guard = atVersion(templateId, input.version);
   try {
@@ -480,7 +492,11 @@ export async function deleteTemplate(
     );
   }
   const now = Date.now();
-  const guard = sql<boolean>`not exists (select 1 from project where template_id = ${templateId})`;
+  // Re-checked at write time: a project or a default may have taken it since the read.
+  const guard = sql<boolean>`not exists (select 1 from project where template_id = ${templateId})
+    and not exists (select 1 from workspace_workflow where default_template_id = ${templateId})
+    and coalesce((select default_template_id from deployment_settings where id = 1),
+      ${STARTER_TEMPLATE_ID}) != ${templateId}`;
   const results = await db.batch([
     raw(
       db,
@@ -611,6 +627,15 @@ export async function updateColumn(
   const column = ctx.columns.find((c) => c.id === columnId);
   if (!column) throw new AppError("NOT_FOUND");
   const recategorise = patch.category !== undefined && patch.category !== column.category;
+  const noChange =
+    patch.after === undefined &&
+    (["name", "category", "color", "icon"] as const).every(
+      (k) => patch[k] === undefined || patch[k] === column[k],
+    );
+  // Nothing to save: no version bump, announcement or audit entry.
+  if (noChange && ctx.template.version === patch.version) {
+    return { template: await getTemplate(d1, view, templateId), movesStarted: false };
+  }
   if (recategorise && ctx.running) throw new AppError("WORKFLOW_CHANGE_RUNNING");
   const guard = atVersion(templateId, patch.version);
   const writes: Compilable[] = [];
@@ -760,7 +785,7 @@ export async function columnUsage(
       db,
       sql`select count(*) as tasks, count(distinct project_id) as projects,
           count(distinct workspace_id) as workspaces
-        from task where column_id = ${columnId}`,
+        from task where column_id = ${columnId} and ${inView(view, sql`workspace_id`)}`,
     ),
   ]);
   const current = found?.rows[0]?.category as StatusCategory | undefined;
@@ -798,10 +823,13 @@ export async function setWorkspaceWorkflow(
   const results = await db.batch([
     raw(
       db,
+      // Not onto a template deleted since it was checked.
       sql`insert into workspace_workflow (workspace_id, default_template_id, allow_detach,
           updated_at, updated_by)
-        values (${workspaceId}, ${input.defaultTemplateId ?? null}, ${input.allowDetach === false ? 0 : 1},
-          ${now}, ${actor.userId})
+        select ${workspaceId}, ${input.defaultTemplateId ?? null}, ${input.allowDetach === false ? 0 : 1},
+          ${now}, ${actor.userId}
+        where ${input.defaultTemplateId ?? null} is null or exists (select 1 from workflow_template
+          where id = ${input.defaultTemplateId ?? null} and deleted_at is null)
         on conflict (workspace_id) do update set
           default_template_id = case when ${keepDefault ? 1 : 0} = 1 then default_template_id
             else excluded.default_template_id end,
@@ -838,7 +866,9 @@ export async function setCompanyDefault(
     raw(
       db,
       sql`update deployment_settings set default_template_id = ${templateId},
-          updated_at = ${Date.now()}, updated_by = ${actor.userId} where id = 1`,
+          updated_at = ${Date.now()}, updated_by = ${actor.userId}
+        where id = 1 and exists (select 1 from workflow_template where id = ${templateId}
+          and workspace_id is null and project_id is null and deleted_at is null)`,
     ),
     auditWhen(
       d1,
