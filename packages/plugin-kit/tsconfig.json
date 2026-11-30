@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // fetch, Request, Response and URL exist in every runtime the kit runs in (Workers, Node).
+    // plugins/sample typechecks the same sources against @cloudflare/workers-types.
+    "lib": ["ES2024", "DOM"]
+  },
+  "include": ["src", "test"]
+}

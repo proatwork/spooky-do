@@ -50,3 +50,8 @@ The UI, API, docs and plugin reference use these terms word for word (constituti
 | **Search** | Finding tasks across the workspaces you belong to, from anywhere with `mod+K` or `/`, by words, a task number or filters. | `GET /api/search`; `task_fts`, `comment_fts` |
 | **Filter** | Part of a search that narrows by a property, such as `assignee:me` or `label:bug`. A `-` in front excludes. Each common filter is also a chip. | `packages/shared/src/search.ts` |
 | **Query** | What someone typed into search or a project's filter box: words plus filters. It's kept in the page's address, so a link reproduces it. | `?q=` |
+| **Plugin** | An add-on that comes with the deployment, runs as its own Worker and acts only through the API, with the permissions it asks for. Workspace admins install it per workspace. | `plugins/<name>/`; `apps/server/src/plugins/registry.ts` |
+| **Installation** | A plugin installed in one workspace: its own member (shown as "{plugin} (Plugin)"), its approved permissions and its settings. | `plugin_installation` |
+| **Event** (plugins) | A named, versioned notice of a change that plugins can listen to, such as `task.completed`. Reserved events are documented but not sent yet. | `EVENT_CATALOG` in `packages/shared/src/plugin-events.ts` |
+| **Delivery** | One event sent to one installation, with its status (Delivered, Retrying, Failed), attempts and the plugin's answer. Kept for 30 days and can be replayed. | `plugin_delivery` |
+| **Scope** | One permission a plugin asks for, such as "Read tasks". Shown to admins as words, never as the code. | `PLUGIN_SCOPES`; `tasks:read` |

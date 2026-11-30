@@ -350,9 +350,9 @@ check it's unavailable.
 - **FR-017**: A workspace with no default of its own MUST use the company default. The starter
   template MUST become a company template and the company default.
 - **FR-018**: Template changes MUST be recorded in the audit log with who made them and what
-  changed; changes to a project's workflow MUST emit `project.workflow_changed` (XVI). Delivering
-  `workflow.updated` to plugins is decided with 011, from these audit entries (plan Complexity
-  Tracking).
+  changed; changes to a project's workflow MUST emit `project.workflow_changed` (XVI).
+  `workflow.updated` is reserved in 011's event catalog: it's delivered once template changes
+  reach the outbox, not faked from these audit entries (011 research R13).
 
 **Projects and workflows**
 

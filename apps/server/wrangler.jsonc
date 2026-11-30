@@ -37,6 +37,13 @@
     },
     // Guessing surfaces with no account lockout of their own: the setup code and the current
     // password on a password change.
+    // Feature 011 research R6: plugin API calls, keyed by installation. The same limit for every
+    // plugin (PLUGIN_RATE_LIMIT_PER_MINUTE); manifests can't change it.
+    {
+      "name": "PLUGIN_RATE_LIMITER",
+      "namespace_id": "1003",
+      "simple": { "limit": 60, "period": 60 }
+    },
     {
       "name": "SENSITIVE_RATE_LIMITER",
       "namespace_id": "1002",
@@ -63,12 +70,15 @@
   // template changes to open boards (research R5, R9). One message and one consumer at a time,
   // so re-maps of one template never overlap.
   // Feature 011: each plugin is its own Worker, reached only through its service binding (IV).
+  // `ppm-plugins` carries wake-ups for plugin deliveries and scheduled runs (research R7, R8);
+  // retries live on the delivery rows, so a failed wake-up only needs the cron to try again.
   "services": [{ "binding": "PLUGIN_SAMPLE", "service": "ppm-plugin-sample" }],
   "queues": {
     "producers": [
       { "binding": "EVENTS", "queue": "ppm-events" },
       { "binding": "EMAIL_QUEUE", "queue": "ppm-email" },
-      { "binding": "WORKFLOW_QUEUE", "queue": "ppm-workflow" }
+      { "binding": "WORKFLOW_QUEUE", "queue": "ppm-workflow" },
+      { "binding": "PLUGIN_QUEUE", "queue": "ppm-plugins" }
     ],
     "consumers": [
       {
@@ -96,6 +106,14 @@
         "max_retries": 5,
         "max_concurrency": 1,
         "dead_letter_queue": "ppm-workflow-dlq"
+      },
+      {
+        "queue": "ppm-plugins",
+        "max_batch_size": 10,
+        "max_batch_timeout": 0,
+        "max_retries": 3,
+        "max_concurrency": 5,
+        "dead_letter_queue": "ppm-plugins-dlq"
       }
     ]
   },

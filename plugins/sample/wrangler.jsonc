@@ -1,0 +1,16 @@
+// The sample plugin's Worker (feature 011 research R1, R12). The core reaches it only through the
+// `PLUGIN_SAMPLE` service binding in apps/server/wrangler.jsonc. Constitution IV: a plugin Worker
+// has no D1, R2, KV or secret bindings and no vars; it acts only through the API, with the token
+// each call brings.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ppm-plugin-sample",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-18",
+  // No nodejs_compat: a plugin uses web APIs only. This matches the core's test runtime, which runs
+  // this Worker with no compatibility flags (apps/server/vitest.config.ts). The tests here don't
+  // catch a Node import (the test runner enables Node APIs itself); the core's tests do.
+  "observability": { "enabled": true },
+  // Only the core calls it, through the service binding: no public URL.
+  "workers_dev": false
+}

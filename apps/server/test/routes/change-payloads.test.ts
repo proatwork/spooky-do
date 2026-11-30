@@ -34,7 +34,13 @@ describe("before values", () => {
     const moved = (await payloads(task.id)).at(-1);
     expect(moved).toMatchObject({
       action: "task.moved",
-      changes: { columnId: doing.id, fromColumnId: todo.id },
+      changes: {
+        columnId: doing.id,
+        fromColumnId: todo.id,
+        // Feature 011 research R7.
+        category: "in_progress",
+        fromCategory: "todo",
+      },
     });
   });
 

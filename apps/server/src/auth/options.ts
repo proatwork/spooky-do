@@ -45,6 +45,8 @@ export const userAdditionalFields = {
     input: false,
   },
   timeZone: { type: "string", required: false, input: false },
+  // Feature 011 research R3: a plugin's own member. Set only by installing a plugin.
+  robot: { type: "number", required: false, defaultValue: 0, input: false },
 } as const;
 
 export function organizationPlugin() {

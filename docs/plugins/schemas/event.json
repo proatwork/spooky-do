@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Idempotency key: the same for every delivery of this event."
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number"
+    },
+    "occurredAt": {
+      "type": "number",
+      "description": "Epoch milliseconds."
+    },
+    "sequence": {
+      "type": "number",
+      "description": "Per subject; a higher one is newer. Drop older ones you've seen."
+    },
+    "workspaceId": {
+      "type": "string"
+    },
+    "projectId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "project",
+            "task"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "ref": {
+          "description": "What the API takes in paths: the task number (`ONB-12`) or the project key (`ONB`). Null if the subject is gone.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "ref"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "app",
+            "api",
+            "mcp",
+            "plugin"
+          ]
+        }
+      },
+      "required": [
+        "userId",
+        "via"
+      ]
+    },
+    "data": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "version",
+    "occurredAt",
+    "sequence",
+    "workspaceId",
+    "projectId",
+    "subject",
+    "actor",
+    "data"
+  ]
+}

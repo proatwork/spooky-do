@@ -52,7 +52,17 @@
     "COLUMN_TARGET_REQUIRED": "Choose where this column's tasks go.",
     "COLUMN_REMOVING": "This column is being removed.",
     "WORKFLOW_CHANGE_RUNNING": "Another change to this workflow is still running. Try again when it finishes.",
-    "DETACH_LOCKED": "This workspace doesn't let projects have their own columns. A workspace admin can change that in Settings → Workflows."
+    "DETACH_LOCKED": "This workspace doesn't let projects have their own columns. A workspace admin can change that in Settings → Workflows.",
+    "ALREADY_INSTALLED": "This plugin is already installed in this workspace.",
+    "PLUGIN_UNAVAILABLE": "This plugin isn't available in this deployment any more. Uninstall it, or ask the deployment admin.",
+    "NOT_FAILED": "Only failed deliveries can be replayed.",
+    "STORAGE_FULL": "This plugin's storage is full.",
+    "QUERY_BUDGET_EXCEEDED": "This request did more work than a plugin is allowed in one call."
+  },
+  "pluginErrors": {
+    "FORBIDDEN": "This plugin isn't allowed to do that.",
+    "RATE_LIMITED": "Too many requests from this plugin. Try again in a minute.",
+    "ROBOT_MEMBER": "This member is a plugin. Manage it in Workspace → Plugins."
   },
   "email": {
     "invitation": {

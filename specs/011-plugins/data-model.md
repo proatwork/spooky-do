@@ -77,7 +77,7 @@ Indexes: `(status, next_attempt_at)` for the worker; `(installation_id, created_
 | `PLUGIN_RETRY_DELAYS_S` | 60, 300, 900, 2400 |
 | `PLUGIN_MAX_ATTEMPTS` | 5 |
 | `PLUGIN_DEFAULT_TIMEOUT_MS` / `PLUGIN_MAX_TIMEOUT_MS` | 10,000 / 30,000 |
-| `PLUGIN_DEFAULT_RPM` / `PLUGIN_MAX_RPM` | 60 / 120 |
+| `PLUGIN_RATE_LIMIT_PER_MINUTE` | 60 (the rate-limit binding's limit; the same for every plugin) |
 | `PLUGIN_DEFAULT_QUERY_BUDGET` / `PLUGIN_MAX_QUERY_BUDGET` | 6 / 10 |
 | `PLUGIN_STORAGE_MAX_BYTES` / `PLUGIN_STORAGE_MAX_KEYS` | 1,048,576 / 1,000 |
 | `PLUGIN_DELIVERY_RETENTION_MS` | 30 days |

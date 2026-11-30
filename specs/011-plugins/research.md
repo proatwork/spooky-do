@@ -40,8 +40,8 @@ Decisions for feature 011, against the code as of `010-search`.
   each with a label and required flag;
 - `schedules`: cron expressions;
 - `outboundHosts`;
-- `limits`: `timeoutMs` up to 30,000, `requestsPerMinute` and `queryBudget`, each bounded by the
-  core maximums.
+- `limits`: `timeoutMs` up to 30,000 and `queryBudget` up to 10, each bounded by the core
+  maximums. There's no per-plugin rate limit field: the rate limit is the binding's (R6).
 
 The core validates every registered manifest at startup in tests. The reference documents the
 schema.
@@ -65,7 +65,7 @@ schema.
 
 ## R4. Tokens: stateless, short-lived, checked against the installation
 
-- **Format:** `ppm_pl.{installationId}.{expiresAt}.{scopesVersion}.{hmac}`, HMAC-SHA256 with a
+- **Format:** `ppm_pl.{pluginId}.{installationId}.{expiresAt}.{scopesVersion}.{hmac}`, HMAC-SHA256 with a
   key derived by HKDF from `AUTH_SECRET` (007's `unsubscribe-token.ts` pattern, separate info
   string). It lasts 15 minutes and is minted per delivery and per scheduled run.
 - **The check:** one query reads the installation (not uninstalled, workspace not archived for
@@ -90,10 +90,10 @@ schema.
 ## R6. Limits
 
 - **Timeout:** `AbortSignal.timeout(limits.timeoutMs)` on every service-binding call.
-- **Rate limit:** a Workers Rate Limiting binding (`PLUGIN_RATE_LIMITER`, 120 requests per 60 s),
-  keyed by installation. The binding's limit is fixed in configuration, so a manifest can only ask
-  for *less*. The core enforces a manifest's lower limit with the same binding and a scaled key
-  window. Bindings can't be set per call, and the spec says so.
+- **Rate limit:** a Workers Rate Limiting binding (`PLUGIN_RATE_LIMITER`, 60 requests per 60 s),
+  keyed by installation. The binding's limit is fixed in configuration and can't be set per call,
+  so every plugin gets the same limit and manifests don't declare one (implementation decision,
+  2026-11-30: a "lower limit" emulated with scaled keys would be approximate and untested).
 - **Query budget:** a request with a bearer token runs as `app.fetch(req, { ...env, DB:
   budgeted(env.DB, limit) }, ctx)`. The new env object is per request, so other requests are
   never counted. The counting proxy moves from `test/support/query-budget.ts` into

@@ -29,6 +29,10 @@ export async function resolveScope(
   options: Pick<WorkspaceAccessOptions, "write"> = {},
 ): Promise<WorkspaceScope> {
   const principal = c.var.principal;
+  // Feature 011: a plugin's token is pinned to its installation's workspace (research R5).
+  if (principal.plugin && principal.plugin.workspaceId !== workspaceId) {
+    throw new AppError("NOT_FOUND");
+  }
   const found = await getWorkspaceAndMembership(c.env.DB, workspaceId, principal.userId);
   if (!found) throw new AppError("NOT_FOUND");
   if (!principal.isDeploymentAdmin && !found.role) throw new AppError("NOT_FOUND");

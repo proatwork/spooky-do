@@ -6,9 +6,15 @@ import { NOTIFICATION_RETENTION_MS } from "@ppm/shared";
 import { clock } from "../ports/clock";
 import { purgeOldDeliveries } from "../repositories/deliveries";
 import { purgeExpired } from "../repositories/notifications";
+import { purgeOldPluginDeliveries } from "../repositories/plugin-deliveries";
 
 export async function runRetention(env: Env) {
   const now = clock().now();
   const purged = await purgeExpired(env.DB, now - NOTIFICATION_RETENTION_MS);
-  return { ...purged, deliveries: await purgeOldDeliveries(env.DB, now) };
+  return {
+    ...purged,
+    deliveries: await purgeOldDeliveries(env.DB, now),
+    // Feature 011 FR-010: plugin delivery logs and runs live 30 days too.
+    pluginDeliveries: await purgeOldPluginDeliveries(env.DB, now),
+  };
 }

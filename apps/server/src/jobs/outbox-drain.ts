@@ -3,7 +3,8 @@
  * tell each affected person's open screens. Pushes are best-effort and never fail the drain.
  */
 import { pushToUser } from "../live/push";
-import { wakeOutbox } from "../ports/jobs";
+import { pluginFanOut } from "../plugins/fan-out";
+import { wakeOutbox, wakePlugins } from "../ports/jobs";
 import { unreadCounts } from "../repositories/notifications";
 import { drainPage } from "../repositories/outbox";
 
@@ -15,15 +16,23 @@ export async function drainOutbox(
   opts: { maxPages?: number; pageSize?: number } = {},
 ): Promise<{ claimed: number }> {
   const maxPages = opts.maxPages ?? MAX_DRAIN_PAGES;
+  const fanOut = pluginFanOut();
   let claimed = 0;
-  for (let page = 0; page < maxPages; page++) {
-    const result = await drainPage(env.DB, opts.pageSize);
-    claimed += result.claimed;
-    await push(env, result.recipients, result.myTasks);
-    if (!result.more) return { claimed };
+  let pluginDeliveries = 0;
+  try {
+    for (let page = 0; page < maxPages; page++) {
+      const result = await drainPage(env.DB, opts.pageSize, fanOut);
+      claimed += result.claimed;
+      pluginDeliveries += result.pluginDeliveries;
+      await push(env, result.recipients, result.myTasks);
+      if (!result.more) return { claimed };
+    }
+    await wakeOutbox(env.EVENTS);
+    return { claimed };
+  } finally {
+    // Feature 011 research R7: the deliveries are rows; this only wakes their worker.
+    if (pluginDeliveries > 0) await wakePlugins(env.PLUGIN_QUEUE);
   }
-  await wakeOutbox(env.EVENTS);
-  return { claimed };
 }
 
 async function push(

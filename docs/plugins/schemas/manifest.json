@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,40}$",
+      "description": "Stable ID: lowercase letters, digits and hyphens, starting with a letter."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "The name people see."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+      "description": "The plugin's semantic version."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "One or two sentences for the install dialog."
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "project.created",
+              "project.updated",
+              "project.archived",
+              "project.workflow_changed",
+              "task.created",
+              "task.updated",
+              "task.moved",
+              "task.status_changed",
+              "task.completed",
+              "task.reopened",
+              "task.priority_changed",
+              "task.reparented",
+              "task.assigned",
+              "task.unassigned",
+              "comment.created",
+              "comment.updated",
+              "comment.deleted",
+              "label.attached",
+              "label.detached"
+            ],
+            "description": "A catalog event that fires. Reserved events can't be subscribed to yet."
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The catalog version of the event."
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "additionalProperties": false,
+        "description": "One event subscription."
+      },
+      "description": "The catalog events the plugin receives at `POST /events`."
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "projects:read",
+          "tasks:read",
+          "tasks:write",
+          "comments:read",
+          "comments:write",
+          "labels:read",
+          "labels:write",
+          "members:read",
+          "storage"
+        ]
+      },
+      "description": "What the plugin's token may do. Ask for the fewest that work."
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,39}$",
+            "description": "The key the value arrives under in `settings`. Letters, digits and _."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The label on the settings form."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "url",
+              "secret",
+              "select",
+              "boolean"
+            ],
+            "description": "`secret` values are encrypted at rest and never shown again; `boolean` arrives as true or false, the rest as strings."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether the form refuses to save without a value."
+          },
+          "options": {
+            "description": "The choices of a `select` field. Required for `select`, not allowed otherwise.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "type",
+          "required"
+        ],
+        "additionalProperties": false,
+        "description": "One field of the settings form an admin fills in when installing."
+      },
+      "description": "The settings form. Empty for none."
+    },
+    "schedules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Cron expressions in UTC, run at `POST /scheduled`. Five fields (minute, hour, day of month, month, day of week) with `*`, numbers, lists, ranges and steps; no names. Day of week is 0–6 from Sunday (7 is Sunday too)."
+    },
+    "outboundHosts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+      },
+      "description": "Every external hostname the plugin calls, without scheme or port. Reviewed; AI model providers aren't allowed."
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "timeoutMs": {
+          "description": "How long the core waits for each call to the plugin, in ms. Default 10000, at most 30000.",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 30000
+        },
+        "queryBudget": {
+          "description": "Database queries one API request by the plugin may run. Default 6, at most 10.",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 10
+        }
+      },
+      "additionalProperties": false,
+      "description": "Per-plugin limits, within the core's maximums. The API rate limit isn't set here: it's fixed at 60 requests a minute per installation by the core's rate-limit binding."
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "version",
+    "description",
+    "events",
+    "scopes",
+    "settings",
+    "schedules",
+    "outboundHosts"
+  ],
+  "additionalProperties": false,
+  "description": "A plugin's manifest (`src/manifest.ts`, built with `definePlugin`)."
+}

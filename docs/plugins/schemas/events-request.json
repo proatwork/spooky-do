@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The delivery log entry."
+        },
+        "attempt": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "1 on the first try, up to 5."
+        }
+      },
+      "required": [
+        "id",
+        "attempt"
+      ],
+      "description": "This delivery attempt."
+    },
+    "installation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The installation: one per plugin per workspace."
+        },
+        "workspaceId": {
+          "type": "string",
+          "description": "The one workspace the installation and its token are in."
+        },
+        "robotUserId": {
+          "type": "string",
+          "description": "The plugin's own member in this workspace: events whose `actor.userId` is this one are your own changes."
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "robotUserId"
+      ],
+      "description": "The installation the call is for."
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Idempotency key: the same for every delivery of this event."
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "number"
+        },
+        "occurredAt": {
+          "type": "number",
+          "description": "Epoch milliseconds."
+        },
+        "sequence": {
+          "type": "number",
+          "description": "Per subject; a higher one is newer. Drop older ones you've seen."
+        },
+        "workspaceId": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subject": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "project",
+                "task"
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "ref": {
+              "description": "What the API takes in paths: the task number (`ONB-12`) or the project key (`ONB`). Null if the subject is gone.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "ref"
+          ]
+        },
+        "actor": {
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "string"
+            },
+            "via": {
+              "type": "string",
+              "enum": [
+                "app",
+                "api",
+                "mcp",
+                "plugin"
+              ]
+            }
+          },
+          "required": [
+            "userId",
+            "via"
+          ]
+        },
+        "data": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version",
+        "occurredAt",
+        "sequence",
+        "workspaceId",
+        "projectId",
+        "subject",
+        "actor",
+        "data"
+      ],
+      "description": "The event: the catalog envelope, with the event's payload in `data`."
+    },
+    "settings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "boolean"
+        ]
+      },
+      "description": "The installation's settings by key, secrets decrypted. Use them for this call; never store them."
+    },
+    "api": {
+      "type": "object",
+      "properties": {
+        "baseUrl": {
+          "type": "string",
+          "description": "The deployment's origin. API paths start at `{baseUrl}/api`."
+        },
+        "token": {
+          "type": "string",
+          "description": "Bearer token for this installation, with the manifest's scopes. Expires 15 minutes after the call."
+        }
+      },
+      "required": [
+        "baseUrl",
+        "token"
+      ],
+      "description": "How to call the API back."
+    }
+  },
+  "required": [
+    "delivery",
+    "installation",
+    "event",
+    "settings",
+    "api"
+  ],
+  "description": "The body of `POST /events`: one event for one installation."
+}

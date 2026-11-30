@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "run": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The run: one per installation per matching minute."
+        },
+        "cron": {
+          "type": "string",
+          "description": "The manifest schedule that matched."
+        },
+        "scheduledTime": {
+          "type": "number",
+          "description": "The matching minute, epoch milliseconds (UTC)."
+        }
+      },
+      "required": [
+        "id",
+        "cron",
+        "scheduledTime"
+      ],
+      "description": "This scheduled run."
+    },
+    "installation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The installation: one per plugin per workspace."
+        },
+        "workspaceId": {
+          "type": "string",
+          "description": "The one workspace the installation and its token are in."
+        },
+        "robotUserId": {
+          "type": "string",
+          "description": "The plugin's own member in this workspace: events whose `actor.userId` is this one are your own changes."
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "robotUserId"
+      ],
+      "description": "The installation the call is for."
+    },
+    "settings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "boolean"
+        ]
+      },
+      "description": "The installation's settings by key, secrets decrypted. Use them for this call; never store them."
+    },
+    "api": {
+      "type": "object",
+      "properties": {
+        "baseUrl": {
+          "type": "string",
+          "description": "The deployment's origin. API paths start at `{baseUrl}/api`."
+        },
+        "token": {
+          "type": "string",
+          "description": "Bearer token for this installation, with the manifest's scopes. Expires 15 minutes after the call."
+        }
+      },
+      "required": [
+        "baseUrl",
+        "token"
+      ],
+      "description": "How to call the API back."
+    }
+  },
+  "required": [
+    "run",
+    "installation",
+    "settings",
+    "api"
+  ],
+  "description": "The body of `POST /scheduled`: one scheduled run."
+}

@@ -9,6 +9,9 @@ import { csrf } from "hono/csrf";
 import { domainList } from "./auth/domains";
 import { mapAuthErrorResponse, mapCallbackRedirect } from "./auth/error-mapping";
 import { PROVIDER_LABEL } from "./auth/provider-test";
+import { countingD1 } from "./http/budget";
+import { pluginBearer } from "./plugins/principal";
+import { queryBudgetFor } from "./plugins/registry";
 import { getDomainSettings } from "./repositories/settings";
 
 const CALLBACK_PREFIX = "/api/auth/callback/";
@@ -36,6 +39,7 @@ import { labelRoutes } from "./routes/labels";
 import { meRoutes } from "./routes/me";
 import { notificationRoutes } from "./routes/notifications";
 import { onboardingRoutes } from "./routes/onboarding";
+import { pluginRoutes } from "./routes/plugins";
 import { projectRoutes } from "./routes/projects";
 import { searchRoutes } from "./routes/search";
 import { setupRoutes } from "./routes/setup";
@@ -64,6 +68,8 @@ app.use("/api/*", async (c, next) => {
   // Feature 007 research R10: mail providers post one-click unsubscribes from their own servers
   // (RFC 8058). The signed token is the proof, and no cookie is read.
   if (c.req.path.startsWith(UNSUBSCRIBE_PREFIX)) return next();
+  // Feature 011 research R4: a plugin's bearer token, with no cookie, can't be forged by a page.
+  if (pluginBearer(c.req.raw) && !c.req.header("cookie")) return next();
   return csrf()(c, next);
 });
 
@@ -114,6 +120,7 @@ const routes = app
   .route("/", labelRoutes)
   .route("/", templateRouteSet)
   .route("/", searchRoutes)
+  .route("/", pluginRoutes)
   .route("/", unsubscribeRoutes);
 
 app.all("/api/*", () => {
@@ -129,8 +136,18 @@ app.all("*", (c) => servePage(c.req.raw, c.env.ASSETS, c.var.config.appName));
 
 export type AppType = typeof routes;
 
+/**
+ * Feature 011 research R6: a plugin's request runs against a D1 wrapper that counts its queries
+ * and stops at the plugin's budget. A new env object per request, so nobody else is counted.
+ */
+function fetchWithBudget(request: Request, env: AppEnv["Bindings"], ctx: ExecutionContext) {
+  const token = pluginBearer(request);
+  if (!token) return app.fetch(request, env, ctx);
+  return app.fetch(request, { ...env, DB: countingD1(env.DB, queryBudgetFor(token)).db }, ctx);
+}
+
 export default {
-  fetch: app.fetch,
+  fetch: fetchWithBudget,
   queue,
   scheduled,
 } satisfies ExportedHandler<AppEnv["Bindings"], QueueMessage>;

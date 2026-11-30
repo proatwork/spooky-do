@@ -148,6 +148,19 @@ const CLASSIFICATION: Record<string, Kind> = {
   "POST /api/workspaces/{id}/projects/{key}/workflow": "workspace",
   // Feature 010: the caller's own workspaces; a named workspace goes through resolveScope.
   "GET /api/search": "self",
+  // Feature 011: installations belong to one workspace; storage to the calling plugin's own
+  // installation (test/plugins/storage.test.ts covers isolation between installations).
+  "GET /api/workspaces/{id}/plugins": "workspace",
+  "POST /api/workspaces/{id}/plugins/{pluginId}": "workspace",
+  "PATCH /api/workspaces/{id}/plugins/{pluginId}": "workspace",
+  "DELETE /api/workspaces/{id}/plugins/{pluginId}": "workspace",
+  "GET /api/workspaces/{id}/plugins/{pluginId}/deliveries": "workspace",
+  "POST /api/workspaces/{id}/plugins/{pluginId}/deliveries/{deliveryId}/replay": "workspace",
+  "POST /api/workspaces/{id}/plugins/{pluginId}/deliveries/replay-failed": "workspace",
+  "GET /api/plugin/storage": "self",
+  "GET /api/plugin/storage/{key}": "self",
+  "PUT /api/plugin/storage/{key}": "self",
+  "DELETE /api/plugin/storage/{key}": "self",
 };
 
 /** Plausible bodies, so a refusal can't be a validation error in disguise. */
@@ -175,6 +188,9 @@ const BODIES: Record<string, unknown> = {
   "DELETE /api/workspaces/{id}/templates/{tid}/columns/{cid}": { version: 1 },
   "PUT /api/workspaces/{id}/workflow-settings": { allowDetach: false },
   "POST /api/workspaces/{id}/projects/{key}/workflow": { action: "detach" },
+  "POST /api/workspaces/{id}/plugins/{pluginId}": { settings: {} },
+  "PATCH /api/workspaces/{id}/plugins/{pluginId}": { approveScopes: true },
+  "PUT /api/plugin/storage/{key}": { value: "x" },
 };
 
 /** Fills `{param}` placeholders; anything not given becomes a harmless dummy value. */
@@ -280,6 +296,7 @@ describe("route isolation matrix", () => {
             labelId: label.id,
             tid: flowInB.id,
             cid: flowInB.columns[0]?.id ?? "x",
+            pluginId: "sample",
           }),
           {
             method,

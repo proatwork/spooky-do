@@ -30,24 +30,26 @@ export interface UserSummary {
   name: string;
   email: string;
   banned: boolean;
+  /** Feature 011: a plugin's own user (research R3). */
+  robot: boolean;
 }
 
 export async function findUserByEmail(d1: D1Database, email: string): Promise<UserSummary | null> {
   const row = await getDb(d1)
     .k.selectFrom("user")
-    .select(["id", "name", "email", "banned"])
+    .select(["id", "name", "email", "banned", "robot"])
     .where("email", "=", email)
     .executeTakeFirst();
-  return row ? { ...row, banned: row.banned === 1 } : null;
+  return row ? { ...row, banned: row.banned === 1, robot: row.robot === 1 } : null;
 }
 
 export async function findUserById(d1: D1Database, id: string): Promise<UserSummary | null> {
   const row = await getDb(d1)
     .k.selectFrom("user")
-    .select(["id", "name", "email", "banned"])
+    .select(["id", "name", "email", "banned", "robot"])
     .where("id", "=", id)
     .executeTakeFirst();
-  return row ? { ...row, banned: row.banned === 1 } : null;
+  return row ? { ...row, banned: row.banned === 1, robot: row.robot === 1 } : null;
 }
 
 /** Admin user list page size (contracts/http-api.md `GET /admin/users`). */
@@ -93,6 +95,8 @@ export async function listUsers(
         "workspaces",
       ),
     ])
+    // Feature 011 research R3: plugins' robot users are managed from each workspace's Plugins.
+    .where("u.robot", "=", 0)
     .orderBy("u.email")
     .limit(USERS_PAGE_SIZE + 1);
   const term = opts.query?.trim().toLowerCase();
@@ -312,10 +316,10 @@ export async function findUserWithRole(
 ): Promise<(UserSummary & { role: string }) | null> {
   const row = await getDb(d1)
     .k.selectFrom("user")
-    .select(["id", "name", "email", "banned", "role"])
+    .select(["id", "name", "email", "banned", "robot", "role"])
     .where("id", "=", id)
     .executeTakeFirst();
-  return row ? { ...row, banned: row.banned === 1 } : null;
+  return row ? { ...row, banned: row.banned === 1, robot: row.robot === 1 } : null;
 }
 
 export async function activeDeploymentAdminIds(d1: D1Database): Promise<string[]> {

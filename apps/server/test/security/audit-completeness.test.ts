@@ -293,6 +293,46 @@ describe("audit completeness (SC-007)", () => {
       call(req(flowPath, { method: "DELETE", cookie: da.cookie })),
     );
 
+    // Feature 011: a plugin's life in a workspace.
+    const pluginPath = `/api/workspaces/${w}/plugins/sample`;
+    const installed = await expectOne("plugin.installed", () =>
+      call(req(pluginPath, { method: "POST", cookie: da.cookie, body: { settings: {} } })),
+    );
+    const installationId = (await json<{ installation: { id: string } }>(installed)).installation
+      .id;
+    await expectOne("plugin.settings_changed", () =>
+      call(
+        req(pluginPath, {
+          method: "PATCH",
+          cookie: da.cookie,
+          body: { settings: { greeting: "Hi" } },
+        }),
+      ),
+    );
+    await expectOne("plugin.scopes_approved", () =>
+      call(req(pluginPath, { method: "PATCH", cookie: da.cookie, body: { approveScopes: true } })),
+    );
+    await env.DB.batch([
+      env.DB.prepare(
+        `insert into change_event (id, workspace_id, subject_type, subject_id, action, actor_id, via,
+          changes, sequence, created_at, delivered_at)
+         values ('ce-audit', ?, 'task', 'audit-task', 'task.moved', ?, 'app', '{}', 1, 0, 0)`,
+      ).bind(w, da.id),
+      env.DB.prepare(
+        `insert into plugin_delivery (id, installation_id, change_event_id, event, event_version,
+          idempotency_key, subject_id, sequence, payload, status, attempts, next_attempt_at,
+          created_at, updated_at)
+         values ('pd-audit', ?, 'ce-audit', 'task.completed', 1, 'ce-audit:task.completed',
+          'audit-task', 1, '{}', 'failed', 5, 0, 0, 0)`,
+      ).bind(installationId),
+    ]);
+    await expectOne("plugin.replayed", () =>
+      call(req(`${pluginPath}/deliveries/pd-audit/replay`, { method: "POST", cookie: da.cookie })),
+    );
+    await expectOne("plugin.uninstalled", () =>
+      call(req(pluginPath, { method: "DELETE", cookie: da.cookie })),
+    );
+
     // Feature 007: email setup, test, on and off.
     fakeProvider();
     await expectOne("email.setup_changed", () =>

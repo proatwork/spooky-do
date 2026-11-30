@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "projectId": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "detached",
+        "linked"
+      ]
+    },
+    "fromTemplateId": {
+      "type": "string"
+    },
+    "toTemplateId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "projectId",
+    "kind",
+    "fromTemplateId",
+    "toTemplateId"
+  ]
+}

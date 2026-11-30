@@ -200,10 +200,11 @@ export function compileQuery(
           raw: f.raw,
           code: "unknown_person",
           exists: sql`exists (select 1 from member m join "user" u on u.id = m.userId
-            where m.organizationId in (${scope.workspaces}) and ${person(sql`u`)})`,
+            where m.organizationId in (${scope.workspaces}) and u.robot = 0 and ${person(sql`u`)})`,
         });
+        // Feature 011 research R3: plugins' robot members aren't people to filter by.
         return sql`exists (select 1 from task_assignee a join "user" u on u.id = a.user_id
-          where a.task_id = t.id and ${person(sql`u`)})`;
+          where a.task_id = t.id and u.robot = 0 and ${person(sql`u`)})`;
       }
       case "label": {
         const key = labelNameKey(v);

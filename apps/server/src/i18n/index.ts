@@ -18,8 +18,12 @@ await i18n.init({
 
 export const t = i18n.t.bind(i18n);
 
-export function errorMessage(code: ErrorCode, params: Record<string, unknown> = {}): string {
-  return t(`errors.${code}`, params);
+export function errorMessage(
+  code: ErrorCode,
+  params: Record<string, unknown> = {},
+  key = `errors.${code}`,
+): string {
+  return t(key, params);
 }
 
 /**

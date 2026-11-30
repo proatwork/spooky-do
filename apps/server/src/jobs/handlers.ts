@@ -6,11 +6,12 @@
 
 import { DIGEST_SCAN_EVERY_MINUTES } from "@ppm/shared";
 import { clock } from "../ports/clock";
-import { type OutboxMessage, wakeOutbox } from "../ports/jobs";
+import { type OutboxMessage, type PluginJob, wakeOutbox } from "../ports/jobs";
 import { failPending } from "../repositories/digests";
 import { hasStaleUndelivered } from "../repositories/outbox";
 import { type EmailJob, scanDigests, sendDigest } from "./digests";
 import { drainOutbox } from "./outbox-drain";
+import { pluginBatch, pluginCron } from "./plugins";
 import { runRetention } from "./retention";
 import { sweepMoves, type WorkflowJob, workflowBatch } from "./workflow";
 
@@ -36,7 +37,10 @@ export const EMAIL_QUEUE_MAX_RETRIES = 10;
 export const INTERNAL_SEND_ERROR =
   "The digest couldn't be built or recorded. Check the Worker's logs.";
 
-export type QueueMessage = OutboxMessage | EmailJob | WorkflowJob;
+/** Feature 011: the plugin queue's name in wrangler.jsonc (research R7). */
+export const PLUGIN_QUEUE_NAME = "ppm-plugins";
+
+export type QueueMessage = OutboxMessage | EmailJob | WorkflowJob | PluginJob;
 
 export async function queue(batch: MessageBatch<QueueMessage>, workerEnv: Env): Promise<void> {
   if (batch.queue === EMAIL_QUEUE_NAME) {
@@ -46,6 +50,10 @@ export async function queue(batch: MessageBatch<QueueMessage>, workerEnv: Env): 
   if (batch.queue === WORKFLOW_QUEUE_NAME) {
     // A failure retries the message; moves are idempotent (research R5).
     await workflowBatch(batch as MessageBatch<WorkflowJob>, workerEnv, () => clock().now());
+    return;
+  }
+  if (batch.queue === PLUGIN_QUEUE_NAME) {
+    await pluginBatch(batch as MessageBatch<PluginJob>, workerEnv);
     return;
   }
   // Outbox consumer: wake-ups are idempotent, so one drain serves the whole batch.
@@ -92,6 +100,7 @@ export async function scheduled(controller: ScheduledController, workerEnv: Env)
   // Cron only enqueues work (constitution I, IV).
   if (await hasStaleUndelivered(workerEnv.DB, SWEEP_AGE_MS)) await wakeOutbox(workerEnv.EVENTS);
   await sweepMoves(workerEnv, controller.scheduledTime);
+  await pluginCron(workerEnv, controller.scheduledTime);
   if (new Date(controller.scheduledTime).getUTCMinutes() % DIGEST_SCAN_EVERY_MINUTES === 0) {
     await workerEnv.EMAIL_QUEUE.send({ kind: "scan" } satisfies EmailJob);
   }

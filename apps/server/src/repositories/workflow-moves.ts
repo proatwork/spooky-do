@@ -204,7 +204,8 @@ export async function processChunk(d1: D1Database, now: number): Promise<ChunkRe
             where e.subject_type = 'task' and e.subject_id = d.id), 0) + 1,
           'task.moved', ${move.actor_id}, ${move.via},
           json_object('columnId', ${move.to_column_id}, 'rank', json_extract(u.v, '$.rank'),
-            'fromColumnId', ${move.from_column_id}, 'reason', ${move.kind}),
+            'fromColumnId', ${move.from_column_id}, 'reason', ${move.kind},
+            'category', ${move.to_category}, 'fromCategory', json_extract(u.v, '$.old')),
           ${now}
         from (${unchanged}) u join task d on d.id = json_extract(u.v, '$.id')
         where d.workspace_id = ${move.workspace_id}`,

@@ -15,6 +15,8 @@ export class AppError extends Error {
     readonly details?: Record<string, unknown>,
     /** Interpolation values for the catalog sentence, e.g. `{ minutes: 15 }`. */
     readonly params?: Record<string, unknown>,
+    /** A catalog key for a sentence other than the code's own (feature 011: plugin wording). */
+    readonly messageKey?: string,
   ) {
     super(code);
   }
@@ -28,16 +30,17 @@ export function errorBody(
   code: ErrorCode,
   details?: Record<string, unknown>,
   params?: Record<string, unknown>,
+  messageKey?: string,
 ) {
   return {
     code,
-    message: errorMessage(code, params),
+    message: errorMessage(code, params, messageKey),
     ...(details ? { details } : {}),
   };
 }
 
 export function errorResponse(c: Context, error: AppError): Response {
-  return c.json(errorBody(error.code, error.details, error.params), error.status);
+  return c.json(errorBody(error.code, error.details, error.params, error.messageKey), error.status);
 }
 
 const HTTP_STATUS_TO_CODE: Partial<Record<number, ErrorCode>> = {

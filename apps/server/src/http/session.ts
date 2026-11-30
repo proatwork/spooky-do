@@ -16,10 +16,16 @@ import {
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { DEPLOYMENT_ADMIN_ROLE } from "../permissions/roles";
+import { pluginBearer, pluginPrincipal } from "../plugins/principal";
+import { scopeForRoute } from "../plugins/scopes";
 import { type AppEnv, ensureAuth, type Principal } from "./context";
 import { AppError } from "./errors";
 import { assertPasswordChangeNotRequired } from "./must-change-password";
 
+/**
+ * The signed-in person, from the session cookie. Plugin tokens are never read here: only
+ * `requireSession` accepts them, after the scope check (feature 011 research R5).
+ */
 export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | null> {
   const auth = await ensureAuth(c);
   const result = await auth.api.getSession({ headers: c.req.raw.headers });
@@ -59,8 +65,21 @@ export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | 
   };
 }
 
-/** Requires a signed-in, active user. */
+/**
+ * Requires a signed-in, active user, or a plugin's token (feature 011 research R4) for a route
+ * its scopes open. Deny by default: a route closed to plugins, or unclassified, is refused.
+ */
 export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
+  const token = pluginBearer(c.req.raw);
+  if (token) {
+    const scope = scopeForRoute(c.req.method, c.req.routePath);
+    const principal = await pluginPrincipal(c, token);
+    if (scope === null || !principal.plugin?.scopes.includes(scope)) {
+      throw new AppError("FORBIDDEN", undefined, undefined, "pluginErrors.FORBIDDEN");
+    }
+    c.set("principal", principal);
+    return next();
+  }
   const principal = await resolvePrincipal(c);
   if (!principal) throw new AppError("UNAUTHENTICATED");
   assertPasswordChangeNotRequired(principal.mustChangePassword, c.req.method, c.req.path);

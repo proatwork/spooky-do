@@ -50,6 +50,12 @@ export const AUDIT_ACTIONS = [
   "template.column_removed",
   "workflow.settings_changed",
   "label.deleted",
+  // Feature 011 research R13.
+  "plugin.installed",
+  "plugin.settings_changed",
+  "plugin.scopes_approved",
+  "plugin.uninstalled",
+  "plugin.replayed",
 ] as const satisfies readonly AuditLogEntry["action"][];
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -146,6 +146,8 @@ const MemberSchema = z
     image: z.string().nullable(),
     position: z.string().nullable(),
     role: workspaceRoleSchema,
+    /** Feature 011: a plugin's own member, shown as "{plugin} (Plugin)", never picked. */
+    robot: z.boolean(),
   })
   .openapi("Member");
 
@@ -222,6 +224,12 @@ const removeMemberRoute = createRoute({
   responses: { 204: { description: "Removed, or left" }, ...errorResponses(401, 403, 404, 409) },
   request: { params: MemberParams },
 });
+
+/** Feature 011 research R3: a plugin's member is managed only from Workspace → Plugins. */
+function assertNotRobot(user: { robot: boolean }) {
+  if (user.robot)
+    throw new AppError("FORBIDDEN", undefined, undefined, "pluginErrors.ROBOT_MEMBER");
+}
 
 export const workspaceRoutes = new OpenAPIHono<AppEnv>()
   .openapi(listRoute, async (c) => {
@@ -328,7 +336,7 @@ export const workspaceRoutes = new OpenAPIHono<AppEnv>()
   .openapi(addMemberRoute, async (c) => {
     const { userId, role } = c.req.valid("json");
     const user = await findUserById(c.env.DB, userId);
-    if (!user || user.banned) throw new AppError("NOT_FOUND");
+    if (!user || user.banned || user.robot) throw new AppError("NOT_FOUND");
     try {
       await addMemberDirect(c.env.DB, c.var.scope, user, role);
     } catch (error) {
@@ -343,6 +351,7 @@ export const workspaceRoutes = new OpenAPIHono<AppEnv>()
     const scope = await resolveScope(c, id, "admin", { write: true });
     const target = await findUserById(c.env.DB, userId);
     if (!target) throw new AppError("NOT_FOUND");
+    assertNotRobot(target);
     const result = await changeRole(
       c.env.DB,
       scope,
@@ -371,6 +380,7 @@ export const workspaceRoutes = new OpenAPIHono<AppEnv>()
     const scope = await resolveScope(c, id, self ? "viewer" : "admin", { write: true });
     const target = await findUserById(c.env.DB, userId);
     if (!target) throw new AppError("NOT_FOUND");
+    assertNotRobot(target);
     const result = await removeMember(
       c.env.DB,
       scope,

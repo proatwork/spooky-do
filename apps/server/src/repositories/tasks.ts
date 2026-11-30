@@ -630,7 +630,15 @@ export async function moveTask(
       actorId: scope.actor.userId,
       via,
       // `fromColumnId` lets the timeline say where it came from (feature 004 R3).
-      changes: { columnId: ctx.to_column, rank, fromColumnId: ctx.from_column },
+      // Categories too (feature 011 research R7): plugins learn of completions without a lookup
+      // that a later re-categorisation could change.
+      changes: {
+        columnId: ctx.to_column,
+        rank,
+        fromColumnId: ctx.from_column,
+        category: ctx.to_category,
+        fromCategory: ctx.from_category,
+      },
       at: now,
     }),
     raw(

@@ -64,6 +64,22 @@
 - **Plugins never get workspace data in the event beyond IDs and changed fields** (IV "small
   payloads"); they read more through the API.
 
+### Decisions made while building (2026-11-30)
+
+- **One rate limit for every plugin:** 60 API calls a minute per installation, the rate-limit
+  binding's own limit. Bindings can't be set per call, so manifests don't declare one.
+- **Events name the subject as the API does:** `subject.ref` is the task number (`ONB-12`) or the
+  project key, because API paths take those, not IDs.
+- **Calls name the plugin's own member** (`installation.robotUserId`), so a plugin can ignore its
+  own changes without ignoring every plugin's.
+- **The API origin** a plugin calls is the deployment's address as the installing admin used it,
+  saved with the installation and refreshed when its settings change.
+- **Scheduled runs aren't retried:** a failed run waits for the next matching minute.
+- **Approving new permissions** replaces the installation's scopes with the manifest's, so scopes
+  a newer manifest dropped go too.
+- **The reference is regenerated** with `pnpm plugins:docs` and checked with
+  `pnpm plugins:docs:check` (CI); the server test suite fails on drift too.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Install a plugin in a workspace (Priority: P1)

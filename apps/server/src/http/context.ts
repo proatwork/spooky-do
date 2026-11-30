@@ -1,5 +1,5 @@
 /** Hono environment shared by every route. */
-import type { Appearance, DigestFrequency } from "@ppm/shared";
+import type { Appearance, DigestFrequency, PluginScope } from "@ppm/shared";
 import type { Auth } from "../auth/instance";
 import type { AppConfig } from "../env";
 import type { Actor, WorkspaceScope } from "../repositories/scope";
@@ -13,6 +13,15 @@ export interface Principal extends Actor {
   /** Feature 007 data-model.md `user.digestFrequency`, `user.timeZone`. */
   digest: { frequency: DigestFrequency; timeZone: string | null };
   sessionId: string;
+  /** Feature 011: set when a plugin's token, not a person's session, made the request. */
+  plugin?: {
+    pluginId: string;
+    installationId: string;
+    workspaceId: string;
+    scopes: PluginScope[];
+    /** Archived workspaces are read-only for plugins too (spec Edge Cases). */
+    workspaceArchived: boolean;
+  };
 }
 
 import type { Context } from "hono";

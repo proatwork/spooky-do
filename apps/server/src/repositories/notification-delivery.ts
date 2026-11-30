@@ -102,6 +102,8 @@ async function loadContext(
       .innerJoin("user as u", "u.id", "m.userId")
       .select(["m.organizationId as workspace_id", "m.userId as user_id", "m.createdAt as joined"])
       .where("u.banned", "=", 0)
+      // Feature 011 research R3: plugins' robot members neither follow nor get notified.
+      .where("u.robot", "=", 0)
       .where("m.userId", "in", sql<string>`(select value from json_each(${peopleJson}))`)
       .where(
         "m.organizationId",

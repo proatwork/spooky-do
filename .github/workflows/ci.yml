@@ -31,10 +31,12 @@ jobs:
         run: pnpm db:migrate:local && pnpm db:types --verify
       - name: OpenAPI drift
         run: pnpm openapi:check
+      - name: Plugin reference drift
+        run: pnpm plugins:docs:check
       - name: Translation keys
         run: pnpm i18n:check
       - name: Runtime tests with coverage thresholds
-        run: pnpm --filter @ppm/server test:coverage && pnpm --filter @ppm/web test && pnpm --filter @ppm/shared test
+        run: pnpm --filter @ppm/server test:coverage && pnpm --filter @ppm/web test && pnpm --filter @ppm/shared test && pnpm --filter @ppm/plugin-kit test && pnpm --filter @ppm/plugin-sample test
 
   e2e:
     runs-on: ubuntu-latest

@@ -34,7 +34,14 @@ describe("the outbox Queue", () => {
       { binding: "EVENTS", queue: "ppm-events" },
       { binding: "EMAIL_QUEUE", queue: "ppm-email" },
       { binding: "WORKFLOW_QUEUE", queue: "ppm-workflow" },
+      { binding: "PLUGIN_QUEUE", queue: "ppm-plugins" },
     ]);
+    // Feature 011 research R7: wake-ups only; retries live on the delivery rows.
+    expect(config.queues.consumers[3]).toMatchObject({
+      queue: "ppm-plugins",
+      max_batch_timeout: 0,
+      dead_letter_queue: "ppm-plugins-dlq",
+    });
     // Feature 009 research R5: one message and one consumer at a time, so re-maps never overlap.
     expect(config.queues.consumers[2]).toMatchObject({
       queue: "ppm-workflow",

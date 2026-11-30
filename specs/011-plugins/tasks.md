@@ -12,8 +12,8 @@ living contract.
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] The 011 shapes and error codes go into `specs/001-…/contracts/http-api.md`. Add Plugin, Installation, Event, Delivery and Scope to `GLOSSARY.md`. Change 009's FR-018 note (research R13).
-- [ ] T002 [P] Platform config in `apps/server/wrangler.jsonc`:
+- [x] T001 [P] The 011 shapes and error codes go into `specs/001-…/contracts/http-api.md`. Add Plugin, Installation, Event, Delivery and Scope to `GLOSSARY.md`. Change 009's FR-018 note (research R13).
+- [x] T002 [P] Platform config in `apps/server/wrangler.jsonc`:
   - the `ppm-plugins` queue, DLQ and consumer;
   - the `PLUGIN_RATE_LIMITER` binding;
   - the `PLUGIN_SAMPLE` service binding (spike done).
@@ -22,36 +22,36 @@ living contract.
 
 ## Phase 2: Foundational
 
-- [ ] T003 [P] `packages/shared/src/plugins.ts`: the constants (data-model.md) and the scopes. `packages/shared/src/plugin-events.ts`: the catalog (names, versions, status, triggers, zod payloads, examples, scopes) and `deriveEvents(change, ctx)` (research R7). Unit tests cover every derivation row.
-- [ ] T004 [P] `packages/plugin-kit` (new package): `definePlugin` and the manifest schema (R2), protocol types (R10), `createPlugin`, `apiClient`. Unit tests.
-- [ ] T005 Migration `0009_plugins.sql`, `db:types`, and a migration test. The 0007 test gets the "through 009" audit slice.
-- [ ] T006 Registry: `apps/server/src/plugins/registry.ts`. Tests check the registry matches `wrangler.jsonc` both ways, that no plugin config has data or secret bindings (FR-019), and that every manifest is valid.
-- [ ] T007 Robot users: the `user.robot` field in better-auth options. Robots are excluded from follows and notifications, digests, pickers, members actions, last-admin checks, auto-join and the `assignee:` filter. A test covers each.
-- [ ] T008 Tokens and principals (R4), the scope map with its classification test (R5), budget wrapping at the entry (R6), the CSRF exemption for bearer requests, and `requestVia` returning plugin. Tests: every route classified; out-of-scope and other-workspace calls refused; an expired, tampered or uninstalled token refused; budgets; rate limit.
-- [ ] T009 `moveTask` and the re-map worker record `fromCategory` and `category` in `task.moved` changes (R7). Update their tests.
+- [x] T003 [P] `packages/shared/src/plugins.ts`: the constants (data-model.md) and the scopes. `packages/shared/src/plugin-events.ts`: the catalog (names, versions, status, triggers, zod payloads, examples, scopes) and `deriveEvents(change, ctx)` (research R7). Unit tests cover every derivation row.
+- [x] T004 [P] `packages/plugin-kit` (new package): `definePlugin` and the manifest schema (R2), protocol types (R10), `createPlugin`, `apiClient`. Unit tests.
+- [x] T005 Migration `0009_plugins.sql`, `db:types`, and a migration test. The 0007 test gets the "through 009" audit slice.
+- [x] T006 Registry: `apps/server/src/plugins/registry.ts`. Tests check the registry matches `wrangler.jsonc` both ways, that no plugin config has data or secret bindings (FR-019), and that every manifest is valid.
+- [x] T007 Robot users: the `user.robot` field in better-auth options. Robots are excluded from follows and notifications, digests, pickers, members actions, last-admin checks, auto-join and the `assignee:` filter. A test covers each.
+- [x] T008 Tokens and principals (R4), the scope map with its classification test (R5), budget wrapping at the entry (R6), the CSRF exemption for bearer requests, and `requestVia` returning plugin. Tests: every route classified; out-of-scope and other-workspace calls refused; an expired, tampered or uninstalled token refused; budgets; rate limit.
+- [x] T009 `moveTask` and the re-map worker record `fromCategory` and `category` in `task.moved` changes (R7). Update their tests.
 
 ## Phase 3: US1 install (P1)
 
-- [ ] T010 [US1] Tests first, then `repositories/plugins.ts` and `routes/plugins.ts`: list; install (creates the robot and member, validates and encrypts settings, writes the audit entry); update settings and approve scopes; uninstall (revokes access, deletes storage and the member, keeps history). Cover roles, isolation and budgets.
+- [x] T010 [US1] Tests first, then `repositories/plugins.ts` and `routes/plugins.ts`: list; install (creates the robot and member, validates and encrypts settings, writes the audit entry); update settings and approve scopes; uninstall (revokes access, deletes storage and the member, keeps history). Cover roles, isolation and budgets.
 
 ## Phase 4: US2 deliveries (P1) 🎯 MVP
 
-- [ ] T011 [US2] The drain fan-out: `plugin_delivery` rows go in the drain's batch, and a wake-up goes to `ppm-plugins` (R7).
-- [ ] T012 [US2] `jobs/plugins.ts`: claim due deliveries, call the plugin with a token and timeout, update rows on the backoff schedule, fail at attempt 5, and wake from the cron. The sample plugin is used end to end: an event arrives, the plugin calls the API with its token, retries, an unavailable plugin, workspace isolation, idempotency keys and sequences.
+- [x] T011 [US2] The drain fan-out: `plugin_delivery` rows go in the drain's batch, and a wake-up goes to `ppm-plugins` (R7).
+- [x] T012 [US2] `jobs/plugins.ts`: claim due deliveries, call the plugin with a token and timeout, update rows on the backoff schedule, fail at attempt 5, and wake from the cron. The sample plugin is used end to end: an event arrives, the plugin calls the API with its token, retries, an unavailable plugin, workspace isolation, idempotency keys and sequences.
 
 ## Phase 5: US5 contract (P1)
 
-- [ ] T013 [US5] `plugin-kit` harness: `deliver`, `runScheduled`, `fakeApi`, `sampleEvent`. The `plugins/sample` template: manifest, Worker, README and harness tests, with its own vitest config in the Workers runtime.
-- [ ] T014 [US5] `pnpm plugins:docs [--check]` renders `docs/plugins/REFERENCE.md` and `docs/plugins/schemas/*.json` (R11). Add the check to the `check` gate and CI. Write `docs/plugins/GUIDE.md`.
+- [x] T013 [US5] `plugin-kit` harness: `deliver`, `runScheduled`, `fakeApi`, `sampleEvent`. The `plugins/sample` template: manifest, Worker, README and harness tests, with its own vitest config in the Workers runtime.
+- [x] T014 [US5] `pnpm plugins:docs [--check]` renders `docs/plugins/REFERENCE.md` and `docs/plugins/schemas/*.json` (R11). Add the check to the `check` gate and CI. Write `docs/plugins/GUIDE.md`.
 
 ## Phase 6: US3 delivery log (P2)
 
-- [ ] T015 [US3] Log, replay and replay-all routes with tests; the 30-day retention in the daily cron.
+- [x] T015 [US3] Log, replay and replay-all routes with tests; the 30-day retention in the daily cron.
 
 ## Phase 7: US4 schedules and storage (P2)
 
-- [ ] T016 [US4] `matchesCron` with unit tests. Scheduled runs: claim, enqueue, call `/scheduled`, with tests.
-- [ ] T017 [US4] Storage routes with quota guards, plus tests (isolation between installations and plugins, quota, budget).
+- [x] T016 [US4] `matchesCron` with unit tests. Scheduled runs: claim, enqueue, call `/scheduled`, with tests.
+- [x] T017 [US4] Storage routes with quota guards, plus tests (isolation between installations and plugins, quota, budget).
 
 ## Phase 8: Web
 

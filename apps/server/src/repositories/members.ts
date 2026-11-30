@@ -37,16 +37,19 @@ export interface MemberRow {
   image: string | null;
   position: string | null;
   role: WorkspaceRole;
+  /** Feature 011: a plugin's own member, managed from Plugins, never picked as an assignee. */
+  robot: boolean;
 }
 
 export async function listMembers(d1: D1Database, scope: WorkspaceScope): Promise<MemberRow[]> {
-  return getDb(d1)
+  const rows = await getDb(d1)
     .k.selectFrom("member as m")
     .innerJoin("user as u", "u.id", "m.userId")
-    .select(["m.userId", "u.name", "u.email", "u.image", "u.position", "m.role"])
+    .select(["m.userId", "u.name", "u.email", "u.image", "u.position", "m.role", "u.robot"])
     .where("m.organizationId", "=", scope.workspaceId)
     .orderBy("u.name")
     .execute();
+  return rows.map((r) => ({ ...r, robot: r.robot === 1 }));
 }
 
 export async function isMemberByEmail(

@@ -505,6 +505,65 @@ Added by feature 010 ([../../010-search/contracts/http-api.md](../../010-search/
 - `jump` is set when the query is only a task reference that resolves within the scope.
 - Results respect access exactly as task reads do. Archived tasks appear only with `is:archived`.
 
+## Plugins (feature 011)
+
+Added by feature 011 ([../../011-plugins/contracts/http-api.md](../../011-plugins/contracts/http-api.md)).
+The plugin protocol, event catalog and scopes are in the generated
+[docs/plugins/REFERENCE.md](../../../docs/plugins/REFERENCE.md).
+
+### Shapes
+
+- **Plugin:** `{ id, name, version, description, events: [{ name, version }], scopes: [scope],
+  settings: [Field], schedules: [cron], outboundHosts: [host], available }`. `available` is
+  false when the deployment no longer binds it.
+- **Field:** `{ key, label, type: "text" | "url" | "secret" | "select" | "boolean", required,
+  options? }`.
+- **Installation:** `{ id, pluginId, robot: { userId, name }, scopes, pendingScopes, settings,
+  installedAt, installedBy, counts: { failed } }`. Secret settings read `{ set: boolean }`.
+- **PluginDelivery:** `{ id, event, eventVersion, subjectId, idempotencyKey, status: "pending" |
+  "delivered" | "failed", attempts, nextAttemptAt, lastStatus, lastAnswer, createdAt, updatedAt
+  }`.
+- **Member** (001, extended): gains `robot`, true for a plugin's own member.
+
+### Workspace admins
+
+| Method and path | Role | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /workspaces/{id}/plugins` | viewer | — | `{ plugins: [Plugin], installations: [Installation] }` | — | 3 |
+| `POST /workspaces/{id}/plugins/{pluginId}` | admin | `{ settings }` | 201 `{ installation }` | `ALREADY_INSTALLED`, `PLUGIN_UNAVAILABLE`, `VALIDATION_FAILED` | 4 |
+| `PATCH /workspaces/{id}/plugins/{pluginId}` | admin | `{ settings?, approveScopes? }`; a setting left out keeps its value, `null` clears it | `{ installation }` | `VALIDATION_FAILED`, `PLUGIN_UNAVAILABLE` | 4 |
+| `DELETE /workspaces/{id}/plugins/{pluginId}` | admin | — | 204 | — | 4 |
+| `GET /workspaces/{id}/plugins/{pluginId}/deliveries?status&cursor` | admin | — | `{ items: [PluginDelivery], nextCursor }` | — | 3 |
+| `POST /workspaces/{id}/plugins/{pluginId}/deliveries/{deliveryId}/replay` | admin | — | `{ delivery }` | `NOT_FAILED` | 4 |
+| `POST /workspaces/{id}/plugins/{pluginId}/deliveries/replay-failed` | admin | — | `{ queued }` (at most 500) | — | 4 |
+
+Members routes refuse a plugin's member with `FORBIDDEN` ("This member is a plugin. Manage it in
+Workspace → Plugins.").
+
+### Plugin API (bearer token)
+
+`Authorization: Bearer ppm_pl.…`, minted per delivery and scheduled run, valid 15 minutes. Any
+route above is open to a plugin token only if its scope allows it (`apps/server/src/plugins/scopes.ts`;
+the reference lists the operations per scope). Refusals: `FORBIDDEN` ("This plugin isn't allowed
+to do that."), `RATE_LIMITED` (60 calls a minute per installation), `QUERY_BUDGET_EXCEEDED`.
+
+| Method and path | Scope | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /plugin/storage?prefix&cursor` | `storage` | — | `{ items: [{ key, updatedAt }], nextCursor }` | — | 3 |
+| `GET /plugin/storage/{key}` | `storage` | — | `{ key, value }` | `NOT_FOUND` | 3 |
+| `PUT /plugin/storage/{key}` | `storage` | `{ value }` (string, at most 64 KB) | `{ key }` | `STORAGE_FULL`, `VALIDATION_FAILED`, `WORKSPACE_ARCHIVED` | 3 |
+| `DELETE /plugin/storage/{key}` | `storage` | — | 204 | `WORKSPACE_ARCHIVED` | 3 |
+
+### Error codes
+
+| Code | Status |
+|---|---|
+| `ALREADY_INSTALLED` | 409 |
+| `PLUGIN_UNAVAILABLE` | 409 |
+| `NOT_FAILED` | 409 |
+| `STORAGE_FULL` | 409 |
+| `QUERY_BUDGET_EXCEEDED` | 429 |
+
 ## Live channel
 
 `GET /ws/user` upgrades to a WebSocket. Feature 003 adds `GET /ws/project/{workspaceId}/{projectId}` (budget 3). See [live-channel.md](./live-channel.md).

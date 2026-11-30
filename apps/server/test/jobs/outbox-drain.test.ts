@@ -85,6 +85,7 @@ describe("drain", () => {
       more: false,
       recipients: [],
       myTasks: [],
+      pluginDeliveries: 0,
     });
   });
 });

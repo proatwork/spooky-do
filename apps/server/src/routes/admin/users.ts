@@ -119,7 +119,8 @@ const revokeAdminRoute = createRoute({
 
 async function loadUser(d1: D1Database, id: string) {
   const user = await findUserWithRole(d1, id);
-  if (!user) throw new AppError("NOT_FOUND");
+  // Feature 011 research R3: robots aren't people; they're managed from Plugins.
+  if (!user || user.robot) throw new AppError("NOT_FOUND");
   return user;
 }
 

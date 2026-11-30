@@ -68,7 +68,9 @@ describe("0007_labels_workflows.sql", () => {
     await expect(insert("label.deleted", "sticker").run()).rejects.toThrow(
       /CHECK constraint failed/,
     );
-    expect(new Set(await checkList("audit_log_entry", "action"))).toEqual(new Set(AUDIT_ACTIONS));
+    // Every action up to 009's; 0009 rebuilds the table again and owns the full list.
+    const through009 = AUDIT_ACTIONS.slice(0, AUDIT_ACTIONS.indexOf("label.deleted") + 1);
+    expect(new Set(await checkList("audit_log_entry", "action"))).toEqual(new Set(through009));
   });
 
   it("keeps the CHECK lists equal to the shared lists", async () => {
