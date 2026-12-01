@@ -28,6 +28,7 @@ one company.
 | `PLUGIN_RATE_LIMITER` | A Workers Rate Limiting binding: 60 API calls a minute per plugin installation. |
 | `PLUGIN_SAMPLE` | A service binding to the `ppm-plugin-sample` Worker (`plugins/sample`). Each plugin the deployment offers is one such binding; remove a binding to stop offering that plugin. |
 | `PLUGIN_WEBHOOKS` | A service binding to the `ppm-plugin-webhooks` Worker (`plugins/webhooks`): outbound webhooks (feature 012). |
+| `SHARE_RATE_LIMITER` | A Workers Rate Limiting binding: 120 requests a minute per IP address on public project links (feature 014). |
 
 Two Cron Triggers run on the Worker: every minute, a sweep re-wakes the notification job if a
 change has waited more than 30 seconds or a workflow change has waited more than a minute, and
@@ -134,6 +135,26 @@ up to 20 per workspace. Receivers are documented in [webhooks.md](webhooks.md).
 - **Turned off after failures:** after 5 failed deliveries in a row (each retried for about 24
   hours) a webhook turns itself off. The workspace's admins are emailed when email is set up
   (Admin → Email), and the Plugins page says why either way.
+
+## Public links (feature 014)
+
+A workspace admin can turn on a public link for a project in Project settings → Public link.
+Anyone with the link sees that project's live tasks read-only, without signing in, at
+`/share/<token>`. It's off for every project until an admin turns it on.
+
+- **What it shows:** the project's name and description, its statuses, and each task's number,
+  title, priority, due date, labels, subtask progress, description and subtasks.
+- **What it never shows:** people (no names, emails or pictures; mentions read `@…`), comments,
+  activity, archived tasks and other projects.
+- **Turning it off or creating a new link** stops the old address at once. So does archiving
+  the project or the workspace.
+- **Storage:** the database keeps only a SHA-256 hash of each token and a copy encrypted with
+  `SECRETS_KEY`. A copy of the database holds no working links. Rotating `SECRETS_KEY` without
+  keeping the old key means admins have to create new links.
+- **Headers:** public pages and their API answers are sent with `Cache-Control: no-store`,
+  `X-Robots-Tag: noindex, nofollow` and `Referrer-Policy: no-referrer`.
+- **Rate limit:** `SHARE_RATE_LIMITER` allows 120 requests a minute per IP address.
+- **Audit:** turning a link on or off and creating a new one are in the workspace's audit log.
 
 ## Upgrades
 
