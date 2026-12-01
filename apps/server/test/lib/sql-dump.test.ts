@@ -170,8 +170,8 @@ describe("backedUpTables and planTables", () => {
   it("cleans orphans parents first and writes indexes, triggers and the counts last", () => {
     const plan = planTables(objects, info);
     expect(orphanCleanup(plan)).toEqual([
-      'DELETE FROM "task" WHERE "task"."project_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "project" WHERE "project"."id" = "task"."project_id");',
-      'DELETE FROM "task_search" WHERE "task_search"."task_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "task" WHERE "task"."id" = "task_search"."task_id");',
+      'DELETE FROM "task" WHERE "task"."project_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "project" AS "parent" WHERE "parent"."id" = "task"."project_id");',
+      'DELETE FROM "task_search" WHERE "task_search"."task_id" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "task" AS "parent" WHERE "parent"."id" = "task_search"."task_id");',
     ]);
     const lines = finalLines(
       [

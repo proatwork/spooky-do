@@ -285,13 +285,13 @@ export function orphanCleanup(plan: readonly TablePlan[]): string[] {
     for (const ref of table.references) {
       if (!written.has(ref.parent) && !DATA_EXCLUDED.has(ref.parent)) continue;
       const child = quoteIdent(table.name);
-      const parent = quoteIdent(ref.parent);
       const present = ref.pairs.map(([from]) => `${child}.${quoteIdent(from)} IS NOT NULL`);
+      // The parent is aliased, so a self-reference (a subtask's parent) compares two rows.
       const match = ref.pairs.map(
-        ([from, to]) => `${parent}.${quoteIdent(to)} = ${child}.${quoteIdent(from)}`,
+        ([from, to]) => `"parent".${quoteIdent(to)} = ${child}.${quoteIdent(from)}`,
       );
       lines.push(
-        `DELETE FROM ${child} WHERE ${present.join(" AND ")} AND NOT EXISTS (SELECT 1 FROM ${parent} WHERE ${match.join(" AND ")});`,
+        `DELETE FROM ${child} WHERE ${present.join(" AND ")} AND NOT EXISTS (SELECT 1 FROM ${quoteIdent(ref.parent)} AS "parent" WHERE ${match.join(" AND ")});`,
       );
     }
   }

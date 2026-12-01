@@ -86,7 +86,7 @@ describe("backup:verify", () => {
     assert.deepEqual(verdict.problems, []);
     assert.deepEqual(verdict.warnings, []);
     const before = tableCounts(db);
-    assert.equal(verdict.counts.task, 2);
+    assert.equal(verdict.counts.task, 3);
     assert.equal(verdict.counts.comment, before.comment);
     assert.equal(verdict.counts.task_fts, before.task_fts);
   });

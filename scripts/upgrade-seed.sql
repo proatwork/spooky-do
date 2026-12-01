@@ -19,6 +19,9 @@ insert into project (id, workspace_id, key, name, description, template_id, crea
 insert into task (id, workspace_id, project_id, number, title, description, column_id, status_category, rank, priority, created_by, updated_by, created_at, updated_at) values
   ('t_1', 'w_eng', 'p_onb', 1, 'Prepare laptop', 'Install the **tools**', 'wfc_todo', 'todo', 'd0001', 'high', 'u_admin', 'u_admin', 1, 1),
   ('t_2', 'w_eng', 'p_onb', 2, 'Café menu «Вход»', '', 'wfc_done', 'done', 'd0002', 'none', 'u_bo', 'u_bo', 2, 2);
+-- A subtask: the parent is a reference to the same table.
+insert into task (id, workspace_id, project_id, number, title, column_id, status_category, rank, parent_id, depth, created_by, updated_by, created_at, updated_at) values
+  ('t_3', 'w_eng', 'p_onb', 3, 'Install VPN', 'wfc_todo', 'todo', 'd0003', 't_1', 2, 'u_admin', 'u_admin', 3, 3);
 
 insert into task_assignee (task_id, user_id, assigned_by, assigned_at) values ('t_1', 'u_bo', 'u_admin', 1);
 
