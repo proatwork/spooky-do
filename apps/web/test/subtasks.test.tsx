@@ -3,7 +3,7 @@
  * the "{done}/{total}" header, the inline add field, ticking subtasks done and back, the path.
  */
 import "../src/i18n";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Call, callsTo, json, mockFetch, renderApp } from "./helpers";
 import { COLUMNS, PROJECT, projectHandlers, task } from "./support/projects";
@@ -290,6 +290,99 @@ describe("ticking subtasks done", () => {
     renderApp("/workspace/eng/t/ONB-1");
     await screen.findByRole("link", { name: "Order hardware" });
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+});
+
+describe("assigning subtasks from their rows", () => {
+  const ASSIGNEES = "/api/workspaces/eng/tasks/ONB-2/assignees";
+  const unassigned = "Assignees of Order hardware: Unassigned";
+
+  it("assigns someone from the row's avatar, and shows them at once", async () => {
+    // The server keeps the change, so the reload after the save shows it too.
+    const saved = { ...order };
+    const calls = detail(parent, {
+      children: [saved],
+      extra: {
+        [`PUT ${ASSIGNEES}`]: (body) => {
+          Object.assign(saved, {
+            assignees: (body as { userIds: string[] }).userIds.map((userId) => ({
+              userId,
+              name: "Bo Li",
+              image: null,
+              inWorkspace: true,
+            })),
+          });
+          return json({ task: saved });
+        },
+      },
+    });
+    renderApp("/workspace/eng/t/ONB-1");
+    fireEvent.click(await screen.findByRole("button", { name: unassigned }));
+    fireEvent.click(await screen.findByRole("option", { name: "Bo Li" }));
+    await waitFor(() =>
+      expect(callsTo(calls, "PUT", ASSIGNEES)[0]?.body).toEqual({ userIds: ["u2"] }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Assignees of Order hardware: Bo Li" }),
+    ).toBeTruthy();
+  });
+
+  it("puts the avatars back and says so when the save fails", async () => {
+    detail(parent, {
+      extra: {
+        [`PUT ${ASSIGNEES}`]: () =>
+          json({ code: "INTERNAL_ERROR", message: "Something went wrong on our side." }, 500),
+      },
+    });
+    renderApp("/workspace/eng/t/ONB-1");
+    fireEvent.click(await screen.findByRole("button", { name: unassigned }));
+    fireEvent.click(await screen.findByRole("option", { name: "Bo Li" }));
+    expect(await screen.findByText("Something went wrong on our side.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: unassigned })).toBeTruthy();
+  });
+
+  it("sends quick selections one after another, each with the whole list", async () => {
+    const names: Record<string, string> = { u1: "Ana Pop", u2: "Bo Li" };
+    const saved = { ...order };
+    const calls = detail(parent, {
+      children: [saved],
+      extra: {
+        [`PUT ${ASSIGNEES}`]: (body) => {
+          Object.assign(saved, {
+            assignees: (body as { userIds: string[] }).userIds.map((userId) => ({
+              userId,
+              name: names[userId],
+              image: null,
+              inWorkspace: true,
+            })),
+          });
+          return json({ task: saved });
+        },
+      },
+    });
+    renderApp("/workspace/eng/t/ONB-1");
+    fireEvent.click(await screen.findByRole("button", { name: unassigned }));
+    fireEvent.click(await screen.findByRole("option", { name: "Ana Pop" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Bo Li" }));
+    await waitFor(() =>
+      expect(callsTo(calls, "PUT", ASSIGNEES).map((c) => c.body)).toEqual([
+        { userIds: ["u1"] },
+        { userIds: ["u1", "u2"] },
+      ]),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Assignees of Order hardware: Ana Pop, Bo Li" }),
+    ).toBeTruthy();
+  });
+
+  it("shows Viewers the avatars without a picker, and doesn't load the members", async () => {
+    const calls = detail(parent, { role: "viewer" });
+    renderApp("/workspace/eng/t/ONB-1");
+    const link = await screen.findByRole("link", { name: "Order hardware" });
+    const row = link.closest("li") as HTMLElement;
+    expect(within(row).getByRole("img", { name: "Unassigned" })).toBeTruthy();
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(callsTo(calls, "GET", "/api/workspaces/eng/members")).toHaveLength(0);
   });
 });
 

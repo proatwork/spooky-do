@@ -1128,6 +1128,7 @@ export default interface Resources {
     },
     "subtasks": {
       "add": "Add",
+      "assignees": "Assignees of {{task}}: {{names}}",
       "markDone": "Mark {{task}} done",
       "markNotDone": "Mark {{task}} not done",
       "progress": "{{done}}/{{total}}"

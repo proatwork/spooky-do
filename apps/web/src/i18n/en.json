@@ -802,7 +802,8 @@
     "progress": "{{done}}/{{total}}",
     "add": "Add",
     "markDone": "Mark {{task}} done",
-    "markNotDone": "Mark {{task}} not done"
+    "markNotDone": "Mark {{task}} not done",
+    "assignees": "Assignees of {{task}}: {{names}}"
   },
   "sidebar": {
     "overview": "Overview",

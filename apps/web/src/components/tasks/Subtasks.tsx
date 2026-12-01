@@ -2,11 +2,17 @@
  * A task's Subtasks section, as Kaneo's (feature 005 research R15, FR-007b, FR-007c): a header
  * "Subtasks" with "{done}/{total}" over all descendants and a "+" that opens an inline field, and
  * one row per subtask with a done checkbox, its status icon, its title linking to its full page,
- * and its assignees. Ticking moves the subtask to the project's first done column (to-do when
- * unticked), asking first when it has open subtasks of its own (feature 003).
+ * and its assignees, which those who may edit change from the row. Ticking moves the subtask to
+ * the project's first done column (to-do when unticked), asking first when it has open subtasks of
+ * its own (feature 003).
  */
 import { isDoneCategory, MAX_DEPTH, MAX_TASK_TITLE_LENGTH, type StatusCategory } from "@ppm/shared";
-import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,14 +25,17 @@ import {
   createTask,
   holdLoads,
   moveTask,
+  setAssignees,
   type Task,
   type TaskPage,
   taskKeys,
   withItems,
 } from "../../lib/tasks";
+import { membersQuery, peopleOf } from "../../lib/workspaces";
 import { PlusIcon, StatusIcon } from "../icons";
 import { Button } from "../ui/button";
 import { CONTROL_CLASS, ErrorText } from "../ui/field";
+import { PeoplePicker, type Person } from "../ui/people-picker";
 import { ErrorState, Skeleton } from "../ui/states";
 import { Assignees } from "./Assignees";
 import { useCompleteParentGuard } from "./CompleteParent";
@@ -75,6 +84,13 @@ export function Subtasks({
   const plus = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const complete = useCompleteParentGuard();
+  const members = useQuery({ ...membersQuery(workspaceId), enabled: editable });
+  const people: Person[] = peopleOf(members.data).map((m) => ({
+    userId: m.userId,
+    name: m.name,
+    image: m.image,
+    inWorkspace: true,
+  }));
   const items = columnItems(children.data);
   const canAdd = editable && task.depth < MAX_DEPTH;
   // The field takes focus when it opens.
@@ -140,32 +156,79 @@ export function Subtasks({
     }
   }
 
-  async function tick(child: Task, column: Column) {
+  /** Shows a change to one subtask at once, saves it, and puts the row back if the save fails. */
+  /**
+   * A subtask's saves run one after another (the people picker sends one per click, each with the
+   * whole list), so an older one can't land last. A later save that succeeds carries every earlier
+   * change; when the last one ends after a failure, the row goes back and the error shows.
+   */
+  const rowSaves = useRef(
+    new Map<
+      string,
+      {
+        last: Promise<void>;
+        pending: number;
+        failure: string | null;
+        before: InfiniteData<TaskPage> | undefined;
+      }
+    >(),
+  );
+
+  /** Shows a change to one subtask at once, saves it, and reloads once its saves have ended. */
+  function changeChild(child: Task, shown: Partial<Task>, save: () => Promise<unknown>) {
     setError(null);
     const before = queryClient.getQueryData<InfiniteData<TaskPage>>(query.queryKey);
     queryClient.setQueryData<InfiniteData<TaskPage>>(query.queryKey, (old) =>
       old
         ? withFirstPage(old, (items) =>
-            items.map((i) =>
-              i.id === child.id
-                ? { ...i, columnId: column.id, statusCategory: column.category }
-                : i,
-            ),
+            items.map((i) => (i.id === child.id ? { ...i, ...shown } : i)),
           )
         : old,
     );
     const reload = holdLoads(queryClient, [query.queryKey]);
-    try {
-      // No neighbours: the subtask goes to the end of its new column, as "Move to…" does.
-      await moveTask(workspaceId, child.ref, { columnId: column.id });
-    } catch (err) {
-      queryClient.setQueryData(query.queryKey, before);
-      setError(err instanceof ApiError ? err.message : t("tasks.saveFailed"));
-      return;
-    } finally {
-      reload();
-    }
-    await refresh();
+    const row = rowSaves.current.get(child.id) ?? {
+      last: Promise.resolve(),
+      pending: 0,
+      failure: null,
+      before,
+    };
+    rowSaves.current.set(child.id, row);
+    row.pending++;
+    row.last = row.last.then(async () => {
+      try {
+        await save();
+        row.failure = null;
+      } catch (err) {
+        row.failure = err instanceof ApiError ? err.message : t("tasks.saveFailed");
+      } finally {
+        reload();
+      }
+      if (--row.pending > 0) return;
+      rowSaves.current.delete(child.id);
+      if (row.failure !== null) {
+        queryClient.setQueryData(query.queryKey, row.before);
+        setError(row.failure);
+      }
+      await refresh();
+    });
+    return row.last;
+  }
+
+  function tick(child: Task, column: Column) {
+    // No neighbours: the subtask goes to the end of its new column, as "Move to…" does.
+    return changeChild(child, { columnId: column.id, statusCategory: column.category }, () =>
+      moveTask(workspaceId, child.ref, { columnId: column.id }),
+    );
+  }
+
+  function assign(child: Task, next: Person[]) {
+    return changeChild(child, { assignees: next }, () =>
+      setAssignees(
+        workspaceId,
+        child.ref,
+        next.map((p) => p.userId),
+      ),
+    );
   }
 
   return (
@@ -232,7 +295,22 @@ export function Subtasks({
                 >
                   {child.title}
                 </Link>
-                <Assignees assignees={child.assignees} />
+                {editable ? (
+                  <PeoplePicker
+                    label={t("tasks.assigneesLabel")}
+                    triggerLabel={t("subtasks.assignees", {
+                      task: child.title,
+                      names: child.assignees.map((p) => p.name).join(", ") || t("tasks.unassigned"),
+                    })}
+                    triggerClassName="inline-flex shrink-0 items-center rounded-full p-0.5 hover:bg-surface-raised"
+                    trigger={<Assignees assignees={child.assignees} />}
+                    people={people}
+                    value={child.assignees}
+                    onChange={(next) => void assign(child, next)}
+                  />
+                ) : (
+                  <Assignees assignees={child.assignees} />
+                )}
               </li>
             );
           })}

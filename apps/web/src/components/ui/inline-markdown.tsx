@@ -15,6 +15,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -26,10 +27,12 @@ import { Button } from "./button";
 import { CONTROL_CLASS, ErrorText, LABEL_CLASS } from "./field";
 import { type ChipTask, type TaskRefContext, taskRefPlugin } from "./markdown-rules";
 import { useSaveOnUnmount } from "./save-on-unmount";
+import { taskListPlugin, toggleTaskLine } from "./task-list";
 import { TextUploadList } from "./text-upload-list";
 
 const markdown = new MarkdownIt({ html: false, linkify: true, breaks: true });
 markdown.use(taskRefPlugin);
+markdown.use(taskListPlugin);
 // `mention:` is only ever a mention token (below); a malformed one stays text, not a link.
 const defaultValidateLink = markdown.validateLink.bind(markdown);
 markdown.validateLink = (url) => !/^\s*mention:/i.test(url) && defaultValidateLink(url);
@@ -147,22 +150,32 @@ export function renderMarkdown(
   mentions?: MentionContext,
   attachments?: AttachmentImages | null,
   taskRefs?: TaskRefContext,
+  toggleable = false,
 ): string {
-  return markdown.render(source, { ...mentions, attachments, taskRefs } as Record<string, unknown>);
+  return markdown.render(source, {
+    ...mentions,
+    attachments,
+    taskRefs,
+    taskList: { toggleable },
+  } as Record<string, unknown>);
 }
 
 export function MarkdownView({
   source,
   mentions,
+  onToggleTask,
 }: {
   source: string;
   /** Renders mention tokens as links with the people's current names. */
   mentions?: MentionContext;
+  /** Saves a task-list box the reader clicked; without it the boxes are disabled. */
+  onToggleTask?: (line: number, checked: boolean) => void;
 }) {
   const attachments = useContext(AttachmentImagesContext);
   // Chips need a workspace to look in: a task's texts have one, public pages don't (research R15).
   const workspaceId = attachments?.workspaceId ?? null;
   const tasks = useTaskRefs(workspaceId, source);
+  const toggleable = Boolean(onToggleTask);
   const html = useMemo(() => {
     const taskRefs: TaskRefContext | undefined = workspaceId
       ? {
@@ -171,11 +184,33 @@ export function MarkdownView({
           origin: window.location.origin,
         }
       : undefined;
-    return renderMarkdown(source, mentions, attachments, taskRefs);
-  }, [source, mentions, attachments, workspaceId, tasks]);
+    return renderMarkdown(source, mentions, attachments, taskRefs, toggleable);
+  }, [source, mentions, attachments, workspaceId, tasks, toggleable]);
   const router = useRouter({ warn: false });
+  // A toggled box is drawn again; focus goes back to it so the keyboard keeps its place.
+  const container = useRef<HTMLDivElement>(null);
+  const refocusLine = useRef<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each new rendering.
+  useLayoutEffect(() => {
+    if (refocusLine.current === null) return;
+    container.current
+      ?.querySelector<HTMLInputElement>(`input[data-task-line="${refocusLine.current}"]`)
+      ?.focus();
+    refocusLine.current = null;
+  }, [html]);
   // Mention links stay inside the app instead of reloading the page.
   function onClick(e: MouseEvent<HTMLDivElement>) {
+    const box = (e.target as HTMLElement).closest?.("input[data-task-line]");
+    if (box instanceof HTMLInputElement) {
+      // The box shows what is saved: the new source draws it again, never the click itself.
+      e.preventDefault();
+      if (onToggleTask && !box.disabled) {
+        const line = Number(box.dataset.taskLine);
+        if (document.activeElement === box) refocusLine.current = line;
+        onToggleTask(line, !box.defaultChecked);
+      }
+      return;
+    }
     // Mentions and task chips open inside the app.
     const link = (e.target as HTMLElement).closest?.("a[data-mention], a[data-task-ref]");
     if (!link || !router || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
@@ -188,6 +223,7 @@ export function MarkdownView({
     // biome-ignore lint/a11y/noStaticElementInteractions: delegates clicks on the links inside.
     // biome-ignore lint/a11y/useKeyWithClickEvents: links already work from the keyboard.
     <div
+      ref={container}
       onClick={onClick}
       className="markdown text-sm leading-relaxed break-words text-ink [&_a]:underline [&_code]:rounded-sm [&_code]:bg-hover [&_code]:px-1 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-hover [&_pre]:p-3 [&_ul]:list-disc"
       // markdown-it with `html: false` escapes raw HTML and validates link targets.
@@ -225,8 +261,10 @@ export function InlineMarkdown({
   /** A save asked for while files upload waits for them (FR-011). */
   const [saveWhenDone, setSaveWhenDone] = useState(false);
 
+  /** Task-list saves still on their way; until they end, the shown text is ahead of `value`. */
+  const pendingToggles = useRef(0);
   useEffect(() => {
-    if (!editing) {
+    if (!editing && pendingToggles.current === 0) {
       setShown(value);
       setDraft(value);
     }
@@ -255,6 +293,44 @@ export function InlineMarkdown({
     }
   }
 
+  /**
+   * A task-list box ticked in the shown text: shown at once and saved. Saves run one after another,
+   * each on the text with every earlier tick, so a later save that succeeds keeps the earlier ones
+   * even if their own save failed. When the last one ends after a failure, the text goes back to
+   * what was last saved.
+   */
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const lastSaved = useRef(value);
+  if (pendingToggles.current === 0) lastSaved.current = value;
+  const toggleFailure = useRef<string | null>(null);
+  const toggles = useRef(Promise.resolve());
+  function toggleTask(line: number, checked: boolean) {
+    const next = toggleTaskLine(shownRef.current, line, checked);
+    if (next === null) return;
+    shownRef.current = next;
+    setShown(next);
+    setError(null);
+    pendingToggles.current += 1;
+    toggles.current = toggles.current.then(async () => {
+      try {
+        await onSave(next);
+        lastSaved.current = next;
+        toggleFailure.current = null;
+      } catch (e) {
+        toggleFailure.current = e instanceof Error && e.message ? e.message : t("tasks.saveFailed");
+      } finally {
+        pendingToggles.current -= 1;
+        if (pendingToggles.current === 0 && toggleFailure.current !== null) {
+          shownRef.current = lastSaved.current;
+          setShown(lastSaved.current);
+          setError(toggleFailure.current);
+          toggleFailure.current = null;
+        }
+      }
+    });
+  }
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the last upload ends.
   useEffect(() => {
     if (saveWhenDone && !uploads.busy) void save();
@@ -278,7 +354,7 @@ export function InlineMarkdown({
       <section aria-labelledby={`${id}-label`} className="flex flex-col gap-2">
         {header}
         {shown ? (
-          <MarkdownView source={shown} />
+          <MarkdownView source={shown} onToggleTask={readOnly ? undefined : toggleTask} />
         ) : (
           <p className="text-sm text-muted">{t("tasks.noDescription")}</p>
         )}

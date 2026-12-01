@@ -4,7 +4,7 @@
  * People who left the workspace stay listed while chosen, marked as such (spec Edge Cases).
  */
 import { Combobox } from "@base-ui/react/combobox";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, ChevronIcon } from "../icons";
 import { UserAvatar } from "../UserAvatar";
@@ -29,7 +29,10 @@ export function PeoplePicker({
   disabled = false,
   triggerLabel,
   triggerClassName,
+  trigger,
 }: {
+  /** Replaces what the trigger shows (names and chevron), e.g. with avatars only; needs `triggerLabel`. */
+  trigger?: ReactNode;
   label: string;
   /**
    * The trigger's whole accessible name ("Assignees: Ana Pop"), for a chip whose label isn't
@@ -68,29 +71,38 @@ export function PeoplePicker({
         <Combobox.Trigger
           role="button"
           // Named by the label and what it shows, so the visible text is in the name (WCAG 2.5.3).
-          aria-labelledby={triggerLabel ? undefined : `${labelId} ${labelId}-value`}
+          aria-labelledby={
+            triggerLabel ? undefined : trigger ? labelId : `${labelId} ${labelId}-value`
+          }
           aria-label={triggerLabel}
           className={
             triggerClassName ??
             "flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-2.5 text-left text-sm text-ink hover:not-disabled:border-ink disabled:opacity-55"
           }
         >
-          <span
-            id={`${labelId}-value`}
-            className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
-          >
-            {value.length === 0 ? (
-              <span className="text-muted">{t("tasks.unassigned")}</span>
-            ) : (
-              value.map((p) => (
-                <span key={p.userId} className="inline-flex max-w-full min-w-0 items-center gap-1">
-                  <UserAvatar name={p.name} image={p.image} size={AVATAR_PX} />
-                  <span className="truncate">{p.name}</span>
-                </span>
-              ))
-            )}
-          </span>
-          <ChevronIcon className="shrink-0 text-muted" />
+          {trigger ?? (
+            <>
+              <span
+                id={`${labelId}-value`}
+                className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
+              >
+                {value.length === 0 ? (
+                  <span className="text-muted">{t("tasks.unassigned")}</span>
+                ) : (
+                  value.map((p) => (
+                    <span
+                      key={p.userId}
+                      className="inline-flex max-w-full min-w-0 items-center gap-1"
+                    >
+                      <UserAvatar name={p.name} image={p.image} size={AVATAR_PX} />
+                      <span className="truncate">{p.name}</span>
+                    </span>
+                  ))
+                )}
+              </span>
+              <ChevronIcon className="shrink-0 text-muted" />
+            </>
+          )}
         </Combobox.Trigger>
         <Combobox.Portal>
           <Combobox.Positioner align="start" sideOffset={4} className="z-50">
