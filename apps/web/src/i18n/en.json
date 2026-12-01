@@ -294,7 +294,8 @@
     "navEmail": "Email",
     "navDomains": "Company domains",
     "navAudit": "Audit log",
-    "navWorkflows": "Workflows"
+    "navWorkflows": "Workflows",
+    "navBackups": "Backups"
   },
   "adminWorkspaces": {
     "title": "Workspaces",
@@ -1268,5 +1269,25 @@
     "moreSubtasks_other": "and {{count}} more",
     "footer": "Shared read-only from {{appName}}.",
     "allTasks": "All tasks"
+  },
+  "backups": {
+    "title": "Backups",
+    "intro": "A backup of the whole database is written to R2 every day at 03:17 UTC. The last 35 days and one backup a month for a year are kept.",
+    "statusRunning": "Running",
+    "statusComplete": "Complete",
+    "statusFailed": "Failed",
+    "colStarted": "Started",
+    "colStatus": "Status",
+    "colSize": "Size",
+    "colRows": "Rows",
+    "start": "Back up now",
+    "running": "A backup is running.",
+    "download": "Download",
+    "empty": "No backups yet. The first one runs tonight, or start one now.",
+    "databaseSize": "Database size: {{size}} of 10 GB",
+    "nearLimit": "The database is close to D1's 10 GB limit.",
+    "overdue": "No backup has completed in the last 2 days. Check Admin → Backups.",
+    "restoreHelp": "To restore, follow “Restore a backup” in the self-hosting guide.",
+    "listLabel": "Backups"
   }
 }

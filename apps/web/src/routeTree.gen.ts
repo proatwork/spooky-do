@@ -25,6 +25,7 @@ import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password/
 import { Route as UnsubscribeTokenRouteImport } from './routes/unsubscribe/$token'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminAuditRouteImport } from './routes/_app/admin/audit'
+import { Route as AppAdminBackupsRouteImport } from './routes/_app/admin/backups'
 import { Route as AppAdminDomainsRouteImport } from './routes/_app/admin/domains'
 import { Route as AppAdminEmailRouteImport } from './routes/_app/admin/email'
 import { Route as AppAdminSignInRouteImport } from './routes/_app/admin/sign-in'
@@ -131,6 +132,11 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
 const AppAdminAuditRoute = AppAdminAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminBackupsRoute = AppAdminBackupsRouteImport.update({
+  id: '/backups',
+  path: '/backups',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppAdminDomainsRoute = AppAdminDomainsRouteImport.update({
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/workspace/$id': typeof AppWorkspaceIdRouteRouteWithChildren
   '/admin/audit': typeof AppAdminAuditRoute
+  '/admin/backups': typeof AppAdminBackupsRoute
   '/admin/domains': typeof AppAdminDomainsRoute
   '/admin/email': typeof AppAdminEmailRoute
   '/admin/sign-in': typeof AppAdminSignInRoute
@@ -340,6 +347,7 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/reset-password': typeof ResetPasswordIndexRoute
   '/admin/audit': typeof AppAdminAuditRoute
+  '/admin/backups': typeof AppAdminBackupsRoute
   '/admin/domains': typeof AppAdminDomainsRoute
   '/admin/email': typeof AppAdminEmailRoute
   '/admin/sign-in': typeof AppAdminSignInRoute
@@ -386,6 +394,7 @@ export interface FileRoutesById {
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/_app/workspace/$id': typeof AppWorkspaceIdRouteRouteWithChildren
   '/_app/admin/audit': typeof AppAdminAuditRoute
+  '/_app/admin/backups': typeof AppAdminBackupsRoute
   '/_app/admin/domains': typeof AppAdminDomainsRoute
   '/_app/admin/email': typeof AppAdminEmailRoute
   '/_app/admin/sign-in': typeof AppAdminSignInRoute
@@ -433,6 +442,7 @@ export interface FileRouteTypes {
     | '/reset-password/'
     | '/workspace/$id'
     | '/admin/audit'
+    | '/admin/backups'
     | '/admin/domains'
     | '/admin/email'
     | '/admin/sign-in'
@@ -476,6 +486,7 @@ export interface FileRouteTypes {
     | '/'
     | '/reset-password'
     | '/admin/audit'
+    | '/admin/backups'
     | '/admin/domains'
     | '/admin/email'
     | '/admin/sign-in'
@@ -521,6 +532,7 @@ export interface FileRouteTypes {
     | '/reset-password/'
     | '/_app/workspace/$id'
     | '/_app/admin/audit'
+    | '/_app/admin/backups'
     | '/_app/admin/domains'
     | '/_app/admin/email'
     | '/_app/admin/sign-in'
@@ -675,6 +687,13 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/admin/audit'
       preLoaderRoute: typeof AppAdminAuditRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/backups': {
+      id: '/_app/admin/backups'
+      path: '/backups'
+      fullPath: '/admin/backups'
+      preLoaderRoute: typeof AppAdminBackupsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/admin/domains': {
@@ -878,6 +897,7 @@ declare module '@tanstack/react-router' {
 
 interface AppAdminRouteRouteChildren {
   AppAdminAuditRoute: typeof AppAdminAuditRoute
+  AppAdminBackupsRoute: typeof AppAdminBackupsRoute
   AppAdminDomainsRoute: typeof AppAdminDomainsRoute
   AppAdminEmailRoute: typeof AppAdminEmailRoute
   AppAdminSignInRoute: typeof AppAdminSignInRoute
@@ -890,6 +910,7 @@ interface AppAdminRouteRouteChildren {
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminAuditRoute: AppAdminAuditRoute,
+  AppAdminBackupsRoute: AppAdminBackupsRoute,
   AppAdminDomainsRoute: AppAdminDomainsRoute,
   AppAdminEmailRoute: AppAdminEmailRoute,
   AppAdminSignInRoute: AppAdminSignInRoute,

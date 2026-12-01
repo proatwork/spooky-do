@@ -55,6 +55,9 @@ nothing else: code, packages and the `ppm.appearance` browser key keep the PPM n
 | `pnpm db:migrate:local` | Applies D1 migrations to the local database |
 | `pnpm db:types` | Regenerates the Kysely database types from the migrations (`--verify` only checks) |
 | `pnpm e2e:claim-race` | Two simultaneous claims against `wrangler dev`: one must win, one must get 409 |
+| `pnpm backup:verify <file.sql.gz>` | Loads a downloaded backup into local SQLite and checks integrity, foreign keys and row counts (docs/self-hosting.md, "Restore a backup") |
+| `pnpm upgrade:test [ref]` | Checks released migrations are unchanged since `ref` (default: the latest `v*` tag, else the merge-base with `main`) and that every migration applies over seed data (`scripts/upgrade-seed.sql`) |
+| `pnpm test:scripts` | Tests the operator scripts above (Node's test runner) |
 
 Server-only scripts, run with `pnpm --filter @ppm/server <script>`:
 

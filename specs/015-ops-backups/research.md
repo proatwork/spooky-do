@@ -99,7 +99,7 @@
   4. Drop every table, index and trigger, then run the file one line at a time.
   5. Compare the rows and the search result.
 - **`scripts/backup-verify.ts`:**
-  1. Gunzip the file into an in-memory `better-sqlite3` database.
+  1. Gunzip the file into an in-memory `node:sqlite` database.
   2. Run `integrity_check` and `foreign_key_check`.
   3. Compare the trailer's row counts.
   4. Print the table counts and "Backup is valid.", or the problems with exit code 1.

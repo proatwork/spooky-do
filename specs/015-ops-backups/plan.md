@@ -27,8 +27,8 @@
 
 ## Technical Context
 
-- **Dependencies:** none new. `better-sqlite3`, already a dev dependency, is used by the verify
-  and upgrade scripts.
+- **Dependencies:** none new. The verify and upgrade scripts use Node's built-in `node:sqlite`
+  (FTS5 included).
 - **Storage:**
   - D1: migration `0012_backups.sql` adds the `backup` table and rebuilds `audit_log_entry`
     with `backup.started` and `backup.downloaded`;

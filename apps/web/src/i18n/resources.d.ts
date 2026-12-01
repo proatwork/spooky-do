@@ -16,6 +16,7 @@ export default interface Resources {
     },
     "admin": {
       "navAudit": "Audit log",
+      "navBackups": "Backups",
       "navDomains": "Company domains",
       "navEmail": "Email",
       "navSignIn": "Sign-in methods",
@@ -239,6 +240,26 @@ export default interface Resources {
       "unreadable": "This image couldn't be read. Choose another one.",
       "wrongType": "Use a PNG, JPEG or WebP image.",
       "zoomLabel": "Zoom"
+    },
+    "backups": {
+      "colRows": "Rows",
+      "colSize": "Size",
+      "colStarted": "Started",
+      "colStatus": "Status",
+      "databaseSize": "Database size: {{size}} of 10 GB",
+      "download": "Download",
+      "empty": "No backups yet. The first one runs tonight, or start one now.",
+      "intro": "A backup of the whole database is written to R2 every day at 03:17 UTC. The last 35 days and one backup a month for a year are kept.",
+      "listLabel": "Backups",
+      "nearLimit": "The database is close to D1's 10 GB limit.",
+      "overdue": "No backup has completed in the last 2 days. Check Admin → Backups.",
+      "restoreHelp": "To restore, follow “Restore a backup” in the self-hosting guide.",
+      "running": "A backup is running.",
+      "start": "Back up now",
+      "statusComplete": "Complete",
+      "statusFailed": "Failed",
+      "statusRunning": "Running",
+      "title": "Backups"
     },
     "board": {
       "addTask": "Add task",

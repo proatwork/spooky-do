@@ -29,6 +29,8 @@ one company.
 | `PLUGIN_SAMPLE` | A service binding to the `ppm-plugin-sample` Worker (`plugins/sample`). Each plugin the deployment offers is one such binding; remove a binding to stop offering that plugin. |
 | `PLUGIN_WEBHOOKS` | A service binding to the `ppm-plugin-webhooks` Worker (`plugins/webhooks`): outbound webhooks (feature 012). |
 | `SHARE_RATE_LIMITER` | A Workers Rate Limiting binding: 120 requests a minute per IP address on public project links (feature 014). |
+| `BACKUPS` | The `ppm-backups` R2 bucket: daily database backups (feature 015). |
+| `BACKUP_QUEUE` | The `ppm-backups` Queue: one message per backup step (feature 015). A step that keeps failing marks the backup failed itself; the `ppm-backups-dlq` dead-letter queue catches anything else. |
 
 Two Cron Triggers run on the Worker: every minute, a sweep re-wakes the notification job if a
 change has waited more than 30 seconds or a workflow change has waited more than a minute, and
@@ -92,6 +94,10 @@ wrangler queues create ppm-workflow                     # once per account
 wrangler queues create ppm-workflow-dlq                 # once per account
 wrangler queues create ppm-plugins                      # once per account
 wrangler queues create ppm-plugins-dlq                  # once per account
+wrangler queues create ppm-backups                      # once per account
+wrangler queues create ppm-backups-dlq                  # once per account
+wrangler r2 bucket create ppm-avatars                   # once per account
+wrangler r2 bucket create ppm-backups                   # once per account
 (cd ../../plugins/sample && wrangler deploy)            # every plugin, before the core
 (cd ../../plugins/webhooks && wrangler deploy)
 wrangler d1 migrations apply DB --remote                # always before deploying
@@ -101,7 +107,7 @@ wrangler deploy
 Open the deployment's URL, enter the setup code and create the first admin account.
 
 The repository's `deploy` workflow (`.github/workflows/deploy.yml`) does the same steps: it creates
-any queue that's missing, deploys the plugin Workers, applies the migrations, then deploys the core. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and
+any queue or R2 bucket that's missing, deploys the plugin Workers, applies the migrations, then deploys the core. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Plugins (feature 011)
@@ -277,12 +283,61 @@ hour.
 ## Retention
 
 Notifications are kept for 30 days after their last update, read or not, and delivery log
-entries for 30 days after they were written; the daily Cron Trigger deletes older ones. Tasks,
-comments and their history are never deleted by it.
+entries for 30 days after they were written; the daily Cron Trigger deletes older ones. It also
+deletes expired sign-in sessions and verification codes, and lockout counters older than a day.
+Tasks, comments and their history (the `change_event` table, which is also the event outbox and
+the activity feed) are never deleted; Admin → Backups shows the database's size so its growth
+stays visible.
 
 ## Backups
 
-D1 Time Travel restores any point in the last 30 days:
-`wrangler d1 time-travel restore DB --timestamp <ISO time>`. A scheduled export to R2 for longer
-retention isn't built yet; it's planned for a dedicated operations feature before the first
-production release.
+Two layers protect the data:
+
+- **D1 Time Travel** restores the database in place to any point in the last 30 days:
+  `wrangler d1 time-travel restore DB --timestamp <ISO time>`. Use it for "undo yesterday".
+- **Daily backups to R2** (feature 015) keep older copies. At 03:17 UTC, after retention, the
+  Worker writes the whole database as SQL to the `ppm-backups` bucket. It keeps the last 35
+  daily backups and the first backup of each month for a year. Admin → Backups lists them,
+  shows the database size, starts one with "Back up now" and downloads one as a single
+  `.sql.gz` file. A failed backup emails the deployment admins when email is set up, and every
+  Admin page warns when no backup has completed for two days.
+
+What a backup holds and leaves out:
+
+- Every table's rows, written table by table over a few minutes, so it isn't an instant
+  snapshot. Rows that lost their parent while it ran are dropped on restore.
+- **Not** sign-in sessions, verification codes or lockout counters: a leaked backup can't sign
+  anyone in, and everyone signs in again after a restore. Not the list of backups itself.
+- Passwords as hashes, and plugin and email secrets encrypted with `SECRETS_KEY`. Restore with
+  the same `SECRETS_KEY`, or those settings have to be entered again.
+- Not avatars: they stay in the `ppm-avatars` bucket.
+
+Backups contain every workspace's data. Keep downloads as carefully as the database. To keep a
+copy off Cloudflare, sync the bucket with any S3-compatible tool (R2 has an S3 API).
+
+### Restore a backup
+
+1. Download the backup from Admin → Backups, then check it:
+   `pnpm backup:verify ~/Downloads/ppm-backup-<date>-<id>.sql.gz`. It loads the file into a
+   local SQLite database and prints each table's rows, then "Backup is valid." or the problems.
+2. Create an empty database and load the file into it:
+
+   ```bash
+   cd apps/server
+   wrangler d1 create ppm-restored
+   gunzip -c ~/Downloads/ppm-backup-<date>-<id>.sql.gz > restore.sql
+   wrangler d1 execute ppm-restored --remote --file restore.sql
+   ```
+
+3. Put the new database's `database_id` in `apps/server/wrangler.jsonc` (the `DB` binding),
+   then deploy. The backup includes the list of applied migrations, so the deploy applies only
+   newer ones.
+4. Everyone signs in again.
+
+### Restore drill
+
+Restores are rehearsed automatically on every CI run (a backup of seeded data is wiped and
+restored, and every table and search are compared). Once a quarter, also rehearse with real
+data: restore the latest backup into a scratch database (`ppm-drill`) as above, compare a few
+row counts with Admin → Backups, then delete the scratch database
+(`wrangler d1 delete ppm-drill`).

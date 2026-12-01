@@ -59,7 +59,7 @@
   time.
 - **A failed backup tells people.** The deployment admins get an email when email is set up
   (feature 007), skipping deactivated admins. Admin → Backups shows the failure and its reason.
-  If no backup has succeeded in the last 48 hours, Admin shows a warning.
+  If no backup has succeeded in the last 48 hours, every Admin page shows a warning.
 - **Database size.** Admin → Backups shows the database's size against D1's 10 GB limit. At 8 GB
   or more it warns.
 - **Rehearsed restores** (constitution II), in three places:
@@ -164,8 +164,8 @@ refused.
 2. **Given** "Back up now", **Then** a backup starts and shows as running. While one runs, the
    button is disabled and says "A backup is running."
 3. **Given** a failed backup, **Then** its row shows "Failed" with its reason.
-4. **Given** no backup completed in the last 48 hours, **Then** Admin shows "No backup has
-   completed in the last 2 days. Check Admin → Backups."
+4. **Given** no backup completed in the last 48 hours, **Then** every Admin page shows "No backup
+   has completed in the last 2 days. Check Admin → Backups."
 5. **Given** the database is 8 GB or more, **Then** the page warns: "The database is close to D1's
    10 GB limit."
 6. **Given** a workspace admin or member, **Then** the backups API refuses them with `FORBIDDEN`,
@@ -276,7 +276,7 @@ Defined size: a 2 GB database (about 4 million rows).
 | None yet | Deployment admins | Empty state | "No backups yet. The first one runs tonight, or start one now." |
 | Database size | Deployment admins | Backups page | "Database size: {size} of 10 GB" |
 | Near limit | Deployment admins | Backups page | "The database is close to D1's 10 GB limit." |
-| Overdue | Deployment admins | Admin home | "No backup has completed in the last 2 days. Check Admin → Backups." |
+| Overdue | Deployment admins | Top of every Admin page | "No backup has completed in the last 2 days. Check Admin → Backups." |
 | Restore help | Deployment admins | Backups page | "To restore, follow “Restore a backup” in the self-hosting guide." |
 | Failed | Deployment admins | Email (subject) | "The {appName} backup failed" |
 | Failed | Deployment admins | Email (body) | "A backup started at {time} didn't finish: {reason}" and "Open Backups" |
