@@ -31,8 +31,8 @@ Automated:
   - retention, migration, budgets, events and webhooks.
 - `pnpm --filter @ppm/web test` and `pnpm --filter @ppm/shared test`.
 
-S3 against Floci: start it with `docker run --rm -d -p 4566:4566 floci/floci`, then run
-`pnpm test:s3`.
+S3 against Floci: start it with `docker run --rm -d -p 55000:4566 floci/floci`, then run
+`pnpm test:s3`. For another port, set `S3_TEST_ENDPOINT`.
 
 ## Not verifiable without real accounts (do once before relying on it)
 

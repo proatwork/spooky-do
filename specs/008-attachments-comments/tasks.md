@@ -226,8 +226,8 @@ owner approved on 2026-12-01.
   Downloads read from the file's own location. Tests cover the fake S3, abandoned uploads,
   mismatches and a pre-switch file still downloading.
 - [ ] T021b [US8] `pnpm test:s3` (R1b): an integration test of the direct-upload flow against
-  Floci on `localhost:4566`, skipped with a message when Floci isn't reachable. It checks
-  Floci's CORS answers once and records the result in research R1b.
+  Floci at `S3_TEST_ENDPOINT` (default `http://localhost:55000`), skipped with a message when
+  Floci isn't reachable. It includes the "Test connection" CORS probe, allowed and refused.
 - [ ] T022 [US8] Admin storage routes in `apps/server/src/routes/admin/storage.ts`:
   - `GET`;
   - `POST /test`, with the steps in R12;

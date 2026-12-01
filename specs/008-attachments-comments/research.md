@@ -44,13 +44,19 @@ CONFIRMED or UNCONFIRMED.
      date and expected signature.
   3. `pnpm test:s3` runs the whole direct-upload flow against Floci (owner, 2026-12-01):
      presign, PUT, the HEAD and ranged-GET completion check, the download and the delete. Floci
-     is a local AWS emulator in Docker (`floci/floci` on `localhost:4566`). The test is skipped
-     with a message when Floci isn't reachable.
+     is a local AWS emulator in Docker (`floci/floci`). The owner's container publishes port
+     55000 (`-p 55000:4566`). The test reads `S3_TEST_ENDPOINT`, which defaults to
+     `http://localhost:55000`, and is skipped with a message when Floci isn't reachable.
 - **Rationale:**
   - The fake can't prove real S3 answers.
   - Floci doesn't check credentials or signatures. That is why layer 2 exists.
-- **Unverified:** Floci's bucket-CORS support isn't documented. If it lacks it, the CORS probe
-  is tested only on the fake.
+- **Checked 2026-12-01 against the owner's Floci:** bucket CORS works.
+  - `PUT ?cors` is accepted.
+  - A preflight from an allowed origin gets 200 with the matching `Access-Control-Allow-*`
+    headers.
+  - A preflight from another origin gets 403.
+
+  So the CORS probe in "Test connection" is tested on Floci too.
 - **Alternatives:** MinIO, which needs a heavier setup, and LocalStack, which now needs an
   account.
 
