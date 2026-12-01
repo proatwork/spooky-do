@@ -12,15 +12,15 @@ export const PURGE_PAGE_SIZE = 100;
 export const PURGE_MAX_PAGES = 20;
 
 export async function purgeAttachments(env: Env, now: number) {
+  const cutoffs = {
+    unfinishedBefore: now - ABANDONED_UPLOAD_MS,
+    removedBefore: now - REMOVED_FILE_KEEP_MS,
+  };
   let purged = 0;
   let failed = 0;
+  let after: { at: number; id: string } | null = null;
   for (let page = 0; page < PURGE_MAX_PAGES; page++) {
-    const candidates = await purgeCandidates(
-      env.DB,
-      now - ABANDONED_UPLOAD_MS,
-      now - REMOVED_FILE_KEEP_MS,
-      PURGE_PAGE_SIZE,
-    );
+    const candidates = await purgeCandidates(env.DB, cutoffs, after, PURGE_PAGE_SIZE);
     const done: string[] = [];
     for (const c of candidates) {
       try {
@@ -31,10 +31,11 @@ export async function purgeAttachments(env: Env, now: number) {
         console.error("attachment purge failed", c.id, String(error));
       }
     }
-    await deletePurged(env.DB, done);
+    await deletePurged(env.DB, done, cutoffs);
     purged += done.length;
-    // A short page is the last; a page where nothing could be deleted would only repeat.
-    if (candidates.length < PURGE_PAGE_SIZE || done.length === 0) break;
+    const last = candidates.at(-1);
+    if (!last || candidates.length < PURGE_PAGE_SIZE) break;
+    after = { at: last.at, id: last.id };
   }
   return { purged, failed };
 }

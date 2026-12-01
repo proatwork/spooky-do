@@ -154,6 +154,22 @@
 - **Live.** New files, removals, replies, reactions and resolved threads appear for others
   viewing the task within 5 seconds, through the project's live channel (004).
 
+### Decisions made while building (2026-12-01)
+
+- **Sizes use decimal units** (25 MB = 25,000,000 bytes), as the app shows them everywhere
+  (`formatBytes`, feature 015). The built-in cap is 100,000,000 bytes, under the Workers request
+  limit.
+- **The file list carries the per-file limit** (`maxFileBytes`), so the app refuses a larger file
+  before sending it (US1 scenario 4). Members don't need the deployment settings for that.
+- **Read budgets count the session and access checks** every request pays, as the comment
+  budgets do: listing files and downloading are 3, and looking up task references is 3.
+- **The storage audit actions get their own migration** (`0015`, with the storage routes), so
+  the audit coverage test holds at every phase.
+- **The email choice "Mentions" becomes "Mentions and replies"**, since replies go with it. The
+  in-app settings sentence from 006 stays as it was.
+- **A comment's files come only from its author**: uploading to someone else's comment is
+  `FORBIDDEN`, and a comment holds at most 20 files.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Attach files to a task (Priority: P1) 🎯 MVP

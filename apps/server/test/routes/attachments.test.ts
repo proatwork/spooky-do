@@ -205,6 +205,94 @@ describe("limits (US1 scenarios 4–5, FR-003)", () => {
   });
 });
 
+describe("failures leave nothing behind (review findings)", () => {
+  it("reports a failing store as unavailable, not as a wrong size", async () => {
+    const { t, task } = await setting();
+    const broken = {
+      ...env.ATTACHMENTS,
+      put: async () => {
+        throw new Error("R2 is down");
+      },
+      delete: async () => {},
+    };
+    const res = await callWith(uploadRequest(t.workspaceId, task.ref, t.member.cookie, "abc"), {
+      ATTACHMENTS: broken,
+    });
+    expect(res.status).toBe(503);
+    expect((await json<{ code: string }>(res)).code).toBe("STORAGE_UNAVAILABLE");
+  });
+
+  it("deletes the stored content when recording the file fails", async () => {
+    const { t, task } = await setting();
+    const failingBatch = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === "batch") {
+          return async (statements: D1PreparedStatement[]) => {
+            if (statements.length === 5) throw new Error("D1 timed out");
+            return target.batch(statements);
+          };
+        }
+        const value = Reflect.get(target, prop);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const res = await callWith(uploadRequest(t.workspaceId, task.ref, t.member.cookie, "abc"), {
+      DB: failingBatch,
+    });
+    expect(res.status).toBe(500);
+    expect(await storedKeys(t.workspaceId)).toEqual([]);
+  });
+
+  it("refuses a body longer than announced and stores nothing", async () => {
+    const { t, task } = await setting();
+    const res = await upload(t, task.ref, "longer than five", { length: 5 });
+    expect((await json<{ code: string }>(res)).code).toBe("UPLOAD_MISMATCH");
+    expect(await storedKeys(t.workspaceId)).toEqual([]);
+  });
+
+  it("accepts an empty file", async () => {
+    const { t, task } = await setting();
+    const empty = await uploaded(t, task.ref, "", ".gitkeep");
+    expect(empty.size).toBe(0);
+    expect(await (await download(t, empty.id)).text()).toBe("");
+  });
+
+  it("lets only one of two racing uploads take a comment's last free place", async () => {
+    const { t, task } = await setting();
+    const posted = await json<{ comment: { id: string } }>(
+      await call(
+        req(`/api/workspaces/${t.workspaceId}/tasks/${task.ref}/comments`, {
+          method: "POST",
+          cookie: t.member.cookie,
+          body: { body: "Many files" },
+        }),
+      ),
+    );
+    const commentId = posted.comment.id;
+    for (let i = 0; i < 19; i++) {
+      expect((await upload(t, task.ref, `f${i}`, { commentId })).status).toBe(201);
+    }
+    const racing = await Promise.all([
+      upload(t, task.ref, "x", { commentId }),
+      upload(t, task.ref, "y", { commentId }),
+    ]);
+    expect(racing.map((r) => r.status).sort()).toEqual([201, 422]);
+    const full = await upload(t, task.ref, "z", { commentId });
+    expect((await json<{ details: { reason: string } }>(full)).details.reason).toBe("tooManyFiles");
+  });
+
+  it("answers 304 to a weak or listed ETag", async () => {
+    const { t, task } = await setting();
+    const file = await uploaded(t, task.ref, "cache me");
+    const etag = `"${file.id}"`;
+    for (const header of [`W/${etag}`, `"other", ${etag}`, "*"]) {
+      expect(
+        (await download(t, file.id, t.viewer.cookie, { "if-none-match": header })).status,
+      ).toBe(304);
+    }
+  });
+});
+
 describe("removal (US1 scenario 6, FR-006, FR-009)", () => {
   it("lets the uploader and Admins remove a file, and nobody else", async () => {
     const { t, task } = await setting();

@@ -179,7 +179,7 @@ export interface NewFile {
 
 export type AddResult =
   | { ok: true; attachment: Attachment }
-  | { ok: false; reason: "archived" | "quota" };
+  | { ok: false; reason: "archived" | "quota" | "commentGone" | "commentFull" };
 
 /**
  * Records a file already stored in built-in storage (research R2). The insert holds only while the
@@ -191,6 +191,7 @@ export async function addBuiltinFile(
   scope: WorkspaceScope,
   ctx: UploadContext,
   file: NewFile,
+  maxFilesPerComment: number,
   via: ChangeVia,
 ): Promise<AddResult> {
   const db = getDb(d1);
@@ -198,6 +199,12 @@ export async function addBuiltinFile(
   const inserted = sql`exists (select 1 from attachment where id = ${file.id})`;
   const withinQuota = sql`${usedBytes(scope.workspaceId)} + ${file.size}
     <= (select workspace_quota_bytes from deployment_settings where id = 1)`;
+  // Checked again at write time, so a comment deleted or filled meanwhile can't take the file.
+  const commentLive = sql`exists (select 1 from comment where id = ${file.commentId}
+    and deleted_at is null)`;
+  const commentRoom = sql`(select count(*) from attachment where comment_id = ${file.commentId}
+    and removed_at is null) < ${maxFilesPerComment}`;
+  const commentOk = file.commentId === null ? sql`1` : sql`(${commentLive} and ${commentRoom})`;
   const results = await db.batch([
     raw(
       db,
@@ -211,7 +218,7 @@ export async function addBuiltinFile(
         select ${file.id}, ${scope.workspaceId}, ${ctx.projectId}, ${ctx.taskId},
           ${file.commentId}, 'file', 'ready', ${file.name}, ${file.type}, ${file.previewType},
           ${file.size}, null, ${file.objectKey}, ${scope.actor.userId}, ${now}
-        where ${liveTask(ctx.taskId)} and ${withinQuota}`,
+        where ${liveTask(ctx.taskId)} and ${commentOk} and ${withinQuota}`,
     ),
     raw(
       db,
@@ -243,10 +250,15 @@ export async function addBuiltinFile(
   if (row) return { ok: true, attachment: toAttachment(row) };
   const state = (
     await db.k.executeQuery(
-      sql<{ live: number }>`select ${liveTask(ctx.taskId)} as live`.compile(db.k),
+      sql<{ live: number; comment_live: number; comment_room: number }>`select
+        ${liveTask(ctx.taskId)} as live, ${commentLive} as comment_live,
+        ${commentRoom} as comment_room`.compile(db.k),
     )
   ).rows[0];
-  return { ok: false, reason: state?.live ? "quota" : "archived" };
+  if (!state?.live) return { ok: false, reason: "archived" };
+  if (file.commentId !== null && !state.comment_live) return { ok: false, reason: "commentGone" };
+  if (file.commentId !== null && !state.comment_room) return { ok: false, reason: "commentFull" };
+  return { ok: false, reason: "quota" };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -372,19 +384,15 @@ export async function removeAttachment(
   assertWritable(ctx);
 
   const now = Date.now();
-  const removed = sql`exists (select 1 from attachment where id = ${ctx.id}
-    and removed_at = ${now} and removed_by = ${scope.actor.userId})`;
   const builtinBytes = ctx.kind === "file" && ctx.location_id === null ? (ctx.size ?? 0) : 0;
+  // Each statement holds only if the one before it changed a row (`changes()` in the batch's one
+  // connection), so two removals racing can't both record the change or release the bytes.
+  const previousChanged = sql`changes() = 1`;
   const results = await db.batch([
     raw(
       db,
       sql`update attachment set removed_at = ${now}, removed_by = ${scope.actor.userId}
         where id = ${ctx.id} and removed_at is null and ${liveTask(ctx.task_id)}`,
-    ),
-    raw(
-      db,
-      sql`update workspace_file_usage set bytes = max(bytes - ${builtinBytes}, 0)
-        where workspace_id = ${scope.workspaceId} and ${removed}`,
     ),
     changeEventInsert(
       db,
@@ -403,7 +411,12 @@ export async function removeAttachment(
         },
         at: now,
       },
-      removed,
+      previousChanged,
+    ),
+    raw(
+      db,
+      sql`update workspace_file_usage set bytes = max(bytes - ${builtinBytes}, 0)
+        where workspace_id = ${scope.workspaceId} and ${previousChanged}`,
     ),
   ]);
   if ((results[0]?.changes ?? 0) === 0) {
@@ -425,52 +438,80 @@ export interface PurgeCandidate {
   id: string;
   objectKey: string | null;
   locationId: string | null;
+  /** When it became due: its removal, or its creation for drafts and unfinished uploads. */
+  at: number;
 }
 
+export interface PurgeCutoffs {
+  /** Drafts and unfinished uploads created before this go. */
+  unfinishedBefore: number;
+  /** Files removed before this go. */
+  removedBefore: number;
+}
+
+/** Whether a row is due for purging; repeated wherever rows are deleted, so a draft posted meanwhile stays. */
+const due = (c: PurgeCutoffs, alias = "") => {
+  const col = (name: string) => sql.raw(alias ? `${alias}.${name}` : name);
+  return sql`((${col("status")} != 'ready' and ${col("created_at")} < ${c.unfinishedBefore})
+    or (${col("removed_at")} is not null and ${col("removed_at")} < ${c.removedBefore}))`;
+};
+
 /**
- * Files to delete for good: drafts and unfinished uploads older than `unfinishedBefore`, and
- * files removed before `removedBefore`. Oldest first, at most `limit`.
+ * Rows due for purging, oldest first, after `after` (a cursor of the last page), at most `limit`.
+ * The cursor moves past rows a store couldn't delete, so they don't block the rest.
  */
 export async function purgeCandidates(
   d1: D1Database,
-  unfinishedBefore: number,
-  removedBefore: number,
+  cutoffs: PurgeCutoffs,
+  after: { at: number; id: string } | null,
   limit: number,
 ): Promise<PurgeCandidate[]> {
   const db = getDb(d1);
+  const at = sql`coalesce(removed_at, created_at)`;
+  const past = after
+    ? sql`and (${at} > ${after.at} or (${at} = ${after.at} and id > ${after.id}))`
+    : sql``;
   const rows = (
     await db.k.executeQuery(
-      sql<{ id: string; object_key: string | null; location_id: string | null }>`
-        select id, object_key, location_id from (
-          select id, object_key, location_id, created_at as at from attachment
-            where status != 'ready' and created_at < ${unfinishedBefore}
-          union all
-          select id, object_key, location_id, removed_at as at from attachment
-            where removed_at is not null and removed_at < ${removedBefore}
-        ) order by at limit ${limit}`.compile(db.k),
+      sql<{ id: string; object_key: string | null; location_id: string | null; at: number }>`
+        select id, object_key, location_id, ${at} as at from attachment
+        where ${due(cutoffs)} ${past}
+        order by at, id limit ${limit}`.compile(db.k),
     )
   ).rows;
-  return rows.map((r) => ({ id: r.id, objectKey: r.object_key, locationId: r.location_id }));
+  return rows.map((r) => ({
+    id: r.id,
+    objectKey: r.object_key,
+    locationId: r.location_id,
+    at: r.at,
+  }));
 }
 
 /**
- * Deletes purged rows. A draft still counts toward its workspace's usage, so that is released
- * here; a removed file's bytes were released when it was removed.
+ * Deletes purged rows that are still due. A draft still counts toward its workspace's usage, so
+ * that is released here; a removed file's bytes were released when it was removed.
  */
-export async function deletePurged(d1: D1Database, ids: readonly string[]): Promise<void> {
+export async function deletePurged(
+  d1: D1Database,
+  ids: readonly string[],
+  cutoffs: PurgeCutoffs,
+): Promise<void> {
   if (ids.length === 0) return;
   const db = getDb(d1);
   const list = JSON.stringify(ids);
+  const picked = sql`a.id in (select value from json_each(${list})) and ${due(cutoffs, "a")}`;
   await db.batch([
     raw(
       db,
       sql`update workspace_file_usage set bytes = max(bytes - coalesce((select sum(a.size)
           from attachment a where a.workspace_id = workspace_file_usage.workspace_id
-            and a.id in (select value from json_each(${list}))
-            and a.status = 'draft' and a.removed_at is null and a.location_id is null), 0), 0)
-        where workspace_id in (select a.workspace_id from attachment a
-          where a.id in (select value from json_each(${list})))`,
+            and ${picked} and a.status = 'draft' and a.removed_at is null
+            and a.location_id is null), 0), 0)
+        where workspace_id in (select a.workspace_id from attachment a where ${picked})`,
     ),
-    raw(db, sql`delete from attachment where id in (select value from json_each(${list}))`),
+    raw(
+      db,
+      sql`delete from attachment where id in (select a.id from attachment a where ${picked})`,
+    ),
   ]);
 }

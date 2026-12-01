@@ -407,6 +407,7 @@ export default interface Resources {
       "gone": "This file is no longer available.",
       "inComments": "In comments",
       "loadFailed": "We couldn't load this task's files. Try again.",
+      "openNamed": "Open {{name}}",
       "remove": "Remove",
       "removeConfirm": "{{name}} will be removed for everyone.",
       "removeFailed": "We couldn't remove this file. Try again.",

@@ -60,11 +60,16 @@ export function uploadFile(
         status: xhr.status,
         headers: { "content-type": "application/json" },
       });
-      if (xhr.status >= 200 && xhr.status < 300) {
+      if (xhr.status < 200 || xhr.status >= 300) return reject(await toApiError(res));
+      try {
         resolve(((await res.json()) as { attachment: Attachment }).attachment);
-      } else reject(await toApiError(res));
+      } catch {
+        // A 2xx the API didn't write (a proxy's page): an error, never an endless "Uploading…".
+        reject(new ApiError(xhr.status, "UNKNOWN", ""));
+      }
     };
     xhr.onerror = () => reject(new ApiError(0, "UNKNOWN", ""));
+    xhr.ontimeout = () => reject(new ApiError(0, "UNKNOWN", ""));
     xhr.onabort = () => reject(new DOMException("Upload stopped", "AbortError"));
     opts.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(file);

@@ -194,6 +194,8 @@ export function TaskDetail({
             headingLevel={sectionLevel}
           />
           <FilesSection
+            // Uploads and their errors belong to one task, never the next one opened.
+            key={task.ref}
             workspaceId={workspaceId}
             taskRef={task.ref}
             editable={editable}

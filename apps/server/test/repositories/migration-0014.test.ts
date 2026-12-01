@@ -70,6 +70,9 @@ describe("0014_attachments.sql", () => {
     await expect(
       insert({ kind: "dropbox", size: null, object_key: null, url: "x", status: "pending" }),
     ).rejects.toThrow(/CHECK/);
+    await expect(
+      insert({ kind: "dropbox", size: null, object_key: null, url: null }),
+    ).rejects.toThrow(/CHECK/);
     await expect(insert({ preview_type: "image/svg+xml" })).rejects.toThrow(/CHECK/);
     await expect(insert({ name: "" })).rejects.toThrow(/CHECK/);
     await expect(insert({ name: "a".repeat(256) })).rejects.toThrow(/CHECK/);

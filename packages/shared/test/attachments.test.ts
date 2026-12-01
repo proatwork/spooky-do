@@ -24,6 +24,11 @@ describe("attachmentName (spec Edge Cases)", () => {
     expect(attachmentName("  bad\u0000name\n.txt ")).toBe("badname.txt");
   });
 
+  it("drops invisible and direction-changing characters that could disguise an extension", () => {
+    expect(attachmentName("invoice\u202Egpj.exe")).toBe("invoicegpj.exe");
+    expect(attachmentName("a\u200Bb\u2066c\uFEFF.txt")).toBe("abc.txt");
+  });
+
   it('names an empty name "file"', () => {
     expect(attachmentName("")).toBe("file");
     expect(attachmentName("   ")).toBe("file");

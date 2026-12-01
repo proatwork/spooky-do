@@ -19,6 +19,20 @@ describe("findTaskRefs (FR-017)", () => {
     expect(findTaskRefs(text)).toEqual(["ONB-4"]);
   });
 
+  it("pairs inline code by equal backtick runs", () => {
+    expect(findTaskRefs("`` a ` b ONB-1 `` then ONB-2")).toEqual(["ONB-2"]);
+  });
+
+  it("closes a fence only with the same marker, at least as long", () => {
+    const text = "```\n~~~\nONB-1\n````\nONB-2\n~~~~\nONB-3\n~~~\nONB-4";
+    // The ~~~~ fence is never closed by the shorter ~~~, so it runs to the end.
+    expect(findTaskRefs(text)).toEqual(["ONB-2"]);
+  });
+
+  it("reads indented lines that continue a paragraph or list item", () => {
+    expect(findTaskRefs("- item\n    see ONB-5\n\n    ONB-6 in code")).toEqual(["ONB-5"]);
+  });
+
   it(`stops at ${MAX_TASK_REFS}`, () => {
     const text = Array.from({ length: 60 }, (_, i) => `ONB-${i + 1}`).join(" ");
     expect(findTaskRefs(text)).toHaveLength(MAX_TASK_REFS);
@@ -45,5 +59,7 @@ describe("taskRefFromLink", () => {
     expect(taskRefFromLink("https://evil.example/workspace/w1/t/ONB-7", origin)).toBeNull();
     expect(taskRefFromLink("https://pm.acme.com/workspace/w1/projects", origin)).toBeNull();
     expect(taskRefFromLink("https://pm.acme.com/workspace/w1/t/nope", origin)).toBeNull();
+    expect(taskRefFromLink("/workspace/w1/t/%E0%A4%A", origin)).toBeNull();
+    expect(taskRefFromLink("/workspace/%E0%A4%A/t/ONB-1", origin)).toBeNull();
   });
 });

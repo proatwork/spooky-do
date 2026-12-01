@@ -19,14 +19,14 @@ owner approved on 2026-12-01.
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Add the `ATTACHMENTS` R2 bucket (`ppm-attachments`) to
+- [x] T001 [P] Add the `ATTACHMENTS` R2 bucket (`ppm-attachments`) to
   `apps/server/wrangler.jsonc`, regenerate `worker-configuration.d.ts`, and add the bucket to the
   bucket list in `.github/workflows/deploy.yml`. Add `ATTACHMENTS` to the startup binding check
   in `apps/server/src/env.ts` (constitution: fail fast when a required binding is missing), with
   a test. The same gap for `AVATARS` and `BACKUPS` is older; it is reported, not fixed here. Add
   `aws4fetch` at an exact version to
   `apps/server/package.json`.
-- [ ] T002 [P] Glossary entries in `GLOSSARY.md`:
+- [x] T002 [P] Glossary entries in `GLOSSARY.md`:
   - Attachment ("file" in the UI)
   - Dropbox link
   - Reply
@@ -39,7 +39,7 @@ owner approved on 2026-12-01.
 
 ## Phase 2: Foundational
 
-- [ ] T003 Migration `apps/server/migrations/0014_attachments.sql`:
+- [x] T003 Migration `apps/server/migrations/0014_attachments.sql`:
   - new tables:
     - `attachment`, with its checks and indexes (data-model.md `attachment.kind`,
       `attachment.status`, `attachment.name`, `attachment.size`, `attachment.object_key`,
@@ -65,7 +65,7 @@ owner approved on 2026-12-01.
   - the migration test `apps/server/test/repositories/migration-0014.test.ts`. It checks that
     0008's comment search triggers still fire after the `ALTER TABLE`, and covers the checks;
   - the earlier migration tests' table lists.
-- [ ] T004 [P] Shared constants and schemas in `packages/shared/src/attachments.ts` (data-model.md
+- [x] T004 [P] Shared constants and schemas in `packages/shared/src/attachments.ts` (data-model.md
   "Shared constants"):
   - `REACTIONS`, the limits, `PREVIEW_TYPES`, `DROPBOX_HOSTS`;
   - `isDropboxLink` (R13), `attachmentMarkdown(name, id)` and `ATTACHMENT_IMAGE_PATTERN`.
@@ -81,9 +81,9 @@ owner approved on 2026-12-01.
   - `NOT_A_DROPBOX_LINK` (422)
 
   Unit tests in `packages/shared/test/attachments.test.ts`.
-- [ ] T005 [P] `packages/shared/src/task-refs.ts` (R8): `TASK_REF_PATTERN`, `findTaskRefs(text)`
+- [x] T005 [P] `packages/shared/src/task-refs.ts` (R8): `TASK_REF_PATTERN`, `findTaskRefs(text)`
   (skips code), and `taskRefFromLink(url, origin)`. Tests in `packages/shared/test/task-refs.test.ts`.
-- [ ] T006 [P] The `AttachmentStore` port and the R2 adapter in `apps/server/src/ports/storage.ts`
+- [x] T006 [P] The `AttachmentStore` port and the R2 adapter in `apps/server/src/ports/storage.ts`
   (R1):
   - put a stream with a length;
   - head;
@@ -93,7 +93,7 @@ owner approved on 2026-12-01.
   `storeFor(location)` goes in `apps/server/src/attachments/stores.ts`. Add GIF to
   `apps/server/src/lib/image-type.ts` (R16), and `lib/content-disposition.ts` (R4), each with
   unit tests.
-- [ ] T007 [P] Change actions (R10):
+- [x] T007 [P] Change actions (R10):
   - `attachment.added`, `attachment.removed`, `comment.resolved` and `comment.reopened` in
     `packages/shared/src/projects.ts`;
   - their sentences in `packages/shared/src/sentences.ts` and `apps/web/src/i18n/en.json`;
@@ -105,12 +105,12 @@ owner approved on 2026-12-01.
   - `emailTypeFor`/`reasonsFor` (`reply` → `mention`);
   - the wording "{actor} replied to your comment";
   - the profile label "Mentions and replies".
-- [ ] T008 [P] Live message kinds `ATTACHMENT_ADDED`, `ATTACHMENT_REMOVED`, `COMMENT_REACTED` and
+- [x] T008 [P] Live message kinds `ATTACHMENT_ADDED`, `ATTACHMENT_REMOVED`, `COMMENT_REACTED` and
   `THREAD_RESOLVED` in `packages/shared/src/live.ts` (R14).
 
 ## Phase 3: US1 Attach files to a task (P1) 🎯 MVP
 
-- [ ] T009 [US1] `apps/server/src/repositories/attachments.ts`:
+- [x] T009 [US1] `apps/server/src/repositories/attachments.ts`:
   - the upload context read (task live, comment owned and live, usage, quota, current location);
   - the guarded insert batch: the quota condition (`workspace_file_usage.bytes`), the usage
     update, `changeEventInsert('attachment.added')` with `{attachmentId, name, kind}`, and the
@@ -119,7 +119,7 @@ owner approved on 2026-12-01.
   - load one file for download;
   - remove: `attachment.removed_at`/`removed_by`, the usage release and the change event;
   - the retention candidates.
-- [ ] T010 [US1] Routes in `apps/server/src/routes/attachments.ts`:
+- [x] T010 [US1] Routes in `apps/server/src/routes/attachments.ts`:
   - `POST …/tasks/{ref}/attachments`: raw body, a per-route `bodyLimit` from
     `deployment_settings.max_file_bytes`, streaming put, sniffing while streaming (only the
     sniffed type goes into data-model.md `attachment.preview_type`, never the client's), the
@@ -140,7 +140,7 @@ owner approved on 2026-12-01.
   - the download headers for HTML, SVG, PNG and a polyglot;
   - removal;
   - budgets.
-- [ ] T011 [US1] Retention (R11): `purgeAttachments` in `apps/server/src/jobs/retention.ts`
+- [x] T011 [US1] Retention (R11): `purgeAttachments` in `apps/server/src/jobs/retention.ts`
   removes:
   - `pending` and unclaimed `draft` rows after 24 h;
   - removed rows after 35 days, deleting the object and then the row.
@@ -149,7 +149,7 @@ owner approved on 2026-12-01.
   `apps/server/test/jobs/attachment-retention.test.ts`. Also extend
   `apps/server/test/jobs/backup-rehearsal.test.ts` with attachments, a reply, a reaction and a
   resolved thread, so a backup and restore keeps them (FR-024).
-- [ ] T012 [US1] Web: `apps/web/src/lib/attachments.ts` (queries, uploads with per-file progress
+- [x] T012 [US1] Web: `apps/web/src/lib/attachments.ts` (queries, uploads with per-file progress
   over XHR, remove) and `apps/web/src/components/tasks/FilesSection.tsx`:
   - "Files" and "In comments";
   - previews and rows;

@@ -66,8 +66,10 @@ export function formatBytes(bytes: number, language: string): string {
  */
 export function attachmentName(raw: string): string {
   const base = (raw.split(/[\\/]/).pop() ?? "")
+    // Control characters, and the invisible and direction-changing ones that can disguise an
+    // extension ("invoice\u202Egpj.exe" shows as "invoiceexe.jpg").
     // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what we drop.
-    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
     .trim();
   const chars = [...base];
   if (chars.length === 0) return UNNAMED_FILE;

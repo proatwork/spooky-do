@@ -39,7 +39,8 @@ create table attachment (
   removed_at integer,
   removed_by text references "user" ("id"),
   check ((kind = 'file') = (object_key is not null and size is not null and url is null)),
-  check (kind = 'file' or (status = 'ready' and location_id is null and preview_type is null)),
+  check (kind = 'file' or (status = 'ready' and location_id is null and preview_type is null
+    and url is not null and object_key is null and size is null)),
   check ((removed_at is null) = (removed_by is null))
 );
 create index attachment_task_idx on attachment (task_id, created_at) where removed_at is null;

@@ -34,6 +34,7 @@ interface SentUpload {
   body: File;
   respond: (status: number, body: unknown) => void;
   progress: (loaded: number, total: number) => void;
+  fail: () => void;
 }
 
 /** A stand-in for XMLHttpRequest, so each upload can be answered by the test. */
@@ -64,6 +65,7 @@ function fakeXhr(): SentUpload[] {
           this.responseText = JSON.stringify(response);
           this.onload?.();
         },
+        fail: () => this.onerror?.(),
         progress: (loaded, total) =>
           this.upload.onprogress?.({ lengthComputable: true, loaded, total } as ProgressEvent),
       });
@@ -106,8 +108,10 @@ describe("the Files section (US1)", () => {
     const section = await screen.findByRole("region", { name: "Files" });
     expect(await within(section).findByText("contract.pdf")).toBeTruthy();
     expect(within(section).getByText("1.2 MB · application/pdf")).toBeTruthy();
-    const image = within(section).getByRole("img", { name: "screen.png" });
-    expect(image.getAttribute("src")).toBe("/api/workspaces/w1/attachments/a2/content");
+    const open = within(section).getByRole("link", { name: "Open screen.png" });
+    const image = open.querySelector("img");
+    expect(image?.getAttribute("src")).toBe("/api/workspaces/w1/attachments/a2/content");
+    expect(image?.getAttribute("alt")).toBe("");
     expect(within(section).getByText("In comments")).toBeTruthy();
     const download = within(section).getByRole("link", { name: "Download contract.pdf" });
     expect(download.getAttribute("href")).toBe("/api/workspaces/w1/attachments/a1/content");
@@ -122,7 +126,8 @@ describe("the Files section (US1)", () => {
 
   it("says when a file's content is gone", async () => {
     show([file({ previewType: "image/png", name: "old.png" })]);
-    fireEvent.error(await screen.findByRole("img", { name: "old.png" }));
+    const open = await screen.findByRole("link", { name: "Open old.png" });
+    fireEvent.error(open.querySelector("img") as HTMLImageElement);
     expect(await screen.findByText("This file is no longer available.")).toBeTruthy();
   });
 
@@ -137,7 +142,7 @@ describe("attaching (US1 scenarios 1, 4)", () => {
     const sent = fakeXhr();
     const calls = show([]);
     await screen.findByText("No files yet.");
-    const input = screen.getByLabelText("Attach files", { selector: "input" });
+    const input = screen.getByTestId("attach-input");
     const pdf = new File(["%PDF"], "plan.pdf", { type: "application/pdf" });
     const png = new File(["png"], "shot.png", { type: "image/png" });
     fireEvent.change(input, { target: { files: [pdf, png] } });
@@ -178,7 +183,7 @@ describe("attaching (US1 scenarios 1, 4)", () => {
     const big = new File(["x"], "huge.mov");
     Object.defineProperty(big, "size", { value: 30_000_000 });
     const small = new File(["x"], "ok.txt");
-    fireEvent.change(screen.getByLabelText("Attach files", { selector: "input" }), {
+    fireEvent.change(screen.getByTestId("attach-input"), {
       target: { files: [big, small] },
     });
     expect(
@@ -192,7 +197,7 @@ describe("attaching (US1 scenarios 1, 4)", () => {
     const sent = fakeXhr();
     show([]);
     await screen.findByText("No files yet.");
-    fireEvent.change(screen.getByLabelText("Attach files", { selector: "input" }), {
+    fireEvent.change(screen.getByTestId("attach-input"), {
       target: { files: [new File(["x"], "a.txt")] },
     });
     await waitFor(() => expect(sent).toHaveLength(1));
@@ -202,6 +207,35 @@ describe("attaching (US1 scenarios 1, 4)", () => {
     expect(await screen.findByText(quota)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(sent).toHaveLength(2));
+  });
+});
+
+describe("failures", () => {
+  it("turns a lost connection into an error with Try again, never an endless upload", async () => {
+    const sent = fakeXhr();
+    show([]);
+    await screen.findByText("No files yet.");
+    fireEvent.change(screen.getByTestId("attach-input"), {
+      target: { files: [new File(["x"], "a.txt")] },
+    });
+    await waitFor(() => expect(sent).toHaveLength(1));
+    sent[0]?.fail();
+    expect(await screen.findByText("Upload failed")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("keeps the dialog open with the reason when removing fails", async () => {
+    show([file()], {
+      handlers: {
+        "DELETE /api/workspaces/w1/attachments/a1": () =>
+          json({ code: "TASK_ARCHIVED", message: "This task is archived." }, 409),
+      },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Remove contract.pdf" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    expect(await within(dialog).findByText("This task is archived.")).toBeTruthy();
+    expect(within(dialog).getByText("contract.pdf will be removed for everyone.")).toBeTruthy();
   });
 });
 

@@ -5,7 +5,7 @@
  * its progress and its own error. Images show a preview; every other file only downloads.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type DragEvent, useId, useRef, useState } from "react";
+import { type DragEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import {
@@ -31,6 +31,9 @@ interface Upload {
   error: string | null;
 }
 
+/** Whether a drag carries files (not text or a link from the page). */
+const draggingFiles = (e: DragEvent) => e.dataTransfer.types.includes("Files");
+
 export function FilesSection({
   workspaceId,
   taskRef,
@@ -50,13 +53,23 @@ export function FilesSection({
   const queryClient = useQueryClient();
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const headingId = useId();
-  const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  /** Uploads still running, stopped when the section goes (another task, or the drawer closes). */
+  const running = useRef(new Set<AbortController>());
   const files = useQuery(taskFilesQuery(workspaceId, taskRef));
   const { data: me } = useQuery(meQuery);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [dragging, setDragging] = useState(false);
   const [removing, setRemoving] = useState<Attachment | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    const controllers = running.current;
+    return () => {
+      for (const c of controllers) c.abort();
+    };
+  }, []);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: attachmentKeys.task(workspaceId, taskRef) });
@@ -73,16 +86,23 @@ export function FilesSection({
       return;
     }
     patch(upload.key, { error: null, progress: 0 });
+    const controller = new AbortController();
+    running.current.add(controller);
     try {
       await uploadFile(workspaceId, taskRef, upload.file, {
         onProgress: (progress) => patch(upload.key, { progress }),
+        signal: controller.signal,
       });
-      setUploads((list) => list.filter((u) => u.key !== upload.key));
+      // The list shows the new file before its upload row goes, so nothing flickers.
       await refresh();
+      setUploads((list) => list.filter((u) => u.key !== upload.key));
     } catch (e) {
+      if (controller.signal.aborted) return;
       patch(upload.key, {
         error: e instanceof ApiError && e.message ? e.message : t("files.uploadFailed"),
       });
+    } finally {
+      running.current.delete(controller);
     }
   }
 
@@ -98,10 +118,11 @@ export function FilesSection({
   }
 
   function onDrop(e: DragEvent) {
-    if (!editable) return;
+    if (!draggingFiles(e)) return;
+    // Never let the browser open a dropped file in place of the app, even for Viewers.
     e.preventDefault();
     setDragging(false);
-    if (e.dataTransfer.files.length > 0) attach(e.dataTransfer.files);
+    if (editable && e.dataTransfer.files.length > 0) attach(e.dataTransfer.files);
   }
 
   const all = files.data?.files ?? [];
@@ -115,9 +136,9 @@ export function FilesSection({
       aria-labelledby={headingId}
       className={`flex flex-col gap-3 rounded-lg ${dragging ? "outline-2 outline-offset-4 outline-focus outline-dashed" : ""}`}
       onDragOver={(e) => {
-        if (!editable || !e.dataTransfer.types.includes("Files")) return;
+        if (!draggingFiles(e)) return;
         e.preventDefault();
-        setDragging(true);
+        if (editable) setDragging(true);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
@@ -125,18 +146,25 @@ export function FilesSection({
       onDrop={onDrop}
     >
       <div className="flex items-center justify-between gap-3">
-        <Heading id={headingId} className="text-sm font-semibold text-ink">
+        <Heading
+          ref={heading}
+          id={headingId}
+          tabIndex={-1}
+          className="text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-focus"
+        >
           {t("files.title")}
         </Heading>
         {editable ? (
           <>
+            {/* Reached through the button only: one control, one focus stop. */}
             <input
               ref={input}
-              id={inputId}
               type="file"
               multiple
               className="sr-only"
-              aria-label={t("files.attach")}
+              tabIndex={-1}
+              aria-hidden="true"
+              data-testid="attach-input"
               onChange={(e) => {
                 if (e.target.files) attach(e.target.files);
                 e.target.value = "";
@@ -201,7 +229,10 @@ export function FilesSection({
             files={onTask}
             workspaceId={workspaceId}
             canRemove={canRemove}
-            onRemove={setRemoving}
+            onRemove={(f) => {
+              setRemoving(f);
+              setConfirming(true);
+            }}
           />
           {inComments.length > 0 ? (
             <>
@@ -210,7 +241,10 @@ export function FilesSection({
                 files={inComments}
                 workspaceId={workspaceId}
                 canRemove={canRemove}
-                onRemove={setRemoving}
+                onRemove={(f) => {
+                  setRemoving(f);
+                  setConfirming(true);
+                }}
               />
             </>
           ) : null}
@@ -224,10 +258,8 @@ export function FilesSection({
       ) : null}
 
       <ConfirmDialog
-        open={removing !== null}
-        onOpenChange={(open) => {
-          if (!open) setRemoving(null);
-        }}
+        open={confirming}
+        onOpenChange={setConfirming}
         title={t("files.removeTitle")}
         message={t("files.removeConfirm", { name: removing?.name ?? "" })}
         confirmLabel={t("files.remove")}
@@ -240,6 +272,8 @@ export function FilesSection({
             throw new Error(e instanceof ApiError ? e.message : t("files.removeFailed"));
           }
           await refresh();
+          // The row and its button are gone: focus goes back to the section.
+          heading.current?.focus();
         }}
       />
     </section>
@@ -293,10 +327,16 @@ function FileRow({
   return (
     <li className="flex items-center gap-3 rounded-md border border-line p-2">
       {file.previewType && !gone ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="shrink-0">
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0"
+          aria-label={t("files.openNamed", { name: file.name })}
+        >
           <img
             src={href}
-            alt={file.name}
+            alt=""
             loading="lazy"
             onError={() => setGone(true)}
             className="h-12 w-12 rounded object-cover"
@@ -307,7 +347,9 @@ function FileRow({
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm text-ink">{file.name}</span>
-        <span className="truncate text-xs text-muted">{gone ? t("files.gone") : details}</span>
+        <span className="truncate text-xs text-muted" role={gone ? "status" : undefined}>
+          {gone ? t("files.gone") : details}
+        </span>
       </div>
       <a
         href={href}

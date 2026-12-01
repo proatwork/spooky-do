@@ -48,11 +48,24 @@ const uploadQuery = z.object({
  * Captures the first bytes for the preview sniff and counts the rest as they stream past, so the
  * file is never held whole in memory (research R2).
  */
-function sniffing(): { stream: TransformStream<Uint8Array, Uint8Array>; head: () => Uint8Array } {
+function sniffing(declared: number): {
+  stream: TransformStream<Uint8Array, Uint8Array>;
+  head: () => Uint8Array;
+  /** True when the body turned out shorter or longer than announced. */
+  wrongLength: () => boolean;
+} {
   const head = new Uint8Array(SNIFF_BYTES);
   let filled = 0;
+  let seen = 0;
+  let wrongLength = false;
   const stream = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
+      seen += chunk.length;
+      if (seen > declared) {
+        wrongLength = true;
+        controller.error(new Error("The body is longer than announced."));
+        return;
+      }
       if (filled < SNIFF_BYTES) {
         const take = chunk.subarray(0, SNIFF_BYTES - filled);
         head.set(take, filled);
@@ -60,8 +73,23 @@ function sniffing(): { stream: TransformStream<Uint8Array, Uint8Array>; head: ()
       }
       controller.enqueue(chunk);
     },
+    flush(controller) {
+      if (seen !== declared) {
+        wrongLength = true;
+        controller.error(new Error("The body is shorter than announced."));
+      }
+    },
   });
-  return { stream, head: () => head.subarray(0, filled) };
+  return { stream, head: () => head.subarray(0, filled), wrongLength: () => wrongLength };
+}
+
+/** `If-None-Match` as RFC 9110 reads it: `*`, or a list of tags, weak or strong. */
+function matchesEtag(header: string | undefined, etag: string): boolean {
+  if (!header) return false;
+  return header
+    .split(",")
+    .map((tag) => tag.trim().replace(/^W\//, ""))
+    .some((tag) => tag === "*" || tag === etag);
 }
 
 function publish(
@@ -156,45 +184,68 @@ export const attachmentRoutes = new OpenAPIHono<AppEnv>()
       );
     }
     const body = c.req.raw.body;
-    if (!body) throw new AppError("VALIDATION_FAILED", { reason: "lengthRequired" });
+    // An empty file has no body at all.
+    if (!body && declared > 0) {
+      throw new AppError("VALIDATION_FAILED", { reason: "lengthRequired" });
+    }
 
     const id = newId();
     const key = attachmentKey(c.var.scope.workspaceId, id);
     const store = storeFor(c.env, null);
-    const sniff = sniffing();
+    const sniff = sniffing(declared);
+    const discard = () => store.delete(key).catch(() => {});
     try {
-      await store.put(key, body.pipeThrough(sniff.stream), declared);
+      await store.put(key, body ? body.pipeThrough(sniff.stream) : new Uint8Array(0), declared);
     } catch {
-      // The body ended early or ran long: nothing is recorded (spec Edge Cases).
-      await store.delete(key).catch(() => {});
-      throw new AppError("UPLOAD_MISMATCH");
+      await discard();
+      // A body shorter or longer than announced records nothing (spec Edge Cases); anything
+      // else is the store failing.
+      if (sniff.wrongLength()) throw new AppError("UPLOAD_MISMATCH");
+      throw new AppError("STORAGE_UNAVAILABLE");
     }
-    const result = await addBuiltinFile(
-      c.env.DB,
-      c.var.scope,
-      ctx,
-      {
-        id,
-        name: attachmentName(query.name),
-        type: query.type?.trim() || null,
-        previewType: sniffPreviewType(sniff.head()),
-        size: declared,
-        commentId,
-        objectKey: key,
-      },
-      requestVia(c),
-    );
+    let result: Awaited<ReturnType<typeof addBuiltinFile>>;
+    try {
+      result = await addBuiltinFile(
+        c.env.DB,
+        c.var.scope,
+        ctx,
+        {
+          id,
+          name: attachmentName(query.name),
+          type: query.type?.trim() || null,
+          previewType: sniffPreviewType(sniff.head()),
+          size: declared,
+          commentId,
+          objectKey: key,
+        },
+        MAX_FILES_PER_COMMENT,
+        requestVia(c),
+      );
+    } catch (error) {
+      // No row means nothing would ever purge the content: it goes now.
+      await discard();
+      throw error;
+    }
     if (!result.ok) {
-      // Lost the race for the quota, or archived meanwhile: the stored content goes.
-      await store.delete(key);
-      if (result.reason === "quota") {
-        throw new AppError(
-          "STORAGE_QUOTA_EXCEEDED",
-          { quota: ctx.quotaBytes },
-          { quota: formatBytes(ctx.quotaBytes, MESSAGE_LANGUAGE) },
-        );
+      // Lost the race for the quota or the comment, or archived meanwhile: the content goes.
+      await discard();
+      switch (result.reason) {
+        case "quota":
+          throw new AppError(
+            "STORAGE_QUOTA_EXCEEDED",
+            { quota: ctx.quotaBytes },
+            { quota: formatBytes(ctx.quotaBytes, MESSAGE_LANGUAGE) },
+          );
+        case "commentGone":
+          throw new AppError("NOT_FOUND");
+        case "commentFull":
+          throw new AppError("VALIDATION_FAILED", {
+            reason: "tooManyFiles",
+            max: MAX_FILES_PER_COMMENT,
+          });
+        default:
+          throw new AppError("TASK_ARCHIVED");
       }
-      throw new AppError("TASK_ARCHIVED");
     }
     publish(c, "ATTACHMENT_ADDED", { ...ctx, attachmentId: id });
     return c.json({ attachment: result.attachment }, 201);
@@ -222,7 +273,9 @@ export const attachmentRoutes = new OpenAPIHono<AppEnv>()
       "cache-control": "private, no-cache",
       etag,
     });
-    if (c.req.header("if-none-match") === etag) return new Response(null, { status: 304, headers });
+    if (matchesEtag(c.req.header("if-none-match"), etag)) {
+      return new Response(null, { status: 304, headers });
+    }
     let content: ReadableStream | null;
     try {
       content = await storeFor(c.env, file.locationId).read(file.objectKey);

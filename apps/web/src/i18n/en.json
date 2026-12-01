@@ -1314,6 +1314,7 @@
     "removeFailed": "We couldn't remove this file. Try again.",
     "download": "Download",
     "downloadNamed": "Download {{name}}",
+    "openNamed": "Open {{name}}",
     "empty": "No files yet.",
     "usage": "{{used}} of {{quota}} used",
     "gone": "This file is no longer available.",
