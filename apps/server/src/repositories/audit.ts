@@ -60,6 +60,10 @@ export const AUDIT_ACTIONS = [
   "plugin.disabled",
   "plugin.enabled",
   "plugin.secret_regenerated",
+  // Feature 014 data-model.md.
+  "project.public_link_enabled",
+  "project.public_link_disabled",
+  "project.public_link_replaced",
 ] as const satisfies readonly AuditLogEntry["action"][];
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

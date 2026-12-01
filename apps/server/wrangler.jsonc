@@ -48,6 +48,13 @@
       "name": "SENSITIVE_RATE_LIMITER",
       "namespace_id": "1002",
       "simple": { "limit": 10, "period": 60 }
+    },
+    // Feature 014 research R7: public project links, keyed by IP only. One page load makes 2 to 6
+    // calls.
+    {
+      "name": "SHARE_RATE_LIMITER",
+      "namespace_id": "1004",
+      "simple": { "limit": 120, "period": 60 }
     }
   ],
   "durable_objects": {

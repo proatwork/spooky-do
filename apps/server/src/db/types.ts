@@ -26,7 +26,7 @@ export interface Account {
 }
 
 export interface AuditLogEntry {
-  action: "deployment.claimed" | "workspace.created" | "workspace.renamed" | "workspace.archived" | "workspace.restored" | "workspace.auto_join_changed" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.resent" | "invitation.revoked" | "invitation.accepted" | "user.deactivated" | "user.reactivated" | "user.sessions_ended" | "user.password_reset_by_admin" | "deployment_admin.granted" | "deployment_admin.revoked" | "provider.credentials_changed" | "provider.tested" | "provider.enabled" | "provider.disabled" | "settings.domains_changed" | "settings.enforcement_changed" | "email.setup_changed" | "email.tested" | "email.enabled" | "email.disabled" | "template.created" | "template.updated" | "template.deleted" | "template.column_added" | "template.column_updated" | "template.column_removed" | "workflow.settings_changed" | "label.deleted" | "plugin.installed" | "plugin.settings_changed" | "plugin.scopes_approved" | "plugin.uninstalled" | "plugin.replayed" | "plugin.disabled" | "plugin.enabled" | "plugin.secret_regenerated";
+  action: "deployment.claimed" | "workspace.created" | "workspace.renamed" | "workspace.archived" | "workspace.restored" | "workspace.auto_join_changed" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.resent" | "invitation.revoked" | "invitation.accepted" | "user.deactivated" | "user.reactivated" | "user.sessions_ended" | "user.password_reset_by_admin" | "deployment_admin.granted" | "deployment_admin.revoked" | "provider.credentials_changed" | "provider.tested" | "provider.enabled" | "provider.disabled" | "settings.domains_changed" | "settings.enforcement_changed" | "email.setup_changed" | "email.tested" | "email.enabled" | "email.disabled" | "template.created" | "template.updated" | "template.deleted" | "template.column_added" | "template.column_updated" | "template.column_removed" | "workflow.settings_changed" | "label.deleted" | "plugin.installed" | "plugin.settings_changed" | "plugin.scopes_approved" | "plugin.uninstalled" | "plugin.replayed" | "plugin.disabled" | "plugin.enabled" | "plugin.secret_regenerated" | "project.public_link_enabled" | "project.public_link_disabled" | "project.public_link_replaced";
   actor_snapshot: string;
   actor_user_id: string | null;
   at: number;
@@ -34,7 +34,7 @@ export interface AuditLogEntry {
   id: string;
   target_id: string | null;
   target_snapshot: Generated<string>;
-  target_type: "user" | "workspace" | "member" | "invitation" | "provider" | "settings" | "deployment" | "email" | "template" | "label" | "plugin";
+  target_type: "user" | "workspace" | "member" | "invitation" | "provider" | "settings" | "deployment" | "email" | "template" | "label" | "plugin" | "project";
   workspace_id: string | null;
 }
 
@@ -301,6 +301,10 @@ export interface Project {
   key: string;
   name: string;
   next_task_number: Generated<number>;
+  public_enabled_at: number | null;
+  public_enabled_by: string | null;
+  public_token_enc: string | null;
+  public_token_hash: string | null;
   show_subtasks_on_board: Generated<0 | 1>;
   template_id: string;
   updated_at: number;

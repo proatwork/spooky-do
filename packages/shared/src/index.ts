@@ -15,4 +15,5 @@ export * from "./rank";
 export * from "./schemas";
 export * from "./search";
 export * from "./sentences";
+export * from "./sharing";
 export * from "./workflows";
