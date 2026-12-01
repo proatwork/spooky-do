@@ -68,6 +68,8 @@ export const ERROR_STATUS = {
   INSTALLATION_LIMIT: 409,
   PLUGIN_DISABLED: 409,
   UNSAFE_URL: 422,
+  // Feature 015 (contracts/http-api.md "Backups").
+  BACKUP_RUNNING: 409,
   QUERY_BUDGET_EXCEEDED: 429,
   INTERNAL_ERROR: 500,
 } as const;

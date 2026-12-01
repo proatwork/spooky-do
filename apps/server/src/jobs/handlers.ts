@@ -9,6 +9,13 @@ import { clock } from "../ports/clock";
 import { type OutboxMessage, type PluginJob, wakeOutbox } from "../ports/jobs";
 import { failPending } from "../repositories/digests";
 import { hasStaleUndelivered } from "../repositories/outbox";
+import {
+  BACKUP_QUEUE_NAME,
+  type BackupJob,
+  backupBatch,
+  backupRetention,
+  beginBackup,
+} from "./backups";
 import { type EmailJob, scanDigests, sendDigest } from "./digests";
 import { drainOutbox } from "./outbox-drain";
 import { pluginBatch, pluginCron } from "./plugins";
@@ -40,7 +47,7 @@ export const INTERNAL_SEND_ERROR =
 /** Feature 011: the plugin queue's name in wrangler.jsonc (research R7). */
 export const PLUGIN_QUEUE_NAME = "ppm-plugins";
 
-export type QueueMessage = OutboxMessage | EmailJob | WorkflowJob | PluginJob;
+export type QueueMessage = OutboxMessage | EmailJob | WorkflowJob | PluginJob | BackupJob;
 
 export async function queue(batch: MessageBatch<QueueMessage>, workerEnv: Env): Promise<void> {
   if (batch.queue === EMAIL_QUEUE_NAME) {
@@ -54,6 +61,10 @@ export async function queue(batch: MessageBatch<QueueMessage>, workerEnv: Env): 
   }
   if (batch.queue === PLUGIN_QUEUE_NAME) {
     await pluginBatch(batch as MessageBatch<PluginJob>, workerEnv);
+    return;
+  }
+  if (batch.queue === BACKUP_QUEUE_NAME) {
+    await backupBatch(batch as MessageBatch<BackupJob>, workerEnv);
     return;
   }
   // Outbox consumer: wake-ups are idempotent, so one drain serves the whole batch.
@@ -95,6 +106,9 @@ async function emailBatch(batch: MessageBatch<EmailJob>, workerEnv: Env): Promis
 export async function scheduled(controller: ScheduledController, workerEnv: Env): Promise<void> {
   if (controller.cron === RETENTION_CRON) {
     await runRetention(workerEnv);
+    // Feature 015 FR-001, FR-005: then the backups' own retention, then tonight's backup.
+    await backupRetention(workerEnv, clock().now());
+    await beginBackup(workerEnv, "schedule");
     return;
   }
   // Cron only enqueues work (constitution I, IV).

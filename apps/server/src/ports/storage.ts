@@ -36,3 +36,32 @@ export function r2AvatarStore(bucket: R2Bucket): AvatarStore {
     },
   };
 }
+
+/** Storage port for database backups (feature 015 research R4). */
+export interface BackupStore {
+  /** Writes one piece with its length known up front. */
+  put(key: string, body: Uint8Array): Promise<void>;
+  /** The piece's bytes as a stream, or null when it is gone. */
+  get(key: string): Promise<ReadableStream | null>;
+  delete(keys: readonly string[]): Promise<void>;
+}
+
+/** R2 deletes at most this many keys per call. */
+const R2_DELETE_MAX_KEYS = 1000;
+
+export function r2BackupStore(bucket: R2Bucket): BackupStore {
+  return {
+    async put(key, body) {
+      await bucket.put(key, body, { httpMetadata: { contentType: "application/gzip" } });
+    },
+    async get(key) {
+      const object = await bucket.get(key);
+      return object?.body ?? null;
+    },
+    async delete(keys) {
+      for (let i = 0; i < keys.length; i += R2_DELETE_MAX_KEYS) {
+        await bucket.delete(keys.slice(i, i + R2_DELETE_MAX_KEYS));
+      }
+    },
+  };
+}

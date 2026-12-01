@@ -25,7 +25,11 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [{ "binding": "AVATARS", "bucket_name": "ppm-avatars" }],
+  "r2_buckets": [
+    { "binding": "AVATARS", "bucket_name": "ppm-avatars" },
+    // Feature 015: daily database backups (specs/015-ops-backups research R1).
+    { "binding": "BACKUPS", "bucket_name": "ppm-backups" }
+  ],
   // Coarse flood guard on /api/auth, keyed by cf-connecting-ip and path (constitution VII,
   // research R8). Generous, because a whole office behind one NAT address shares it.
   // The per-account sign-in lockout is separate (src/auth/lockout.ts).
@@ -88,7 +92,8 @@
       { "binding": "EVENTS", "queue": "ppm-events" },
       { "binding": "EMAIL_QUEUE", "queue": "ppm-email" },
       { "binding": "WORKFLOW_QUEUE", "queue": "ppm-workflow" },
-      { "binding": "PLUGIN_QUEUE", "queue": "ppm-plugins" }
+      { "binding": "PLUGIN_QUEUE", "queue": "ppm-plugins" },
+      { "binding": "BACKUP_QUEUE", "queue": "ppm-backups" }
     ],
     "consumers": [
       {
@@ -124,6 +129,17 @@
         "max_retries": 3,
         "max_concurrency": 5,
         "dead_letter_queue": "ppm-plugins-dlq"
+      },
+      // Feature 015 research R3: one backup step at a time; the job records the last attempt's
+      // failure itself, so max_retries matches BACKUP_STEP_MAX_ATTEMPTS.
+      {
+        "queue": "ppm-backups",
+        "max_batch_size": 1,
+        "max_batch_timeout": 0,
+        "max_retries": 5,
+        "retry_delay": 60,
+        "max_concurrency": 1,
+        "dead_letter_queue": "ppm-backups-dlq"
       }
     ]
   },

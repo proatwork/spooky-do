@@ -44,6 +44,8 @@
   - Sign-in sessions and verification codes, so a leaked backup can't sign anyone in. People
     sign in again after a restore.
   - Sign-in lockout counters, which are short-lived.
+  - The list of backups itself: a backup would record itself as still running. A restored
+    database starts with an empty list, and older pieces stay in the bucket.
   - The search index's internal tables, which are rebuilt.
 
   Passwords are kept as their hashes. Plugin secrets are kept encrypted with `SECRETS_KEY`, so

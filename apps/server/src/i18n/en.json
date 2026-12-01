@@ -60,7 +60,8 @@
     "PLUGIN_DISABLED": "This is turned off. Turn it on first.",
     "UNSAFE_URL": "This address can't receive webhooks. Use a public https address.",
     "STORAGE_FULL": "This plugin's storage is full.",
-    "QUERY_BUDGET_EXCEEDED": "This request did more work than a plugin is allowed in one call."
+    "QUERY_BUDGET_EXCEEDED": "This request did more work than a plugin is allowed in one call.",
+    "BACKUP_RUNNING": "A backup is running."
   },
   "pluginErrors": {
     "FORBIDDEN": "This plugin isn't allowed to do that.",
@@ -100,6 +101,11 @@
       "weekly": "weekly",
       "profileLink": "Your profile",
       "unsubscribeLink": "Unsubscribe"
+    },
+    "backupFailed": {
+      "subject": "The {{appName}} backup failed",
+      "body": "A backup started at {{time}} didn't finish: {{reason}}",
+      "button": "Open Backups"
     }
   },
   "providerTest": {

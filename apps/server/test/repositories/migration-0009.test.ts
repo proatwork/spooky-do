@@ -52,7 +52,7 @@ describe("0009_plugins.sql", () => {
     await expect(insert("plugin.exploded", "plugin").run()).rejects.toThrow(
       /CHECK constraint failed/,
     );
-    // 0010 and 0011 add the 012 and 014 actions on top of 0009's.
+    // 0010–0012 add the 012, 014 and 015 actions on top of 0009's.
     const addedLater = new Set([
       "plugin.disabled",
       "plugin.enabled",
@@ -60,6 +60,8 @@ describe("0009_plugins.sql", () => {
       "project.public_link_enabled",
       "project.public_link_disabled",
       "project.public_link_replaced",
+      "backup.started",
+      "backup.downloaded",
     ]);
     expect(new Set(await checkList("audit_log_entry", "action"))).toEqual(
       new Set(AUDIT_ACTIONS.filter((a) => !addedLater.has(a))),

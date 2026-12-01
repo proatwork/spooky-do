@@ -7,6 +7,7 @@ export * from "./errors";
 export * from "./event-details";
 export * from "./live";
 export * from "./notifications";
+export * from "./ops";
 export * from "./outbound-url";
 export * from "./plugin-events";
 export * from "./plugins";
