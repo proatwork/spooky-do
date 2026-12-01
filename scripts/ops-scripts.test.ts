@@ -102,12 +102,12 @@ describe("backup:verify", () => {
   });
 
   it("reports more rows than recorded as a problem, fewer as a warning", () => {
-    const more = text.replace(/"task":2/, '"task":1');
+    const more = text.replace(/"task":3/, '"task":2');
     assert.match(
       verifyBackupText(more).problems.join("\n"),
-      /task: 2 rows, but the backup recorded 1/,
+      /task: 3 rows, but the backup recorded 2/,
     );
-    const fewer = text.replace(/"task":2/, '"task":3');
+    const fewer = text.replace(/"task":3/, '"task":4');
     assert.deepEqual(verifyBackupText(fewer).problems, []);
     assert.match(
       verifyBackupText(fewer).warnings.join("\n"),
