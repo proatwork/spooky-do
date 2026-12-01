@@ -101,10 +101,11 @@
   - They paste a Dropbox link. When the deployment admin has entered a Dropbox app key in
     Admin → Files, they can also choose files with Dropbox's picker.
   - Only links on Dropbox's own addresses are accepted.
-- **A Dropbox link shows as a file row** with the Dropbox icon, its name, its size when the
-  picker gave one, and "Open in Dropbox". PPM never fetches the file. Whether a reader can open it
-  depends on Dropbox's sharing settings, and the row says so: "Opens in Dropbox. Dropbox decides
-  who can see it."
+- **A Dropbox link shows as a file row** with a plain link icon, its name, the label "Dropbox
+  link", its size when the picker gave one, and "Open link". It uses no Dropbox logo: Dropbox's
+  brand rules allow approved logos only. PPM never fetches the file. Whether a reader can open it
+  depends on Dropbox's sharing settings, and the row says so: "Dropbox decides who can open this
+  file."
 - **Dropbox links follow the same rules as files** for who can add and remove them, for archived
   tasks, activity and events. They don't count toward any quota.
 
@@ -137,7 +138,10 @@
   carry IDs only, like every event. The webhook payload adds the file's name, size and type and the
   link to the task, never the content, a download link or the Dropbox link (constitution XIV).
   `comment.created` gains `parentId`
-  (null for a top-level comment). Plugins get a new read scope for file details, not contents.
+  (null for a top-level comment). Plugins read a file's name, size and type through the event's
+  details with `tasks:read`, which they need for the task anyway. There is no new scope, so
+  existing webhooks don't need their scopes approved again. No plugin can read a file's
+  content.
 - **Public share pages (014)** never show files. An attached image in a shared description shows
   as "Image" in plain text.
 - **Live.** New files, removals, replies, reactions and resolved threads appear for others
@@ -352,7 +356,7 @@ the switch still downloads. Check that a failing test refuses to save.
 ### User Story 9 - Attach a Dropbox link (Priority: P2)
 
 The brand guidelines live in Dropbox. Ana chooses "Add Dropbox link" on ONB-12 and pastes the
-link. It appears among the task's files with the Dropbox icon. Bo opens it in Dropbox.
+link. It appears among the task's files as a Dropbox link. Bo opens it in Dropbox.
 
 **Why this priority**: teams already keep big or shared files in Dropbox, and copying them into
 PPM would split the truth.
@@ -363,7 +367,7 @@ link to another host is refused, and check that webhook payloads leave the link 
 **Acceptance Scenarios**:
 
 1. **Given** a live task, **When** a Member pastes a Dropbox link, **Then** it shows as a row with
-   the Dropbox icon, the file's name and "Open in Dropbox".
+   a link icon, the file's name, "Dropbox link" and "Open link".
 2. **Given** a link that isn't on Dropbox's addresses, **Then** it's refused with "That isn't a
    Dropbox link."
 3. **Given** the deployment admin has entered a Dropbox app key, **Then** "Choose from Dropbox"
@@ -392,7 +396,7 @@ link to another host is refused, and check that webhook payloads leave the link 
 - **A file named `invoice.pdf` that is really an HTML page**: it is shown and downloaded as a
   file, never opened as a page.
 - **An image that claims to be PNG but isn't**: no preview, shown as a row.
-- **Leaving the comment box with uploads running** asks before discarding, like typed text.
+- **Closing the task while uploads run**: unfinished uploads stop, and nothing is attached.
 - **Removing a file that is quoted in a reply's text**: the reply shows "File removed".
 - **Reactions on a deleted comment**: the placeholder shows none; they're kept only for counting
   until the comment is gone.
@@ -512,7 +516,7 @@ on one task.
 | Download a file | 2 |
 | List a task's files | 2 |
 | Remove a file | 5 |
-| Timeline page with replies, reactions and thread states | 4 |
+| Timeline page with replies, reactions and thread states | 5 |
 | Add or remove a reaction | 3 |
 | Resolve or reopen a thread | 3 |
 | Look up task references (one batch per text) | 2 |
@@ -558,7 +562,7 @@ on one task.
 | Dropbox | Members, Admins | Button | "Add Dropbox link", "Choose from Dropbox" |
 | Dropbox app key | Deployment admins | Admin → Files | "Dropbox app key" |
 | Not Dropbox | Members, Admins | Form | "That isn't a Dropbox link." |
-| Dropbox row | Everyone who sees the task | File row | "Open in Dropbox", "Opens in Dropbox. Dropbox decides who can see it." |
+| Dropbox row | Everyone who sees the task | File row | "Dropbox link", "Open link", "Dropbox decides who can open this file." |
 
 All other wording follows `GLOSSARY.md`. New terms: Attachment (shown as "file"), Reply, Reaction,
 Resolved thread.
@@ -589,7 +593,8 @@ Resolved thread.
 - **Constitution II** says attachments go to R2. Constitution I already allows "any
   S3-compatible API" behind the storage port. The plan proposes a PATCH amendment that names
   connected buckets for attachments, for the owner to approve.
-- **Dropbox's picker** is Dropbox's own script, loaded only when an app key is set. The page's
-  content security policy allows it only then.
+- **Dropbox's picker** is Dropbox's own script. It runs in the app's pages, and it is loaded
+  only when an app key is set and someone opens the picker. The app has no content security
+  policy yet. Adding one is a separate hardening item.
 - **Comment search, file versions, image editing and virus scanning** are out of scope.
 - **MCP (013)** isn't built, so files and replies aren't reachable through MCP yet.
