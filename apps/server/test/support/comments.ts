@@ -17,6 +17,23 @@ export interface ApiComment {
   deletedAt: number | null;
   deletedBy: string | null;
   mentions: string[];
+  attachmentIds: string[];
+  parentId: string | null;
+  resolved: { by: string; at: number } | null;
+  reactions: { emoji: string; userIds: string[] }[];
+}
+
+/** Replies to a comment, as the reply box sends it (feature 008 FR-013). */
+export function postReply(
+  t: Team,
+  ref: string,
+  parentId: string,
+  body: string,
+  as: TestUser = t.member,
+) {
+  return call(
+    req(commentsPath(t, ref), { method: "POST", cookie: as.cookie, body: { body, parentId } }),
+  );
 }
 
 export const commentsPath = (t: Pick<Team, "workspaceId">, ref: string) =>

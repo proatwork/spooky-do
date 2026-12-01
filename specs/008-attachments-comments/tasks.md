@@ -164,7 +164,7 @@ owner approved on 2026-12-01.
 
 ## Phase 4: US2 Images in comments and descriptions (P1)
 
-- [ ] T013 [US2] Server:
+- [x] T013 [US2] Server:
   - files on comments (`?commentId=`);
   - composer `draft` uploads (`attachment.status` `draft`, no `comment_id`);
   - `POST …/comments` claims `attachmentIds` in its batch (`VALIDATION_FAILED` for drafts that
@@ -176,10 +176,10 @@ owner approved on 2026-12-01.
     (US1 review).
 
   Comment shapes gain `attachmentIds`. Tests are in `apps/server/test/routes/comment-attachments.test.ts`.
-- [ ] T014 [US2] `redactImages` in `packages/shared/src/sharing.ts`, applied wherever
+- [x] T014 [US2] `redactImages` in `packages/shared/src/sharing.ts`, applied wherever
   `apps/server/src/repositories/share.ts` redacts mentions (R15). Tests in
   `packages/shared/test/sharing.test.ts` and `apps/server/test/routes/share.test.ts`.
-- [ ] T015 [US2] Web:
+- [x] T015 [US2] Web:
   - paste and drop into `MentionTextarea`/`CommentComposer.tsx` and the description editor
     (`InlineMarkdown`): upload, then put `![name](attachment:<id>)` at the cursor, with posting
     and saving disabled while uploads run;
@@ -192,7 +192,7 @@ owner approved on 2026-12-01.
 
 ## Phase 5: US3 Reply to a comment (P2)
 
-- [ ] T016 [US3] Server:
+- [x] T016 [US3] Server:
   - `createComment` takes `parentId`. A reply to a reply is stored with its top-level parent,
     and the parent must be on the same task (`comment.parent_id`, data-model.md). The reply
     clears the parent's `resolved_*`.
@@ -208,7 +208,7 @@ owner approved on 2026-12-01.
     replies (FR-018). Deleting a comment deletes its reactions.
 
   Tests: timeline shape, deep links, notifications, budgets.
-- [ ] T017 [US3] Web:
+- [x] T017 [US3] Web:
   - replies indented under their comment, with "Reply";
   - "Quote" from a selection and from the menu;
   - the "Comment deleted" placeholder heading a thread that still has replies;
@@ -220,16 +220,16 @@ owner approved on 2026-12-01.
 
 ## Phase 6: US4 Task references show what they point to (P2)
 
-- [ ] T018 [US4] `GET …/task-refs` in `apps/server/src/routes/task-refs.ts`, with at most 50
+- [x] T018 [US4] `GET …/task-refs` in `apps/server/src/routes/task-refs.ts`, with at most 50
   references in one batch. It returns only visible live tasks. Add it to the scope map
   (`tasks:read`) and the matrix. Tests and budget.
-- [ ] T019 [US4] Web: the chip rule in `apps/web/src/components/ui/markdown-rules.ts`, which
+- [x] T019 [US4] Web: the chip rule in `apps/web/src/components/ui/markdown-rules.ts`, which
   skips code. Add a `useTaskRefs(text)` hook with react-query, render the chips in
   `MarkdownView`, and navigate in-app. jsdom tests.
 
 ## Phase 7: US8 Keep files in the company's own bucket (P2)
 
-- [ ] T020 [US8] The S3 adapter in `apps/server/src/attachments/s3-store.ts` (R1) uses
+- [x] T020 [US8] The S3 adapter in `apps/server/src/attachments/s3-store.ts` (R1) uses
   `aws4fetch` with path-style addresses, `presignPut` (signed `content-type`, 15 min) and
   `probeCors`. Tests run against an in-process fake S3 on an injected `fetch`, in
   `apps/server/test/attachments/s3-store.test.ts`, plus the AWS SigV4 example test (R1b). They
@@ -238,17 +238,17 @@ owner approved on 2026-12-01.
   - presign parameters;
   - errors mapped to `STORAGE_UNAVAILABLE`;
   - the CORS probe outcomes.
-- [ ] T021 [US8] Direct uploads (R3):
+- [x] T021 [US8] Direct uploads (R3):
   - `POST …/attachments/uploads` creates a `pending` row (`attachment.location_id`);
   - `POST …/attachments/{id}/complete` runs the head and size check, the ranged sniff and the
     ready batch, and deletes on `UPLOAD_MISMATCH`.
 
   Downloads read from the file's own location. Tests cover the fake S3, abandoned uploads,
   mismatches and a pre-switch file still downloading.
-- [ ] T021b [US8] `pnpm test:s3` (R1b): an integration test of the direct-upload flow against
+- [x] T021b [US8] `pnpm test:s3` (R1b): an integration test of the direct-upload flow against
   Floci at `S3_TEST_ENDPOINT` (default `http://localhost:55000`), skipped with a message when
   Floci isn't reachable. It includes the "Test connection" CORS probe, allowed and refused.
-- [ ] T022 [US8] Migration `0015_storage_audit.sql` (the audit-log rebuild for
+- [x] T022 [US8] Migration `0015_storage_audit.sql` (the audit-log rebuild for
   `storage.location_changed` and `storage.limits_changed`), with its codegen override,
   `AUDIT_ACTIONS`, the 0009 test list, a migration test and the completeness test. Then the admin
   storage routes in `apps/server/src/routes/admin/storage.ts`:
@@ -262,7 +262,7 @@ owner approved on 2026-12-01.
   Retention deletes retired locations that have no files. Failed bucket calls in T021 and here
   record `storage_location.last_error`/`last_error_at`, and a success clears them. Tests cover roles, a failing test
   refusing the save, and that the secret never appears in answers.
-- [ ] T023 [US8] Web: `apps/web/src/routes/_app/admin/files.tsx` and an "Files" entry in
+- [x] T023 [US8] Web: `apps/web/src/routes/_app/admin/files.tsx` and an "Files" entry in
   `AdminNav`:
   - the location, the bucket form, "Test connection" with the failed step, "Save" (disabled until
     the test passes), the previous locations, and the limits;
@@ -274,37 +274,37 @@ owner approved on 2026-12-01.
 
 ## Phase 8: US9 Attach a Dropbox link (P2)
 
-- [ ] T024 [US9] `POST …/attachments/links` (R13) checks the link with `isDropboxLink`
+- [x] T024 [US9] `POST …/attachments/links` (R13) checks the link with `isDropboxLink`
   (`attachment.url`, `attachment.kind` `dropbox`, `attachment.size` null) and uses the name or
   the last path segment. It has no quota and writes the change event. Decide here whether
   plugins reading `GET …/attachments` (`tasks:read`) may see a Dropbox row's `url`: FR-030 keeps
   it out of events and payloads, so the likely answer is to leave it out for plugin callers (US1
   review). Tests check that the link
   is returned to members and never to public pages.
-- [ ] T025 [US9] Web: "Add Dropbox link" with link and name fields (the name is filled from the
+- [x] T025 [US9] Web: "Add Dropbox link" with link and name fields (the name is filled from the
   link), and a row with a link icon, "Dropbox link", "Open link" and the explanation. jsdom
   tests.
 
 ## Phase 9: US5 Reactions (P3)
 
-- [ ] T026 [US5] `PUT`/`DELETE …/comments/{id}/reactions/{emoji}` (`comment_reaction.emoji` in
+- [x] T026 [US5] `PUT`/`DELETE …/comments/{id}/reactions/{emoji}` (`comment_reaction.emoji` in
   `REACTIONS`). Members and Admins only, refused on archived tasks. Send the live message
   without a change event. Tests and budgets.
-- [ ] T027 [US5] Web: the reaction bar, "Add reaction" with the six, toggling, and a tooltip with
+- [x] T027 [US5] Web: the reaction bar, "Add reaction" with the six, toggling, and a tooltip with
   names. jsdom tests.
 
 ## Phase 10: US6 Resolve a thread (P3)
 
-- [ ] T028 [US6] `PUT`/`DELETE …/comments/{id}/resolved` (`comment.resolved_at`/`resolved_by`)
+- [x] T028 [US6] `PUT`/`DELETE …/comments/{id}/resolved` (`comment.resolved_at`/`resolved_by`)
   refuses replies, writes the hidden change events and sends the live message. It sets `resolved_at` and `resolved_by`
   together and clears them together (no table check can, see T016). Tests check that
   a reply reopens the thread, and the budgets.
-- [ ] T029 [US6] Web: the folded line "{actor} resolved a thread by {author}" with the reply
+- [x] T029 [US6] Web: the folded line "{actor} resolved a thread by {author}" with the reply
   count, and "Show" and "Reopen". jsdom tests.
 
 ## Phase 11: US7 Integrations hear about files (P3)
 
-- [ ] T030 [US7] Plugin events:
+- [x] T030 [US7] Plugin events:
   - `attachment.added` and `attachment.removed` set to `fires` in
     `packages/shared/src/plugin-events.ts`, with data `{taskId, attachmentId, commentId}`;
   - `deriveEvents` cases;
@@ -314,18 +314,18 @@ owner approved on 2026-12-01.
   - regenerate `docs/plugins/REFERENCE.md`.
 
   Tests check the IDs-only data and that the details never carry the Dropbox address.
-- [ ] T031 [US7] Webhooks plugin: an `attachment` block in `plugins/webhooks/src/payload.ts` and
+- [x] T031 [US7] Webhooks plugin: an `attachment` block in `plugins/webhooks/src/payload.ts` and
   `build.ts`, both events in `manifest.ts`, and the README. Plugin tests.
 
 ## Phase 12: Polish
 
-- [ ] T032 Docs:
+- [x] T032 Docs:
   - `docs/self-hosting.md`: Files, the built-in limits, connecting a bucket with a CORS example,
     and backups of a connected bucket;
   - `docs/plugins/GUIDE.md`: attachment events and details;
   - `MANUAL.md` if commands changed;
   - `docs/webhooks.md`: the "File attached" payload.
-- [ ] T033 Full gates:
+- [x] T033 Full gates:
   - check, typecheck, build;
   - `openapi:check`, `i18n:check`, `plugins:docs:check`, `db:types --verify`;
   - `upgrade:test`, `test:scripts`;

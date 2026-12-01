@@ -284,6 +284,54 @@
       ],
       "description": "`comment.created` only."
     },
+    "attachment": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "file",
+                "dropbox"
+              ],
+              "description": "A stored file, or a link to a Dropbox file."
+            },
+            "name": {
+              "type": "string"
+            },
+            "size": {
+              "description": "Bytes; null for a Dropbox link.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "description": "The type the uploader's browser gave, if any.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name",
+            "size",
+            "type"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`attachment.added` and `attachment.removed` only. Never the content, a download address or the Dropbox link; `url` opens the task."
+    },
     "summary": {
       "type": "string",
       "description": "One plain-English sentence saying what happened."
@@ -307,6 +355,7 @@
     "data",
     "task",
     "comment",
+    "attachment",
     "summary",
     "url"
   ],

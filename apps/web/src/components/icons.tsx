@@ -30,6 +30,7 @@ import {
   GripVertical,
   Inbox,
   Kanban,
+  Link,
   List,
   ListChecks,
   type LucideIcon,
@@ -104,6 +105,8 @@ export const AttachIcon = icon(Paperclip);
 export const FileIcon = icon(FileText);
 export const DownloadIcon = icon(Download);
 export const RemoveIcon = icon(Trash2);
+/** A Dropbox link: a plain link mark, never Dropbox's logo (research R13). */
+export const LinkIcon = icon(Link);
 
 const PRIORITY_ICONS = [Minus, SignalLow, SignalMedium, SignalHigh, OctagonAlert] as const;
 

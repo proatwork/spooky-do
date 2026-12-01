@@ -11,8 +11,11 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   createCommentOptimistically,
+  createReply,
   deleteCommentOptimistically,
   editCommentOptimistically,
+  reactToComment,
+  resolveThread,
 } from "../../lib/comments";
 import { taskLink } from "../../lib/links";
 import { meQuery } from "../../lib/me";
@@ -108,7 +111,10 @@ export function Timeline({
   const hasComments = entries.some((e) => e.kind === "comment");
   const highlighted = useHighlight(
     highlight?.eventId,
-    entries.some((e) => e.id === highlight?.eventId),
+    // A reply's link highlights the reply inside its thread (feature 008 research R6).
+    entries.some(
+      (e) => e.id === highlight?.eventId || e.replies?.some((r) => r.id === highlight?.eventId),
+    ),
     onHighlightShown,
   );
 
@@ -154,8 +160,16 @@ export function Timeline({
               <TimelineEntry
                 key={entry.id}
                 entry={entry}
-                highlighted={entry.id === highlighted}
+                highlightedId={highlighted}
                 commentLink={(e) => taskLink(workspaceId, taskRef, e)}
+                uploadsTo={{ workspaceId, taskRef }}
+                onReply={async (parentId, text, attachmentIds) => {
+                  await createReply(queryClient, place, parentId, text, attachmentIds);
+                }}
+                onReact={(commentId, emoji, on) =>
+                  reactToComment(queryClient, place, commentId, emoji, on)
+                }
+                onResolve={(commentId, on) => resolveThread(queryClient, place, commentId, on)}
                 ctx={ctx}
                 mentions={mentions}
                 people={people}
@@ -194,8 +208,9 @@ export function Timeline({
       ) : me ? (
         <CommentComposer
           people={people}
-          onSubmit={async (text) => {
-            await createCommentOptimistically(queryClient, place, me.user, text);
+          uploadsTo={{ workspaceId, taskRef }}
+          onSubmit={async (text, attachmentIds) => {
+            await createCommentOptimistically(queryClient, place, me.user, text, attachmentIds);
           }}
         />
       ) : null}

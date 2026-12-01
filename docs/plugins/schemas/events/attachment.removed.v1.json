@@ -7,10 +7,18 @@
     },
     "attachmentId": {
       "type": "string"
+    },
+    "commentId": {
+      "description": "The comment it was on; null for the task's own files.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [
     "taskId",
-    "attachmentId"
+    "attachmentId",
+    "commentId"
   ]
 }

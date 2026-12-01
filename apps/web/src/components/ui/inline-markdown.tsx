@@ -3,18 +3,33 @@
  * Preview tabs, saved when focus leaves the editor or with Ctrl+Enter, Escape cancels. Rendered
  * with raw HTML off and link validation (research R12), so a description can't inject markup.
  * Comments render through the same `MarkdownView` (feature 004 research R11), which also turns
- * mention tokens into links to the person's row on the member list (research R6).
+ * mention tokens into links to the person's row on the member list (research R6). Images show only
+ * when they are the task's own live files (feature 008 FR-012, research R5).
  */
-import { MENTION_PATTERN } from "@ppm/shared";
+import { attachmentContentPath, attachmentIdFromSrc, MENTION_PATTERN } from "@ppm/shared";
 import { useRouter } from "@tanstack/react-router";
 import MarkdownIt from "markdown-it";
-import { type MouseEvent, useEffect, useId, useMemo, useState } from "react";
+import {
+  createContext,
+  type MouseEvent,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
+import { useTaskRefs } from "../../lib/task-refs";
+import { useTextUploads, withoutPlaceholders } from "../../lib/text-uploads";
 import { Button } from "./button";
 import { CONTROL_CLASS, ErrorText, LABEL_CLASS } from "./field";
+import { type ChipTask, type TaskRefContext, taskRefPlugin } from "./markdown-rules";
 import { useSaveOnUnmount } from "./save-on-unmount";
+import { TextUploadList } from "./text-upload-list";
 
 const markdown = new MarkdownIt({ html: false, linkify: true, breaks: true });
+markdown.use(taskRefPlugin);
 // `mention:` is only ever a mention token (below); a malformed one stays text, not a link.
 const defaultValidateLink = markdown.validateLink.bind(markdown);
 markdown.validateLink = (url) => !/^\s*mention:/i.test(url) && defaultValidateLink(url);
@@ -79,8 +94,61 @@ markdown.renderer.rules.mention = (tokens, idx, _options, rawEnv) => {
   return link + former;
 };
 
-export function renderMarkdown(source: string, mentions?: MentionContext): string {
-  return markdown.render(source, { ...mentions } as Record<string, unknown>);
+/**
+ * The files images in a text may show (feature 008 FR-012): the task's live files, its comments'
+ * included, by ID. Null while they load, so nothing reads as removed before the list arrives.
+ */
+export interface AttachmentImages {
+  workspaceId: string;
+  files: Readonly<Record<string, { name: string; previewType: string | null }>> | null;
+  /** "File removed", from the catalogue. */
+  removed: string;
+}
+
+/** Provided around a task's texts; without it, attached images show their names as text. */
+export const AttachmentImagesContext = createContext<AttachmentImages | null>(null);
+
+const escapeHtml = (text: string) => markdown.utils.escapeHtml(text);
+const PLAIN_LINK = 'target="_blank" rel="noopener noreferrer"';
+
+/**
+ * Images (research R5): an `attachment:` ID among the task's files shows the file, a preview for
+ * the four image types and a download link otherwise; one that isn't shows "File removed". Every
+ * other source becomes a plain link, never loaded, so no image can track a reader.
+ */
+markdown.renderer.rules.image = (tokens, idx, options, rawEnv, self) => {
+  const token = tokens[idx];
+  if (!token) return "";
+  const src = String(token.attrGet("src") ?? "");
+  const alt = self.renderInlineAsText(token.children ?? [], options, rawEnv);
+  const images = (rawEnv as { attachments?: AttachmentImages } | undefined)?.attachments;
+  const id = attachmentIdFromSrc(src);
+  if (id) {
+    if (!images?.files) return `<span class="text-muted">${escapeHtml(alt)}</span>`;
+    const file = images.files[id];
+    if (!file) {
+      return `<span class="text-muted italic" data-file-removed="">${escapeHtml(images.removed)}</span>`;
+    }
+    const href = escapeHtml(attachmentContentPath(images.workspaceId, id));
+    if (file.previewType) {
+      return `<a href="${href}" ${PLAIN_LINK} class="inline-block"><img src="${href}" alt="${escapeHtml(alt)}" loading="lazy" class="my-1 max-h-96 max-w-full rounded-md"></a>`;
+    }
+    return `<a href="${href}" download="${escapeHtml(file.name)}">${escapeHtml(alt || file.name)}</a>`;
+  }
+  if (/^https?:/i.test(src)) {
+    return `<a href="${escapeHtml(src)}" ${PLAIN_LINK}>${escapeHtml(alt || src)}</a>`;
+  }
+  // An upload's placeholder, or a source that is neither: its words only.
+  return `<span class="text-muted">${escapeHtml(alt)}</span>`;
+};
+
+export function renderMarkdown(
+  source: string,
+  mentions?: MentionContext,
+  attachments?: AttachmentImages | null,
+  taskRefs?: TaskRefContext,
+): string {
+  return markdown.render(source, { ...mentions, attachments, taskRefs } as Record<string, unknown>);
 }
 
 export function MarkdownView({
@@ -91,11 +159,25 @@ export function MarkdownView({
   /** Renders mention tokens as links with the people's current names. */
   mentions?: MentionContext;
 }) {
-  const html = useMemo(() => renderMarkdown(source, mentions), [source, mentions]);
+  const attachments = useContext(AttachmentImagesContext);
+  // Chips need a workspace to look in: a task's texts have one, public pages don't (research R15).
+  const workspaceId = attachments?.workspaceId ?? null;
+  const tasks = useTaskRefs(workspaceId, source);
+  const html = useMemo(() => {
+    const taskRefs: TaskRefContext | undefined = workspaceId
+      ? {
+          workspaceId,
+          tasks: tasks as Readonly<Record<string, ChipTask>> | null,
+          origin: window.location.origin,
+        }
+      : undefined;
+    return renderMarkdown(source, mentions, attachments, taskRefs);
+  }, [source, mentions, attachments, workspaceId, tasks]);
   const router = useRouter({ warn: false });
   // Mention links stay inside the app instead of reloading the page.
   function onClick(e: MouseEvent<HTMLDivElement>) {
-    const link = (e.target as HTMLElement).closest?.("a[data-mention]");
+    // Mentions and task chips open inside the app.
+    const link = (e.target as HTMLElement).closest?.("a[data-mention], a[data-task-ref]");
     if (!link || !router || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
       return;
     }
@@ -121,12 +203,15 @@ export function InlineMarkdown({
   onSave,
   readOnly = false,
   maxLength,
+  uploads: target = null,
 }: {
   label: string;
   value: string;
   onSave: (value: string) => Promise<void>;
   readOnly?: boolean;
   maxLength?: number;
+  /** Where pasted and dropped files go: the task's files (feature 008 FR-011). */
+  uploads?: { workspaceId: string; taskRef: string } | null;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -135,6 +220,10 @@ export function InlineMarkdown({
   const [draft, setDraft] = useState(value);
   const [shown, setShown] = useState(value);
   const [error, setError] = useState<string | null>(null);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const uploads = useTextUploads({ target, draft: false, textarea, setText: setDraft });
+  /** A save asked for while files upload waits for them (FR-011). */
+  const [saveWhenDone, setSaveWhenDone] = useState(false);
 
   useEffect(() => {
     if (!editing) {
@@ -144,9 +233,14 @@ export function InlineMarkdown({
   }, [value, editing]);
 
   // Closing the task drawer mid-edit keeps the edit, as leaving the editor does (feature 005).
-  useSaveOnUnmount(editing, draft, value, onSave, true);
+  useSaveOnUnmount(editing, withoutPlaceholders(draft), value, onSave, true);
 
   async function save() {
+    if (uploads.busy) {
+      setSaveWhenDone(true);
+      return;
+    }
+    setSaveWhenDone(false);
     setEditing(false);
     setTab("write");
     if (draft === value) return;
@@ -160,6 +254,11 @@ export function InlineMarkdown({
       setError(e instanceof Error && e.message ? e.message : t("tasks.saveFailed"));
     }
   }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the last upload ends.
+  useEffect(() => {
+    if (saveWhenDone && !uploads.busy) void save();
+  }, [saveWhenDone, uploads.busy]);
 
   const header = (
     <div className="flex items-center justify-between gap-2">
@@ -213,6 +312,7 @@ export function InlineMarkdown({
       </div>
       {tab === "write" ? (
         <textarea
+          ref={textarea}
           aria-labelledby={`${id}-label`}
           // biome-ignore lint/a11y/noAutofocus: the person just asked to edit this field.
           autoFocus
@@ -220,11 +320,15 @@ export function InlineMarkdown({
           value={draft}
           maxLength={maxLength}
           onChange={(e) => setDraft(e.target.value)}
+          {...(target
+            ? { onPaste: uploads.onPaste, onDrop: uploads.onDrop, onDragOver: uploads.onDragOver }
+            : {})}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void save();
             if (e.key === "Escape") {
               // Cancels the edit only; a drawer or dialog around it stays open.
               e.stopPropagation();
+              setSaveWhenDone(false);
               setDraft(value);
               setEditing(false);
               setTab("write");
@@ -241,6 +345,7 @@ export function InlineMarkdown({
           )}
         </div>
       )}
+      <TextUploadList uploads={uploads} />
     </section>
   );
 }

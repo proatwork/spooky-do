@@ -19,6 +19,9 @@ export default definePlugin({
     { name: "comment.created", version: 1 },
     { name: "task.priority_changed", version: 1 },
     { name: "task.status_changed", version: 1 },
+    // Feature 008: "File attached" and its removal.
+    { name: "attachment.added", version: 1 },
+    { name: "attachment.removed", version: 1 },
   ],
   scopes: ["events:read", "projects:read", "tasks:read", "comments:read"],
   settings: [

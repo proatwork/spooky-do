@@ -34,6 +34,10 @@ export function commentEntry(
     editedAt: number | null;
     deletedAt: number | null;
     deletedBy: string | null;
+    parentId: string | null;
+    resolved: { by: string; at: number } | null;
+    reactions: { emoji: string; userIds: string[] }[];
+    attachmentIds: string[];
   }> = {},
   overrides: Record<string, unknown> = {},
 ) {
@@ -54,6 +58,10 @@ export function commentEntry(
       deletedAt: null,
       deletedBy: null,
       mentions: [],
+      attachmentIds: [],
+      parentId: null,
+      resolved: null,
+      reactions: [],
       ...comment,
     },
   };

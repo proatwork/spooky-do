@@ -1,12 +1,12 @@
 /** The R2 adapter of the attachment store port (feature 008 research R1), on the test bucket. */
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { attachmentKey, storeFor } from "../../src/attachments/stores";
+import { attachmentKey, builtinStore, storeFor } from "../../src/attachments/stores";
 
 const text = async (stream: ReadableStream | null) => (stream ? new Response(stream).text() : null);
 
 describe("r2AttachmentStore", () => {
-  const store = storeFor(env, null);
+  const store = builtinStore(env);
 
   it("puts a stream of known length, reads it whole or in part, and deletes it", async () => {
     const key = attachmentKey("w1", "a1");
@@ -27,7 +27,21 @@ describe("r2AttachmentStore", () => {
     ).rejects.toThrow();
   });
 
-  it("refuses connected locations until US8 adds them", () => {
-    expect(() => storeFor(env, "loc1")).toThrow(/isn't supported/);
+  it("is the store of a file with no location", async () => {
+    const key = attachmentKey("w1", "a3");
+    await (await storeFor(env, null)).put(key, new Uint8Array([1, 2, 3]), 3);
+    expect(await store.head(key)).toEqual({ size: 3 });
+  });
+
+  it("refuses a connected bucket whose secret can't be decrypted", async () => {
+    const location = {
+      id: "loc1",
+      endpoint: "https://s3.test",
+      region: "us-east-1",
+      bucket: "b",
+      accessKeyId: "AK",
+      secretKeyEnc: "$ba$1$not-a-payload",
+    };
+    await expect(storeFor(env, location)).rejects.toMatchObject({ failure: "auth" });
   });
 });

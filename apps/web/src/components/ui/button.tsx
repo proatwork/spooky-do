@@ -4,7 +4,7 @@
  * danger. `pending` is the working state for anything that waits on the server: the button keeps
  * its size and focus, announces `aria-busy`, and ignores presses until the answer arrives.
  */
-import type { ButtonHTMLAttributes, MouseEvent } from "react";
+import type { ButtonHTMLAttributes, MouseEvent, Ref } from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 export type ButtonSize = "md" | "sm";
@@ -48,6 +48,8 @@ export function Button({
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** React 19 passes `ref` as a prop; it reaches the `<button>` with the rest. */
+  ref?: Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
   size?: ButtonSize;
   /** Waiting for the server: a spinner covers the label (still its accessible name), keeping the width. */

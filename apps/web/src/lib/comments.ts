@@ -5,17 +5,34 @@
  */
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "./api";
+import { attachmentKeys } from "./attachments";
 import { type TaskDetail, type TaskPage, taskKeys } from "./tasks";
 import type { TimelineComment, TimelineEntry, TimelinePage } from "./timeline";
 import { timelineKeys } from "./timeline";
 
 export type Comment = TimelineComment;
 
-export function postComment(workspaceId: string, ref: string, body: string) {
+/** Text as a Markdown quote, for "Quote" (feature 008 FR-014), with a blank line after it. */
+export function quoteMarkdown(text: string): string {
+  const lines = text.trim().split(/\r?\n/);
+  return `${lines.map((line) => (line ? `> ${line}` : ">")).join("\n")}\n\n`;
+}
+
+export function postComment(
+  workspaceId: string,
+  ref: string,
+  body: string,
+  attachmentIds: readonly string[] = [],
+  parentId: string | null = null,
+) {
   return unwrap<{ comment: Comment; task: { commentCount: number } }>(
     api.api.workspaces[":id"].tasks[":ref"].comments.$post({
       param: { id: workspaceId, ref },
-      json: { body },
+      json: {
+        body,
+        ...(attachmentIds.length > 0 ? { attachmentIds: [...attachmentIds] } : {}),
+        ...(parentId ? { parentId } : {}),
+      },
     }),
   );
 }
@@ -71,9 +88,19 @@ function updateComment(
       ...data,
       pages: data.pages.map((page) => ({
         ...page,
-        items: page.items.map((e) =>
-          e.comment?.id === commentId ? { ...e, comment: change(e.comment) } : e,
-        ),
+        items: page.items.map((e) => {
+          const own =
+            e.comment?.id === commentId && e.comment ? { comment: change(e.comment) } : {};
+          // A reply lives under its thread (feature 008 research R6).
+          const replies = e.replies?.some((r) => r.comment?.id === commentId)
+            ? {
+                replies: e.replies.map((r) =>
+                  r.comment?.id === commentId ? { ...r, comment: change(r.comment) } : r,
+                ),
+              }
+            : {};
+          return { ...e, ...own, ...replies };
+        }),
       })),
     });
   }
@@ -117,6 +144,8 @@ export async function createCommentOptimistically(
   place: CommentPlace,
   author: { id: string; name: string; image: string | null },
   body: string,
+  /** The comment box's drafts the comment claims (feature 008 research R5). */
+  attachmentIds: readonly string[] = [],
 ): Promise<Comment> {
   await queryClient.cancelQueries({ queryKey: timelineKeys.task(place.workspaceId, place.ref) });
   const snapshot = timelines(queryClient, place);
@@ -141,6 +170,10 @@ export async function createCommentOptimistically(
       deletedAt: null,
       deletedBy: null,
       mentions: [],
+      attachmentIds: [...attachmentIds],
+      parentId: null,
+      resolved: null,
+      reactions: [],
     },
   };
   for (const [key, data] of snapshot) {
@@ -159,9 +192,11 @@ export async function createCommentOptimistically(
     });
   }
   try {
-    const saved = await postComment(place.workspaceId, place.ref, body);
+    const saved = await postComment(place.workspaceId, place.ref, body, attachmentIds);
     updateComment(queryClient, place, id, () => saved.comment);
     cacheCommentCount(queryClient, place, saved.task.commentCount);
+    // Claimed drafts are the comment's files now (feature 008 research R5).
+    if (attachmentIds.length > 0) refreshFiles(queryClient, place);
     void queryClient.invalidateQueries({
       queryKey: timelineKeys.task(place.workspaceId, place.ref),
     });
@@ -173,6 +208,66 @@ export async function createCommentOptimistically(
     restore(queryClient, snapshot);
     throw error;
   }
+}
+
+/** Adds or removes the person's reaction (feature 008 FR-015), then shows the comment's new set. */
+export async function reactToComment(
+  queryClient: QueryClient,
+  place: CommentPlace,
+  commentId: string,
+  emoji: string,
+  on: boolean,
+): Promise<void> {
+  const route = api.api.workspaces[":id"].comments[":commentId"].reactions[":emoji"];
+  const param = { id: place.workspaceId, commentId, emoji };
+  const { reactions } = await unwrap<{ reactions: Comment["reactions"] }>(
+    on ? route.$put({ param }) : route.$delete({ param }),
+  );
+  updateComment(queryClient, place, commentId, (c) => ({ ...c, reactions }));
+}
+
+/** Resolves (`on`) or reopens a thread (feature 008 FR-016), then shows its new state. */
+export async function resolveThread(
+  queryClient: QueryClient,
+  place: CommentPlace,
+  commentId: string,
+  on: boolean,
+): Promise<void> {
+  const route = api.api.workspaces[":id"].comments[":commentId"].resolved;
+  const param = { id: place.workspaceId, commentId };
+  const { comment } = await unwrap<{ comment: Comment }>(
+    on ? route.$put({ param }) : route.$delete({ param }),
+  );
+  updateComment(queryClient, place, commentId, (c) => ({ ...c, resolved: comment.resolved }));
+}
+
+/**
+ * Posts a reply under a thread (feature 008 FR-013). Not shown ahead of the server: the thread
+ * reloads with it, a moment later, in its place among the replies.
+ */
+export async function createReply(
+  queryClient: QueryClient,
+  place: CommentPlace,
+  parentId: string,
+  body: string,
+  attachmentIds: readonly string[] = [],
+): Promise<Comment> {
+  const saved = await postComment(place.workspaceId, place.ref, body, attachmentIds, parentId);
+  cacheCommentCount(queryClient, place, saved.task.commentCount);
+  if (attachmentIds.length > 0) refreshFiles(queryClient, place);
+  await queryClient.invalidateQueries({
+    queryKey: timelineKeys.task(place.workspaceId, place.ref),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: timelineKeys.project(place.workspaceId, place.projectKey),
+  });
+  return saved.comment;
+}
+
+function refreshFiles(queryClient: QueryClient, place: CommentPlace) {
+  void queryClient.invalidateQueries({
+    queryKey: attachmentKeys.task(place.workspaceId, place.ref),
+  });
 }
 
 /** Saves an edit, showing the new text at once and the old one again if it fails. */
@@ -224,6 +319,8 @@ export async function deleteCommentOptimistically(
     const saved = await removeComment(place.workspaceId, commentId);
     updateComment(queryClient, place, commentId, () => saved.comment);
     cacheCommentCount(queryClient, place, saved.task.commentCount);
+    // Its files went with it (feature 008 FR-007).
+    refreshFiles(queryClient, place);
     void queryClient.invalidateQueries({
       queryKey: timelineKeys.project(place.workspaceId, place.projectKey),
     });

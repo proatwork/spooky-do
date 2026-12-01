@@ -70,6 +70,7 @@ export function buildPayload(
         }
       : null,
     comment,
+    attachment: details?.attachment ?? null,
     summary: opts.test ? TEST_SUMMARY : (details?.summary ?? fallbackSummary(event)),
     url: details?.url ?? opts.baseUrl,
   };

@@ -14,7 +14,7 @@ import {
 import { type RawBuilder, sql } from "kysely";
 import { AppError } from "../http/errors";
 import { raw } from "./change-events";
-import { type Comment, type CommentRow, toComment } from "./comments";
+import { type Comment, type CommentRow, commentDerived, toComment } from "./comments";
 import { type Db, getDb } from "./db";
 import type { WorkspaceScope } from "./scope";
 import { decodeCursor, encodeCursor } from "./tasks";
@@ -28,7 +28,8 @@ export interface Person {
   inWorkspace: boolean;
 }
 
-export interface TimelineEntry {
+/** An entry with no replies of its own: a change, a comment, or a reply under its thread. */
+export interface ReplyEntry {
   id: string;
   sequence: number;
   at: number;
@@ -39,6 +40,11 @@ export interface TimelineEntry {
   changes: Record<string, unknown>;
   /** The comment's current state, on `comment.created` entries of a task's timeline. */
   comment?: Comment;
+}
+
+export interface TimelineEntry extends ReplyEntry {
+  /** A top-level comment's replies, oldest first (feature 008 research R6). */
+  replies?: ReplyEntry[];
 }
 
 export interface ActivityEntry extends TimelineEntry {
@@ -73,8 +79,7 @@ const ONLY_COMMENTS = (filter: TimelineFilter) =>
 const ENTRY_SELECT = sql`e.id, e.sequence, e.created_at, e.action, e.actor_id, e.via, e.changes,
   c.id as c_id, c.author_id as c_author_id, c.body as c_body, c.created_at as c_created_at,
   c.edited_at as c_edited_at, c.deleted_at as c_deleted_at, c.deleted_by as c_deleted_by,
-  (select json_group_array(m.user_id) from comment_mention m where m.comment_id = c.id)
-    as c_mentions`;
+  ${commentDerived("c_")}`;
 
 const COMMENT_JOIN = (taskId: RawBuilder<unknown>) => sql`left join comment c
   on e.action = 'comment.created' and c.id = json_extract(e.changes, '$.commentId')
@@ -96,6 +101,11 @@ interface EntryRow {
   c_deleted_at: number | null;
   c_deleted_by: string | null;
   c_mentions: string | null;
+  c_attachment_ids: string | null;
+  c_parent_id: string | null;
+  c_resolved_at: number | null;
+  c_resolved_by: string | null;
+  c_reactions: string | null;
 }
 
 function toEntry(row: EntryRow, taskId: string | null): TimelineEntry {
@@ -111,6 +121,11 @@ function toEntry(row: EntryRow, taskId: string | null): TimelineEntry {
           deleted_at: row.c_deleted_at,
           deleted_by: row.c_deleted_by,
           mentions: row.c_mentions,
+          attachment_ids: row.c_attachment_ids,
+          parent_id: row.c_parent_id,
+          resolved_at: row.c_resolved_at,
+          resolved_by: row.c_resolved_by,
+          reactions: row.c_reactions,
         } satisfies CommentRow)
       : undefined;
   return {
@@ -127,7 +142,7 @@ function toEntry(row: EntryRow, taskId: string | null): TimelineEntry {
 }
 
 /** Every person and task an entry refers to, for the page's maps (research R8). */
-function references(entry: TimelineEntry, extraText?: string) {
+function references(entry: ReplyEntry, extraText?: string) {
   const people = new Set<string>([entry.actorId]);
   const tasks = new Set<string>();
   const columns = new Set<string>();
@@ -146,6 +161,9 @@ function references(entry: TimelineEntry, extraText?: string) {
     people.add(entry.comment.authorId);
     if (entry.comment.deletedBy) people.add(entry.comment.deletedBy);
     for (const id of entry.comment.mentions) people.add(id);
+    // Feature 008: who resolved the thread and who reacted, for their names (US5, US6).
+    if (entry.comment.resolved) people.add(entry.comment.resolved.by);
+    for (const r of entry.comment.reactions) for (const id of r.userIds) people.add(id);
     if (entry.comment.body) for (const id of parseMentions(entry.comment.body)) people.add(id);
   }
   if (extraText) for (const id of parseMentions(extraText)) people.add(id);
@@ -239,7 +257,9 @@ export async function taskTimeline(
   const task = sql`(select t.id from task t join project p on p.id = t.project_id
     where t.workspace_id = ${scope.workspaceId} and p.key = ${ref.key}
       and t.number = ${ref.number})`;
+  // Replies sit under their thread, so paging counts top-level entries only (feature 008 R6).
   const listed = sql`e.subject_type = 'task' and e.subject_id = ${task} and ${LISTED}
+    and not (e.action = 'comment.created' and json_extract(e.changes, '$.parentId') is not null)
     and ${ONLY_COMMENTS(filter)} and (${before === null ? 1 : 0} or e.sequence < ${before ?? 0})`;
   // How many entries this page holds: a normal page, or down to `through` (at most the cap).
   const size =
@@ -264,13 +284,41 @@ export async function taskTimeline(
   );
   const rows = (page?.rows ?? []) as unknown as EntryRow[];
   const items = rows.slice(0, pageSize).map((r) => toEntry(r, taskId));
-  const refs = collect(items.map((entry) => references(entry)));
+  const replies = await loadReplies(db, taskId, items);
+  const refs = collect([...items, ...replies].map((entry) => references(entry)));
   const last = items.at(-1);
   return {
     items,
     nextCursor: rows.length > pageSize && last ? encodeCursor([last.sequence]) : null,
     ...(await loadMaps(db, scope, refs)),
   };
+}
+
+/**
+ * The replies of a page's comments, one read (feature 008 research R6), put under their threads
+ * oldest first. Nothing to read when the page has no comments.
+ */
+async function loadReplies(db: Db, taskId: string, items: TimelineEntry[]): Promise<ReplyEntry[]> {
+  const threads = new Map<string, TimelineEntry>();
+  for (const entry of items) if (entry.comment) threads.set(entry.comment.id, entry);
+  if (threads.size === 0) return [];
+  const rows = (
+    await db.k.executeQuery(
+      sql<EntryRow>`select ${ENTRY_SELECT} from change_event e
+        join comment c on c.id = json_extract(e.changes, '$.commentId') and c.task_id = ${taskId}
+        where e.subject_type = 'task' and e.subject_id = ${taskId}
+          and e.action = 'comment.created'
+          and c.parent_id in (select value from json_each(${JSON.stringify([...threads.keys()])}))
+        order by e.sequence`.compile(db.k),
+    )
+  ).rows;
+  const replies = rows.map((r) => toEntry(r, taskId));
+  for (const thread of threads.values()) thread.replies = [];
+  for (const reply of replies) {
+    const parent = reply.comment?.parentId;
+    if (parent) threads.get(parent)?.replies?.push(reply);
+  }
+  return replies;
 }
 
 interface ActivityRow extends EntryRow {

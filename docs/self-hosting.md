@@ -30,6 +30,7 @@ one company.
 | `PLUGIN_WEBHOOKS` | A service binding to the `ppm-plugin-webhooks` Worker (`plugins/webhooks`): outbound webhooks (feature 012). |
 | `SHARE_RATE_LIMITER` | A Workers Rate Limiting binding: 120 requests a minute per IP address on public project links (feature 014). |
 | `BACKUPS` | The `ppm-backups` R2 bucket: daily database backups (feature 015). |
+| `ATTACHMENTS` | The `ppm-attachments` R2 bucket: files attached to tasks and comments, when they're kept in built-in storage (feature 008). The Worker refuses to start without it. |
 | `BACKUP_QUEUE` | The `ppm-backups` Queue: one message per backup step (feature 015). A step that keeps failing marks the backup failed itself; the `ppm-backups-dlq` dead-letter queue catches anything else. |
 
 Two Cron Triggers run on the Worker: every minute, a sweep re-wakes the notification job if a
@@ -280,11 +281,77 @@ from the same-origin check; the signed link is the proof.
 reference or its reason for refusing. Temporary failures are retried up to 5 times over about an
 hour.
 
+## Files (feature 008)
+
+People attach files to tasks and comments, and paste images into comments and descriptions.
+Files are stored outside the database; D1 holds only their records (name, size, who added them,
+where they're kept). Every download goes through the Worker after the access check, as a
+download that can't run in the app's origin. There's no virus scanning: files are stored and
+handed back unchanged.
+
+### Built-in storage
+
+By default files go to the `ATTACHMENTS` bucket, through the Worker:
+- **Largest file:** 25 MB, at most 100 MB (the Workers request limit on the Free and Pro plans).
+- **Storage per workspace:** 5 GB. Workspace Admins see their usage under a task's Files.
+
+Deployment admins change both in **Admin → Files** (sizes are decimal: 25 MB = 25,000,000
+bytes).
+
+### A connected bucket
+
+A company that must keep files in its own storage connects an S3-compatible bucket (AWS S3,
+Cloudflare R2's S3 API, Backblaze B2, Wasabi, MinIO, …) in **Admin → Files**:
+
+1. Create a bucket and an access key that can read, write and delete objects in it.
+2. Allow uploads from the app's address in the bucket's CORS rules. Browsers upload straight to
+   the bucket with a 15-minute permit, so the bucket must accept `PUT` with a `content-type`
+   header from your app's origin. For AWS S3 (and most others):
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://ppm.example.com"],
+       "AllowedMethods": ["PUT"],
+       "AllowedHeaders": ["content-type"],
+       "MaxAgeSeconds": 3000
+     }
+   ]
+   ```
+
+   Downloads never go to the bucket from the browser, so `GET` isn't needed.
+3. In Admin → Files choose "Connect a bucket", enter the endpoint (`https://…`, without the
+   bucket), region, bucket, access key ID and secret access key, and choose **Test connection**.
+   It writes, reads back and deletes a 16-byte file, then checks the CORS rule from the app's
+   address, and names the step that failed. **Save** works only after a passing test; the
+   server tests again before saving. The secret is encrypted with `SECRETS_KEY` and never shown
+   again.
+
+From then on new uploads go to the bucket, up to 5 GB each, with no per-workspace quota (the
+bucket's owner pays for it). Files never move: earlier files keep downloading from where they
+were stored. A replaced bucket stays listed, read-only, as "Previous location: N files" until
+none of its files remain; retention then forgets it. If the bucket refuses the keys or can't be
+reached, people see "Files can't be reached right now", and Admin → Files shows the bucket's last
+error.
+
+Test the flow locally against Floci (`docker run -p 55000:4566 floci/floci`) with
+`pnpm test:s3`; it's skipped when Floci isn't running.
+
+### Dropbox links
+
+People can also attach a link to a file in Dropbox. PPM keeps the link and a name only: it never
+fetches the file, and Dropbox's sharing settings decide who can open it. Links are never sent to
+plugins, webhooks or public pages.
+
 ## Retention
 
 Notifications are kept for 30 days after their last update, read or not, and delivery log
 entries for 30 days after they were written; the daily Cron Trigger deletes older ones. It also
 deletes expired sign-in sessions and verification codes, and lockout counters older than a day.
+Files: uploads that were never finished and comment-box drafts never posted go after a day, and a
+removed file's content is deleted 35 days after its removal (matching the backups below), in
+built-in storage and in a connected bucket alike. A store that can't be reached keeps its rows for
+the next night.
 Tasks, comments and their history (the `change_event` table, which is also the event outbox and
 the activity feed) are never deleted; Admin → Backups shows the database's size so its growth
 stays visible.
@@ -311,9 +378,14 @@ What a backup holds and leaves out:
 - Passwords as hashes, and plugin and email secrets encrypted with `SECRETS_KEY`. Restore with
   the same `SECRETS_KEY`, or those settings have to be entered again.
 - Not avatars: they stay in the `ppm-avatars` bucket.
+- Every file's record, not its content (feature 008). Built-in files stay in the
+  `ppm-attachments` bucket, which Cloudflare stores redundantly; a removed file's content is kept
+  35 days, so restoring a recent backup finds its files. A record whose content is gone shows
+  "This file is no longer available." A connected bucket's contents are its owner's to back up.
 
 Backups contain every workspace's data. Keep downloads as carefully as the database. To keep a
-copy off Cloudflare, sync the bucket with any S3-compatible tool (R2 has an S3 API).
+copy off Cloudflare, sync the bucket with any S3-compatible tool (R2 has an S3 API); do the same
+with `ppm-attachments` for the files.
 
 ### Restore a backup
 

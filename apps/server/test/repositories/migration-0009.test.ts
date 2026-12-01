@@ -62,6 +62,8 @@ describe("0009_plugins.sql", () => {
       "project.public_link_replaced",
       "backup.started",
       "backup.downloaded",
+      "storage.location_changed",
+      "storage.limits_changed",
     ]);
     expect(new Set(await checkList("audit_log_entry", "action"))).toEqual(
       new Set(AUDIT_ACTIONS.filter((a) => !addedLater.has(a))),

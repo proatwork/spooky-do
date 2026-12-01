@@ -228,10 +228,14 @@ export const EVENT_CATALOG = [
     name: "comment.created",
     version: 1,
     status: "fires",
-    trigger: "A comment is posted on a task.",
+    trigger: "A comment is posted on a task, or a reply under one (feature 008).",
     firedBy: ANYONE,
-    data: z.object({ taskId: id, commentId: id }),
-    example: { taskId: "t1", commentId: "m1" },
+    data: z.object({
+      taskId: id,
+      commentId: id,
+      parentId: id.nullable().describe("The comment a reply sits under; null for a comment."),
+    }),
+    example: { taskId: "t1", commentId: "m1", parentId: null },
     scopes: ["comments:read"],
   },
   {
@@ -257,21 +261,31 @@ export const EVENT_CATALOG = [
   {
     name: "attachment.added",
     version: 1,
-    status: "reserved",
-    trigger: "Reserved: attachments don't exist yet (008).",
-    firedBy: "—",
-    data: z.object({ taskId: id, attachmentId: id }),
-    example: { taskId: "t1", attachmentId: "a1" },
+    status: "fires",
+    trigger:
+      "A file or a Dropbox link is attached to a task or to one of its comments (feature 008). A comment's pasted images fire when the comment is posted.",
+    firedBy: ANYONE,
+    data: z.object({
+      taskId: id,
+      attachmentId: id,
+      commentId: id.nullable().describe("The comment it's on; null for the task's own files."),
+    }),
+    example: { taskId: "t1", attachmentId: "a1", commentId: null },
     scopes: ["tasks:read"],
   },
   {
     name: "attachment.removed",
     version: 1,
-    status: "reserved",
-    trigger: "Reserved: attachments don't exist yet (008).",
-    firedBy: "—",
-    data: z.object({ taskId: id, attachmentId: id }),
-    example: { taskId: "t1", attachmentId: "a1" },
+    status: "fires",
+    trigger:
+      "A file or a Dropbox link is removed, also when the comment it was on is deleted (feature 008).",
+    firedBy: ANYONE,
+    data: z.object({
+      taskId: id,
+      attachmentId: id,
+      commentId: id.nullable().describe("The comment it was on; null for the task's own files."),
+    }),
+    example: { taskId: "t1", attachmentId: "a1", commentId: null },
     scopes: ["tasks:read"],
   },
   {
@@ -502,7 +516,23 @@ export function deriveEvents(
         ...ids(c.removed).map((userId) => one("task.unassigned", { taskId, userId }, `:${userId}`)),
       ];
     case "comment.created":
-      return [one("comment.created", { taskId, commentId: str(c.commentId) })];
+      return [
+        one("comment.created", {
+          taskId,
+          commentId: str(c.commentId),
+          parentId: typeof c.parentId === "string" ? c.parentId : null,
+        }),
+      ];
+    // Feature 008 research R9: IDs only; the name, size and type are in the event's details.
+    case "attachment.added":
+    case "attachment.removed":
+      return [
+        one(change.action, {
+          taskId,
+          attachmentId: str(c.attachmentId),
+          commentId: typeof c.commentId === "string" ? c.commentId : null,
+        }),
+      ];
     case "comment.edited":
       return [one("comment.updated", { taskId, commentId: str(c.commentId) })];
     case "comment.deleted":

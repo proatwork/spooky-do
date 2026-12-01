@@ -92,6 +92,8 @@ With the `events:read` scope, ``api.get(`/plugin/events/${event.id}`)`` gives th
 details:
 - the actor's name, and the project and task with their names and status;
 - the comment;
+- for `attachment.added` and `attachment.removed`, the file's name, kind, size and type
+  (`tasks:read`); never its content, a download address or a Dropbox link;
 - an English sentence and a link.
 
 It only works for events this installation was sent. Fields your other scopes don't cover are

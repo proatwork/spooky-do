@@ -53,6 +53,18 @@ export const eventDetailsSchema = z
       .describe(
         "Comment events only. `body` is null without `comments:read`, or once the comment is deleted.",
       ),
+    attachment: z
+      .object({
+        id: z.string(),
+        kind: z.enum(["file", "dropbox"]),
+        name: z.string(),
+        size: z.number().nullable().describe("Bytes; null for a Dropbox link."),
+        type: z.string().nullable().describe("The type the uploader's browser gave, if any."),
+      })
+      .nullable()
+      .describe(
+        "`attachment.*` events only, with `tasks:read`. Never the content, a download address or a Dropbox link (feature 008 FR-030).",
+      ),
     summary: z.string().describe("One English sentence saying what happened."),
     url: z.string().describe("The task or project in the app."),
   })

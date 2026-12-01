@@ -7,6 +7,7 @@
 import { env } from "cloudflare:workers";
 import { mentionToken } from "@ppm/shared";
 import { describe, expect, it } from "vitest";
+import { uploadRequest } from "../support/attachments";
 import { call, callWith, json, req, type TestUser } from "../support/fixtures";
 import { type ApiTask, createProject, createTask, type Team, team } from "../support/projects";
 import { countingD1, expectBudget } from "../support/query-budget";
@@ -332,6 +333,30 @@ describe("the public view, for anyone with the link", () => {
     expect((await json<{ items: unknown[] }>(res)).items).toHaveLength(1);
     const view = await shared(token);
     expect(view.project.description).toBe("Run by @…");
+  });
+
+  it("shows no files: an attached image in a description reads as Image (feature 008 FR-022)", async () => {
+    const { t, key } = await setup();
+    const task = await createTask(t, key, { title: "With image" });
+    const upload = await call(
+      uploadRequest(t.workspaceId, task.ref, t.member.cookie, "abc", { name: "plan.png" }),
+    );
+    expect(upload.status).toBe(201);
+    const { attachment } = await json<{ attachment: { id: string } }>(upload);
+    const res = await call(
+      req(`/api/workspaces/${t.workspaceId}/tasks/${task.ref}`, {
+        method: "PATCH",
+        cookie: t.member.cookie,
+        body: { description: `Look ![plan.png](attachment:${attachment.id}) here` },
+      }),
+    );
+    expect(res.status, await res.clone().text()).toBe(200);
+    const token = await turnOn(t, key);
+    const text = await (await share(`${token}/tasks/${task.ref}`)).text();
+    expect(text).not.toContain(attachment.id);
+    expect(text).not.toContain("plan.png");
+    const { task: d } = JSON.parse(text) as { task: { description: string } };
+    expect(d.description).toBe("Look Image here");
   });
 
   it("shows a task's parent and subtasks, and hides archived tasks and other projects", async () => {

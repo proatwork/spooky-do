@@ -67,6 +67,9 @@ export const AUDIT_ACTIONS = [
   // Feature 015 data-model.md.
   "backup.started",
   "backup.downloaded",
+  // Feature 008 data-model.md: Admin -> Files.
+  "storage.location_changed",
+  "storage.limits_changed",
 ] as const satisfies readonly AuditLogEntry["action"][];
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

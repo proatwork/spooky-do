@@ -231,6 +231,53 @@
       ],
       "description": "Comment events only. `body` is null without `comments:read`, or once the comment is deleted."
     },
+    "attachment": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "file",
+                "dropbox"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "size": {
+              "description": "Bytes; null for a Dropbox link.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "description": "The type the uploader's browser gave, if any.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "name",
+            "size",
+            "type"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`attachment.*` events only, with `tasks:read`. Never the content, a download address or a Dropbox link (feature 008 FR-030)."
+    },
     "summary": {
       "type": "string",
       "description": "One English sentence saying what happened."
@@ -246,6 +293,7 @@
     "project",
     "task",
     "comment",
+    "attachment",
     "summary",
     "url"
   ],

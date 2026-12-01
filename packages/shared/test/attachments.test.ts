@@ -110,3 +110,24 @@ describe("REACTIONS", () => {
     expect(isReaction("🔥")).toBe(false);
   });
 });
+
+describe("isDropboxLink: the item's ID (US9 review)", () => {
+  it("refuses a link with an empty ID", async () => {
+    const { isDropboxLink } = await import("../src/attachments");
+    expect(isDropboxLink("https://www.dropbox.com/s//")).toBe(false);
+    expect(isDropboxLink("https://www.dropbox.com/s/abc/file.pdf")).toBe(true);
+  });
+});
+
+describe("dropboxLinkName: never a piece of the link (US7 review)", () => {
+  it("names a file link by its file name, and anything else plain", async () => {
+    const { dropboxLinkName } = await import("../src/attachments");
+    expect(dropboxLinkName("https://www.dropbox.com/scl/fi/abc/Brand%20guide.pdf?rlkey=x")).toBe(
+      "Brand guide.pdf",
+    );
+    expect(dropboxLinkName("https://www.dropbox.com/s/abc/plan.pdf")).toBe("plan.pdf");
+    expect(dropboxLinkName("https://www.dropbox.com/s/AbC123xyz")).toBe("file");
+    expect(dropboxLinkName("https://www.dropbox.com/sh/id123/key456")).toBe("file");
+    expect(dropboxLinkName("https://www.dropbox.com/scl/fo/id123/hash456")).toBe("file");
+  });
+});

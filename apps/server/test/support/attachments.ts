@@ -21,12 +21,19 @@ export function uploadRequest(
   ref: string,
   cookie: string,
   content: Uint8Array | string,
-  opts: { name?: string; type?: string; commentId?: string; length?: number } = {},
+  opts: {
+    name?: string;
+    type?: string;
+    commentId?: string;
+    length?: number;
+    draft?: boolean;
+  } = {},
 ): Request {
   const body = typeof content === "string" ? new TextEncoder().encode(content) : content;
   const query = new URLSearchParams({ name: opts.name ?? "file.bin" });
   if (opts.type) query.set("type", opts.type);
   if (opts.commentId) query.set("commentId", opts.commentId);
+  if (opts.draft) query.set("draft", "true");
   return new Request(`${ORIGIN}/api/workspaces/${workspaceId}/tasks/${ref}/attachments?${query}`, {
     method: "POST",
     headers: {

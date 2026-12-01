@@ -25,7 +25,8 @@
     "e2e:claim-race": "node scripts/e2e-claim-race.ts",
     "backup:verify": "node scripts/backup-verify.ts",
     "upgrade:test": "node scripts/upgrade-test.ts",
-    "test:scripts": "node --test scripts/ops-scripts.test.ts"
+    "test:scripts": "node --test scripts/ops-scripts.test.ts",
+    "test:s3": "pnpm --filter @ppm/server test:s3"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

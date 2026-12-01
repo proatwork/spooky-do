@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilesSection } from "../src/components/tasks/FilesSection";
 import type { Attachment } from "../src/lib/attachments";
 import { callsTo, type Handlers, json, mockFetch, newQueryClient } from "./helpers";
+import { fakeXhr } from "./support/uploads";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -28,58 +29,6 @@ const file = (over: Partial<Attachment> = {}): Attachment => ({
   url: null,
   ...over,
 });
-
-interface SentUpload {
-  url: string;
-  body: File;
-  respond: (status: number, body: unknown) => void;
-  progress: (loaded: number, total: number) => void;
-  fail: () => void;
-  respondRaw: (status: number, text: string) => void;
-}
-
-/** A stand-in for XMLHttpRequest, so each upload can be answered by the test. */
-function fakeXhr(): SentUpload[] {
-  const sent: SentUpload[] = [];
-  class FakeXhr {
-    status = 0;
-    responseText = "";
-    withCredentials = false;
-    upload: { onprogress: ((e: ProgressEvent) => void) | null } = { onprogress: null };
-    onload: (() => void) | null = null;
-    onerror: (() => void) | null = null;
-    onabort: (() => void) | null = null;
-    private url = "";
-    open(_method: string, url: string) {
-      this.url = url;
-    }
-    setRequestHeader() {}
-    abort() {
-      this.onabort?.();
-    }
-    send(body: File) {
-      sent.push({
-        url: this.url,
-        body,
-        respond: (status, response) => {
-          this.status = status;
-          this.responseText = JSON.stringify(response);
-          this.onload?.();
-        },
-        fail: () => this.onerror?.(),
-        respondRaw: (status, text) => {
-          this.status = status;
-          this.responseText = text;
-          this.onload?.();
-        },
-        progress: (loaded, total) =>
-          this.upload.onprogress?.({ lengthComputable: true, loaded, total } as ProgressEvent),
-      });
-    }
-  }
-  vi.stubGlobal("XMLHttpRequest", FakeXhr);
-  return sent;
-}
 
 function show(
   files: Attachment[],

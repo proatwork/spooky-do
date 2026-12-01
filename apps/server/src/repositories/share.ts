@@ -13,6 +13,7 @@ import {
   type ColumnIcon,
   formatTaskRef,
   type Priority,
+  redactImages,
   redactMentions,
   SHARE_PATH,
   SHARE_TOKEN_BYTES,
@@ -20,6 +21,7 @@ import {
 } from "@ppm/shared";
 import { type RawBuilder, sql } from "kysely";
 import { AppError } from "../http/errors";
+import { t } from "../i18n";
 import { randomBase64Url, sha256Hex } from "../lib/random";
 import { decryptSecret, encryptSecret } from "../ports/secrets";
 import { type AuditAction, auditWhenChanged } from "./audit";
@@ -27,6 +29,12 @@ import { raw } from "./change-events";
 import { getDb } from "./db";
 import type { WorkspaceScope } from "./scope";
 import { decodeCursor, encodeCursor, PAGE_SIZE } from "./tasks";
+
+/**
+ * Text as a public page shows it: no mentions (014 research R6) and no images (feature 008
+ * research R15), since a public page never shows files.
+ */
+const publicText = (text: string) => redactImages(redactMentions(text), t("share.image"));
 
 // ---------------------------------------------------------------------------------------------
 // The link, for members and admins
@@ -268,7 +276,7 @@ function toPublicTask(key: string, row: PublicTaskRow): PublicTask {
   return {
     ref: formatTaskRef(key, row.number),
     number: row.number,
-    title: redactMentions(row.title),
+    title: publicText(row.title),
     columnId: row.column_id,
     statusCategory: row.status_category,
     priority: row.priority,
@@ -310,7 +318,7 @@ export async function publicProject(
     project: {
       key: project.key,
       name: project.name,
-      description: project.description === null ? null : redactMentions(project.description),
+      description: project.description === null ? null : publicText(project.description),
     },
     columns: columns.map(({ task_count, id, name, category, color, icon }) => ({
       id,
@@ -409,9 +417,9 @@ export async function publicTask(
   );
   return {
     ...toPublicTask(key, row),
-    description: redactMentions(row.description ?? ""),
+    description: publicText(row.description ?? ""),
     parent: parent
-      ? { ref: formatTaskRef(key, parent.number), title: redactMentions(parent.title) }
+      ? { ref: formatTaskRef(key, parent.number), title: publicText(parent.title) }
       : null,
     subtasks,
     moreSubtasks: Math.max(0, Number(childCount?.rows[0]?.n ?? 0) - subtasks.length),

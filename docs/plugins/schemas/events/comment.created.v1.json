@@ -7,10 +7,18 @@
     },
     "commentId": {
       "type": "string"
+    },
+    "parentId": {
+      "description": "The comment a reply sits under; null for a comment.",
+      "type": [
+        "string",
+        "null"
+      ]
     }
   },
   "required": [
     "taskId",
-    "commentId"
+    "commentId",
+    "parentId"
   ]
 }

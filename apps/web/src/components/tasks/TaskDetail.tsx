@@ -21,6 +21,7 @@ import { InlineText } from "../ui/inline-text";
 import { Skeleton } from "../ui/states";
 import { FilesSection } from "./FilesSection";
 import { Subtasks } from "./Subtasks";
+import { TaskFilesProvider } from "./TaskFiles";
 import { useStoreTask } from "./TaskProperties";
 import { type ClosedReason, Timeline } from "./Timeline";
 
@@ -171,54 +172,57 @@ export function TaskDetail({
   );
 
   const body = (
-    <div className={`flex min-w-0 flex-col gap-8 ${page ? "[grid-area:body]" : ""}`}>
-      {placeholder ? (
-        <Skeleton rows={3} />
-      ) : (
-        <InlineMarkdown
-          label={t("tasks.descriptionLabel")}
-          value={task.description ?? ""}
-          maxLength={MAX_TASK_DESCRIPTION_LENGTH}
-          readOnly={!editable}
-          onSave={(description) => save({ description })}
-        />
-      )}
-      {placeholder ? null : (
-        <>
-          <Subtasks
-            workspaceId={workspaceId}
-            project={project}
-            task={task}
-            columns={columns}
-            editable={editable}
-            headingLevel={sectionLevel}
+    <TaskFilesProvider workspaceId={workspaceId} taskRef={task.ref}>
+      <div className={`flex min-w-0 flex-col gap-8 ${page ? "[grid-area:body]" : ""}`}>
+        {placeholder ? (
+          <Skeleton rows={3} />
+        ) : (
+          <InlineMarkdown
+            label={t("tasks.descriptionLabel")}
+            value={task.description ?? ""}
+            maxLength={MAX_TASK_DESCRIPTION_LENGTH}
+            readOnly={!editable}
+            onSave={(description) => save({ description })}
+            uploads={{ workspaceId, taskRef: task.ref }}
           />
-          <FilesSection
-            // Uploads and their errors belong to one task, never the next one opened.
-            key={task.ref}
-            workspaceId={workspaceId}
-            taskRef={task.ref}
-            editable={editable}
-            isAdmin={isAdmin}
-            headingLevel={sectionLevel}
-          />
-          <Timeline
-            // A fresh composer per task: a draft never follows the person to another task.
-            key={task.ref}
-            workspaceId={workspaceId}
-            projectKey={project.key}
-            taskRef={task.ref}
-            columns={columns}
-            closed={closed}
-            isAdmin={isAdmin}
-            headingLevel={sectionLevel}
-            {...(highlight ? { highlight } : {})}
-            {...(through !== undefined ? { through } : {})}
-            {...(onHighlightShown ? { onHighlightShown } : {})}
-          />
-        </>
-      )}
-    </div>
+        )}
+        {placeholder ? null : (
+          <>
+            <Subtasks
+              workspaceId={workspaceId}
+              project={project}
+              task={task}
+              columns={columns}
+              editable={editable}
+              headingLevel={sectionLevel}
+            />
+            <FilesSection
+              // Uploads and their errors belong to one task, never the next one opened.
+              key={task.ref}
+              workspaceId={workspaceId}
+              taskRef={task.ref}
+              editable={editable}
+              isAdmin={isAdmin}
+              headingLevel={sectionLevel}
+            />
+            <Timeline
+              // A fresh composer per task: a draft never follows the person to another task.
+              key={task.ref}
+              workspaceId={workspaceId}
+              projectKey={project.key}
+              taskRef={task.ref}
+              columns={columns}
+              closed={closed}
+              isAdmin={isAdmin}
+              headingLevel={sectionLevel}
+              {...(highlight ? { highlight } : {})}
+              {...(through !== undefined ? { through } : {})}
+              {...(onHighlightShown ? { onHighlightShown } : {})}
+            />
+          </>
+        )}
+      </div>
+    </TaskFilesProvider>
   );
 
   return (

@@ -76,8 +76,9 @@ it("purges what is due, keeps what isn't, and leaves rows a store couldn't delet
     .run();
 
   const result = await purgeAttachments(env, NOW);
-  // The connected bucket isn't reachable here (US8 adds it), so its row stays for next time.
-  expect(result).toEqual({ purged: 2, failed: 1 });
+  // The connected bucket's keys can't be read here, so its row stays for next time; and a
+  // location that still holds a file is never deleted.
+  expect(result).toEqual({ purged: 2, failed: 1, locations: 0 });
 
   const ids = (
     await env.DB.prepare("select id from attachment where task_id = ? order by id")
@@ -95,6 +96,22 @@ it("purges what is due, keeps what isn't, and leaves rows a store couldn't delet
     .bind(t.workspaceId)
     .first<{ bytes: number }>();
   expect(usage?.bytes).toBe(14);
+
+  // A replaced bucket goes once none of its files are left (FR-026).
+  const empty = newId();
+  await env.DB.prepare(
+    "insert into storage_location (id, endpoint, region, bucket, access_key_id, secret_key_enc, created_by, created_at, tested_at, retired_at) values (?, 'https://s3.example.com', 'auto', 'b', 'k', '$ba$x', ?, 0, 0, 1)",
+  )
+    .bind(empty, t.admin.id)
+    .run();
+  await env.DB.prepare("update storage_location set retired_at = 1 where id = ?")
+    .bind(location)
+    .run();
+  expect((await purgeAttachments(env, NOW)).locations).toBe(1);
+  const left = await env.DB.prepare("select id from storage_location where id in (?, ?)")
+    .bind(empty, location)
+    .all<{ id: string }>();
+  expect(left.results.map((r) => r.id)).toEqual([location]);
 });
 
 it("keeps a draft that was posted after it was picked for purging", async () => {

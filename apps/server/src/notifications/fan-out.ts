@@ -101,10 +101,17 @@ function directAndFollows(event: FanOutEvent): {
       for (const u of ids(c.added)) add(u, "assigned");
       for (const u of ids(c.removed)) add(u, "unassigned");
       break;
-    case "comment.created":
+    case "comment.created": {
       follow.push(event.actorId, ...ids(c.mentionIds));
-      for (const u of ids(c.mentionIds)) add(u, "mention");
+      const mentioned = ids(c.mentionIds);
+      for (const u of mentioned) add(u, "mention");
+      // Feature 008 research R7: a reply tells the thread's author directly, even after they
+      // unfollowed the task; a mention in the same reply already tells them.
+      if (typeof c.parentAuthorId === "string" && !mentioned.includes(c.parentAuthorId)) {
+        add(c.parentAuthorId, "reply");
+      }
       break;
+    }
     case "comment.edited":
       follow.push(...ids(c.addedMentionIds));
       for (const u of ids(c.addedMentionIds)) add(u, "mention");
@@ -161,5 +168,6 @@ export function candidates(event: FanOutEvent): string[] {
     ...ids(c.removed),
     ...ids(c.mentionIds),
     ...ids(c.addedMentionIds),
+    ...ids([c.parentAuthorId]),
   ];
 }

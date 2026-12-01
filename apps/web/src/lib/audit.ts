@@ -190,6 +190,14 @@ function sentences(t: TFunction): Record<string, Sentence> {
     // Feature 015: backups.
     "backup.started": (_, v) => t("audit.backupStarted", v),
     "backup.downloaded": (_, v) => t("audit.backupDownloaded", v),
+    // Feature 008: Admin -> Files.
+    "storage.location_changed": (e, v) => {
+      const to = e.details.to as { kind?: string; bucket?: string } | undefined;
+      return to?.kind === "s3" && typeof to.bucket === "string"
+        ? t("audit.storageToBucket", { ...v, bucket: to.bucket })
+        : t("audit.storageToBuiltin", v);
+    },
+    "storage.limits_changed": (_, v) => t("audit.storageLimitsChanged", v),
   };
 }
 

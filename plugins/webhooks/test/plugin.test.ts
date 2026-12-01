@@ -37,6 +37,7 @@ function details(
       archived: false,
     },
     comment: null,
+    attachment: null,
     summary: "Bo moved PLAT-7 “Fix login” from In progress to Done.",
     url: "https://ppm.test/workspace/w1/t/PLAT-7",
     ...extra,
@@ -65,13 +66,15 @@ function sent(api: FakeApi) {
 }
 
 describe("manifest", () => {
-  it("subscribes to the five v1 events, with extended retries and up to 20 webhooks", () => {
+  it("subscribes to the seven v1 events, with extended retries and up to 20 webhooks", () => {
     expect(manifest.events.map((e) => e.name)).toEqual([
       "project.created",
       "task.created",
       "comment.created",
       "task.priority_changed",
       "task.status_changed",
+      "attachment.added",
+      "attachment.removed",
     ]);
     expect(manifest.delivery?.retries).toBe("extended");
     expect(manifest.instances).toEqual({ max: 20, itemName: "webhook" });
@@ -139,6 +142,26 @@ describe("sending an event", () => {
     expect(payload.comment?.truncated).toBe(true);
     expect(Array.from(payload.comment?.body ?? "")).toHaveLength(2000);
     expect(payload.comment?.body?.endsWith("😀")).toBe(true);
+  });
+
+  it("says which file was attached, with its name, size and type, and never a file address (feature 008)", async () => {
+    const event = sampleEvent("attachment.added", { id: "ce4:attachment.added" });
+    const attachment = {
+      id: "a1",
+      kind: "file" as const,
+      name: "contract.pdf",
+      size: 1_200_000,
+      type: "application/pdf",
+    };
+    const api = setUp(event, {
+      details: details(event, { attachment, summary: "Bo attached contract.pdf to PLAT-7." }),
+    });
+    await deliver(plugin, event, { api, settings });
+    const { payload } = sent(api);
+    expect(payload.attachment).toEqual(attachment);
+    expect(payload.url).toBe("https://ppm.test/workspace/w1/t/PLAT-7");
+    expect(JSON.stringify(payload)).not.toContain("/content");
+    expect(webhookPayloadSchema.safeParse(payload).success).toBe(true);
   });
 
   it("sends IDs only, with a generic summary, when the subject can't be read", async () => {

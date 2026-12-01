@@ -2,6 +2,7 @@
  * Feature 014 (sharing): the branch name and Markdown a task copies as (research R1, R2), the
  * public link's address, and the mention redaction public descriptions get (R6).
  */
+import { ATTACHMENT_SCHEME } from "./attachments";
 import { MENTION_PATTERN } from "./comments";
 import type { Priority } from "./projects";
 
@@ -38,6 +39,32 @@ export function branchName(ref: string, title: string): string {
 /** Replaces every mention token with `@…`, so a public page shows no names or IDs. */
 export function redactMentions(text: string): string {
   return text.replace(MENTION_PATTERN, REDACTED_MENTION);
+}
+
+/**
+ * A Markdown image, `![alt](src)` or `![alt](<src> "title")`: the alt text (escapes and one level
+ * of balanced brackets allowed) and the source, with an optional quoted or parenthesised title.
+ */
+const MARKDOWN_IMAGE =
+  /!\[((?:\\.|\[(?:\\.|[^\]\\])*\]|[^\]\\])*)\]\(\s*(?:<([^>]*)>|([^)\s]*))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g;
+/** Any attachment address left over (a reference definition, a nested image). */
+const ATTACHMENT_ADDRESS = new RegExp(`${ATTACHMENT_SCHEME}[A-Za-z0-9]*`, "g");
+
+/**
+ * Takes the images out of a text for a public page (feature 008 FR-022, research R15): an
+ * attached image becomes `imageWord` ("Image"), so neither the file nor its name shows; any other
+ * image becomes its alt text, or `imageWord` when it has none. Any attachment address the image
+ * pattern didn't reach becomes `imageWord` too, so no file ID ever shows.
+ */
+export function redactImages(text: string, imageWord: string): string {
+  return text
+    .replace(MARKDOWN_IMAGE, (_, alt: string, bracketed?: string, bare?: string) => {
+      const src = (bracketed ?? bare ?? "").trim();
+      if (src.startsWith(ATTACHMENT_SCHEME)) return imageWord;
+      const plain = alt.replace(/\\(.)/g, "$1").trim();
+      return plain || imageWord;
+    })
+    .replace(ATTACHMENT_ADDRESS, imageWord);
 }
 
 /** Markdown-escapes text that sits inside a link's `[…]`. */

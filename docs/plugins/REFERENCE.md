@@ -188,8 +188,8 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 | [`comment.created`](#commentcreated) | 1 | fires | `comments:read` |
 | [`comment.updated`](#commentupdated) | 1 | fires | `comments:read` |
 | [`comment.deleted`](#commentdeleted) | 1 | fires | `comments:read` |
-| [`attachment.added`](#attachmentadded) | 1 | reserved | `tasks:read` |
-| [`attachment.removed`](#attachmentremoved) | 1 | reserved | `tasks:read` |
+| [`attachment.added`](#attachmentadded) | 1 | fires | `tasks:read` |
+| [`attachment.removed`](#attachmentremoved) | 1 | fires | `tasks:read` |
 | [`label.attached`](#labelattached) | 1 | fires | `tasks:read`, `labels:read` |
 | [`label.detached`](#labeldetached) | 1 | fires | `tasks:read`, `labels:read` |
 | [`member.joined`](#memberjoined) | 1 | reserved | `members:read` |
@@ -793,7 +793,7 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 
 - **Version:** 1
 - **Status:** fires
-- **Trigger:** A comment is posted on a task.
+- **Trigger:** A comment is posted on a task, or a reply under one (feature 008).
 - **Fired by:** Any change through the app, the API, MCP or a plugin, including bulk changes.
 - **Idempotency key:** `{change id}:comment.created`
 - **Sequence:** the task's sequence at the change.
@@ -820,7 +820,8 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
   },
   "data": {
     "taskId": "t1",
-    "commentId": "m1"
+    "commentId": "m1",
+    "parentId": null
   }
 }
 ```
@@ -900,9 +901,9 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 ### attachment.added
 
 - **Version:** 1
-- **Status:** reserved
-- **Trigger:** Reserved: attachments don't exist yet (008).
-- **Fired by:** —
+- **Status:** fires
+- **Trigger:** A file or a Dropbox link is attached to a task or to one of its comments (feature 008). A comment's pasted images fire when the comment is posted.
+- **Fired by:** Any change through the app, the API, MCP or a plugin, including bulk changes.
 - **Idempotency key:** `{change id}:attachment.added`
 - **Sequence:** the task's sequence at the change.
 - **Scopes to act on it:** `tasks:read`
@@ -928,7 +929,8 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
   },
   "data": {
     "taskId": "t1",
-    "attachmentId": "a1"
+    "attachmentId": "a1",
+    "commentId": null
   }
 }
 ```
@@ -936,9 +938,9 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
 ### attachment.removed
 
 - **Version:** 1
-- **Status:** reserved
-- **Trigger:** Reserved: attachments don't exist yet (008).
-- **Fired by:** —
+- **Status:** fires
+- **Trigger:** A file or a Dropbox link is removed, also when the comment it was on is deleted (feature 008).
+- **Fired by:** Any change through the app, the API, MCP or a plugin, including bulk changes.
 - **Idempotency key:** `{change id}:attachment.removed`
 - **Sequence:** the task's sequence at the change.
 - **Scopes to act on it:** `tasks:read`
@@ -964,7 +966,8 @@ Reserved events are documented but never sent, and can't be subscribed to yet.
   },
   "data": {
     "taskId": "t1",
-    "attachmentId": "a1"
+    "attachmentId": "a1",
+    "commentId": null
   }
 }
 ```
@@ -1248,6 +1251,7 @@ Comment bodies are cut at 2000 characters. Payloads never carry file contents.
     "depth": 1
   },
   "comment": null,
+  "attachment": null,
   "summary": "Bo moved PLAT-7 “Fix login” from In progress to Done.",
   "url": "https://ppm.example.com/workspace/w1/t/PLAT-7"
 }
@@ -1262,7 +1266,7 @@ plugins.
 | Scope | Operations |
 |---|---|
 | `projects:read` | `GET /api/workspaces/{id}/projects`<br>`GET /api/workspaces/{id}/projects/{key}` |
-| `tasks:read` | `GET /api/search`<br>`GET /api/workspaces/{id}/projects/{key}/archive`<br>`GET /api/workspaces/{id}/projects/{key}/columns/{columnId}/tasks`<br>`GET /api/workspaces/{id}/projects/{key}/tasks`<br>`GET /api/workspaces/{id}/tasks/{ref}`<br>`GET /api/workspaces/{id}/tasks/{ref}/attachments` |
+| `tasks:read` | `GET /api/search`<br>`GET /api/workspaces/{id}/projects/{key}/archive`<br>`GET /api/workspaces/{id}/projects/{key}/columns/{columnId}/tasks`<br>`GET /api/workspaces/{id}/projects/{key}/tasks`<br>`GET /api/workspaces/{id}/task-refs`<br>`GET /api/workspaces/{id}/tasks/{ref}`<br>`GET /api/workspaces/{id}/tasks/{ref}/attachments` |
 | `tasks:write` | `PATCH /api/workspaces/{id}/tasks/{ref}`<br>`POST /api/workspaces/{id}/projects/{key}/tasks`<br>`POST /api/workspaces/{id}/tasks/{ref}/archive`<br>`POST /api/workspaces/{id}/tasks/{ref}/move`<br>`POST /api/workspaces/{id}/tasks/{ref}/reparent`<br>`POST /api/workspaces/{id}/tasks/{ref}/restore`<br>`PUT /api/workspaces/{id}/tasks/{ref}/assignees` |
 | `comments:read` | `GET /api/workspaces/{id}/projects/{key}/activity`<br>`GET /api/workspaces/{id}/tasks/{ref}/timeline` |
 | `comments:write` | `DELETE /api/workspaces/{id}/comments/{commentId}`<br>`PATCH /api/workspaces/{id}/comments/{commentId}`<br>`POST /api/workspaces/{id}/tasks/{ref}/comments` |

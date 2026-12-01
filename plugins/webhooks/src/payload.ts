@@ -82,6 +82,18 @@ export const webhookPayloadSchema = z
       })
       .nullable()
       .describe("`comment.created` only."),
+    attachment: z
+      .object({
+        id: z.string(),
+        kind: z.enum(["file", "dropbox"]).describe("A stored file, or a link to a Dropbox file."),
+        name: z.string(),
+        size: z.number().nullable().describe("Bytes; null for a Dropbox link."),
+        type: z.string().nullable().describe("The type the uploader's browser gave, if any."),
+      })
+      .nullable()
+      .describe(
+        "`attachment.added` and `attachment.removed` only. Never the content, a download address or the Dropbox link; `url` opens the task.",
+      ),
     summary: z.string().describe("One plain-English sentence saying what happened."),
     url: z.string().describe("The task or project in the app."),
   })
@@ -123,6 +135,7 @@ export const examplePayload: WebhookPayload = {
     depth: 1,
   },
   comment: null,
+  attachment: null,
   summary: "Bo moved PLAT-7 “Fix login” from In progress to Done.",
   url: "https://ppm.example.com/workspace/w1/t/PLAT-7",
 };

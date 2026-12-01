@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft
+**Status**: Implemented (2026-12-01)
 
 **Input**: User description: "Attachments and rich comments (roadmap row 008; constitution XIII 'Talking inside tasks', III files in R2, XIV attachment.added). Attachments: Members and Admins attach files to a task and to comments (upload button, drag and drop, paste); files go to R2 through the Worker (never D1), with a size limit per file and a per-workspace quota; images show inline previews, other files show name, size and type with a download; downloads only for people who can see the task, never public links; deleting an attachment; archived tasks, projects and workspaces are read-only; attachment.added and attachment.removed go live in the plugin catalog and webhooks (metadata and in-app link only). Pasted images in comments and task descriptions upload and embed. Rich comments: replies one level deep, quote-reply, reactions (a small emoji set), resolvable threads, task references like PROJ-42 and task links rendered with the task's title and status. Replies notify following the existing rules. Public share pages never show attachments or comments. Backups cover attachment metadata; file contents per research. Out of scope: comment search, file versioning, virus scanning unless research says otherwise, editing images."
 
@@ -169,6 +169,46 @@
   in-app settings sentence from 006 stays as it was.
 - **A comment's files come only from its author**: uploading to someone else's comment is
   `FORBIDDEN`, and a comment holds at most 20 files.
+- **Comment-box uploads are drafts** (`?draft=true`). A draft is recorded in activity only when
+  the posted comment claims it, so an abandoned paste leaves no "attached" line. Claiming is all
+  or nothing: one draft that is gone, someone else's, on another task or older than 24 hours
+  refuses the whole comment, and the text comes back into the box.
+- **The comment box takes any file**, by paste, drop or its own "Attach files" button. Images go
+  into the text; other files are listed under the box and become the comment's files.
+- **A pasted image goes in at the cursor; a dropped one at the end of the text**, on its own
+  line, because a drop says nothing about the cursor.
+- **Public pages show other images as their alt text**, and an attached image as "Image".
+- **A mentioned thread author is told once**, as a mention, not also as a reply.
+- **Replies aren't shown ahead of the server**, unlike top-level comments: the thread reloads with
+  the reply a moment later, in its place among the replies.
+- **Replying to a deleted thread is refused** (`NOT_FOUND`): its placeholder keeps its replies but
+  takes no new ones.
+- **Archived tasks don't get chips.** Task references resolve to live tasks only, so a reference to
+  an archived task, or to one in an archived project, stays plain text.
+- **A link to a task the reader can't see stays the link as written**; a link to another
+  workspace's task is never a chip.
+- **Drafts work with a connected bucket too**: the comment box completes its direct uploads with
+  `?draft=true`, and the comment claims them as with built-in storage.
+- **"Test connection" probes CORS from the app's own address** (the request's origin), since that's
+  where browsers upload from. The deployment has no separate app address setting.
+- **A bucket's last error keeps its kind** (`auth: …` or `unavailable: …`), so Admin -> Files can
+  say "The bucket refused the saved keys." apart from an outage.
+- **Changing the location re-enters the secret**: saved keys are never shown, so a bucket is tested
+  and saved with the secret typed again. The limits save on their own.
+- **Plugins don't see where a Dropbox link points** (T024's open question): a plugin token reading
+  a task's files gets `url: null`, as FR-030 keeps the address out of events and payloads.
+- **Reactions are listed in the order they were first chosen**, and each one's people by ID, so
+  the order doesn't depend on the database. Viewers see who reacted by hovering or focusing.
+- **A resolved thread unfolds with "Show" and folds again with "Hide"**; "Reopen" is on the folded
+  line and in the comment's menu. Resolving and reopening aren't shown ahead of the server.
+- **A Dropbox link is named after its file only when the link names one** (`/scl/fi/{id}/{name}`,
+  `/s/{id}/{name}`). Folder and other links are named "file" unless the person types a name, so
+  no ID or key from the link reaches events or payloads (FR-030).
+- **File events are scoped like the file**: without `tasks:read`, a plugin's event details have
+  no `attachment` and the summary doesn't name the file.
+- **"Add Dropbox link" is in the task's Files section.** The API also takes a link on the
+  caller's own comment (`commentId`), but the comment box offers only "Attach files" for now:
+  a link drafted before its comment exists would need draft links, which nothing else needs.
 
 ## User Scenarios & Testing *(mandatory)*
 

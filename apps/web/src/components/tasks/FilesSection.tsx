@@ -4,12 +4,15 @@
  * attach with the button or by dropping files on the section; each file uploads on its own, with
  * its progress and its own error. Images show a preview; every other file only downloads.
  */
+
+import { dropboxLinkName, isDropboxLink } from "@ppm/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type DragEvent, useEffect, useId, useRef, useState } from "react";
+import { type DragEvent, type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import {
   type Attachment,
+  addDropboxLink,
   attachmentKeys,
   contentUrl,
   removeFile,
@@ -18,10 +21,10 @@ import {
 } from "../../lib/attachments";
 import { formatBytes } from "../../lib/format";
 import { meQuery } from "../../lib/me";
-import { AttachIcon, DownloadIcon, FileIcon, RemoveIcon } from "../icons";
+import { AttachIcon, DownloadIcon, FileIcon, LinkIcon, RemoveIcon } from "../icons";
 import { Button, buttonClass } from "../ui/button";
 import { ConfirmDialog } from "../ui/confirm-dialog";
-import { ErrorText } from "../ui/field";
+import { ErrorText, Field } from "../ui/field";
 import { ErrorState, Skeleton } from "../ui/states";
 
 interface Upload {
@@ -63,6 +66,8 @@ export function FilesSection({
   const [dragging, setDragging] = useState(false);
   const [removing, setRemoving] = useState<Attachment | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [addingLink, setAddingLink] = useState(false);
+  const linkButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const controllers = running.current;
@@ -90,6 +95,7 @@ export function FilesSection({
     running.current.add(controller);
     try {
       await uploadFile(workspaceId, taskRef, upload.file, {
+        direct: files.data?.direct ?? false,
         onProgress: (progress) => patch(upload.key, { progress }),
         signal: controller.signal,
       });
@@ -170,13 +176,36 @@ export function FilesSection({
                 e.target.value = "";
               }}
             />
-            <Button variant="ghost" size="sm" onClick={() => input.current?.click()}>
-              <AttachIcon />
-              {t("files.attach")}
-            </Button>
+            <span className="flex flex-wrap gap-1">
+              <Button variant="ghost" size="sm" onClick={() => input.current?.click()}>
+                <AttachIcon />
+                {t("files.attach")}
+              </Button>
+              <Button
+                ref={linkButton}
+                variant="ghost"
+                size="sm"
+                aria-expanded={addingLink}
+                onClick={() => setAddingLink((open) => !open)}
+              >
+                <LinkIcon />
+                {t("files.addDropbox")}
+              </Button>
+            </span>
           </>
         ) : null}
       </div>
+      {editable && addingLink ? (
+        <DropboxForm
+          workspaceId={workspaceId}
+          taskRef={taskRef}
+          onDone={async (added) => {
+            if (added) await refresh();
+            setAddingLink(false);
+            linkButton.current?.focus();
+          }}
+        />
+      ) : null}
       {dragging ? <p className="text-sm text-muted">{t("files.drop")}</p> : null}
 
       {uploads.length > 0 ? (
@@ -280,7 +309,8 @@ export function FilesSection({
   );
 }
 
-function FileList({
+/** File rows, with downloads and, where allowed, removal; also used under comments. */
+export function FileList({
   files,
   workspaceId,
   canRemove,
@@ -321,6 +351,40 @@ function FileRow({
   const { t } = useTranslation();
   const [gone, setGone] = useState(false);
   const href = contentUrl(workspaceId, file.id);
+  if (file.kind === "dropbox") {
+    return (
+      <li className="flex items-center gap-3 rounded-md border border-line p-2">
+        <LinkIcon className="shrink-0 text-muted" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm text-ink">{file.name}</span>
+          <span className="truncate text-xs text-muted">
+            {t("files.dropboxLink")} · {t("files.dropboxNote")}
+          </span>
+        </div>
+        {file.url && isDropboxLink(file.url) ? (
+          <a
+            href={file.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonClass("ghost", "sm")}
+            aria-label={t("files.openNamed", { name: file.name })}
+          >
+            {t("files.openLink")}
+          </a>
+        ) : null}
+        {removable ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t("files.removeNamed", { name: file.name })}
+            onClick={() => onRemove(file)}
+          >
+            <RemoveIcon />
+          </Button>
+        ) : null}
+      </li>
+    );
+  }
   const details = [file.size !== null ? formatBytes(file.size) : null, file.type]
     .filter(Boolean)
     .join(" · ");
@@ -371,5 +435,96 @@ function FileRow({
         </Button>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * "Add Dropbox link" (feature 008 User Story 9): the link and a name, filled in from the link's
+ * last part until the person changes it. Only Dropbox's own addresses are taken.
+ */
+function DropboxForm({
+  workspaceId,
+  taskRef,
+  onDone,
+}: {
+  workspaceId: string;
+  taskRef: string;
+  /** Called with true when a link was added, false when the form was closed. */
+  onDone: (added: boolean) => Promise<void> | void;
+}) {
+  const { t } = useTranslation();
+  const [url, setUrl] = useState("");
+  const [name, setName] = useState("");
+  /** The name follows the link until the person types their own. */
+  const [named, setNamed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const link = url.trim();
+    if (!isDropboxLink(link)) {
+      setError(t("files.notDropbox"));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await addDropboxLink(workspaceId, taskRef, { url: link, name: name.trim() || undefined });
+      await onDone(true);
+    } catch (e) {
+      setError(e instanceof ApiError && e.message ? e.message : t("common.unexpectedError"));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-md border border-line p-3"
+      noValidate
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          // Closes this form only; the task drawer around it stays open.
+          e.stopPropagation();
+          void onDone(false);
+        }
+      }}
+    >
+      <Field
+        label={t("files.dropboxUrl")}
+        type="url"
+        // The person just asked to add a link.
+        autoFocus
+        value={url}
+        placeholder="https://www.dropbox.com/scl/fi/…"
+        onChange={(e) => {
+          setUrl(e.target.value);
+          setError(null);
+          if (!named)
+            setName(
+              isDropboxLink(e.target.value.trim()) ? dropboxLinkName(e.target.value.trim()) : "",
+            );
+        }}
+        error={error ?? undefined}
+      />
+      <Field
+        label={t("files.dropboxName")}
+        value={name}
+        onChange={(e) => {
+          setName(e.target.value);
+          setNamed(true);
+        }}
+      />
+      <p className="text-xs text-muted">{t("files.dropboxNote")}</p>
+      <span className="flex gap-2">
+        <Button type="submit" size="sm" pending={busy}>
+          {t("files.addDropbox")}
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => void onDone(false)}>
+          {t("common.cancel")}
+        </Button>
+      </span>
+    </form>
   );
 }

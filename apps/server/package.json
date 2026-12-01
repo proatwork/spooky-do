@@ -15,7 +15,8 @@
     "types:client": "wrangler types --include-runtime=false && tsc -p tsconfig.client.json",
     "openapi:update": "vitest run test/openapi.test.ts -u",
     "plugins:docs": "vitest run test/plugins/reference.test.ts -u",
-    "plugins:docs:check": "vitest run test/plugins/reference.test.ts"
+    "plugins:docs:check": "vitest run test/plugins/reference.test.ts",
+    "test:s3": "node --test scripts/s3-floci.check.ts"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.6.3",

@@ -1,12 +1,13 @@
 /** Comments, a task's timeline and a project's activity (feature 004 contracts/http-api.md). */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { commentBodyProblem } from "@ppm/shared";
+import { commentBodyProblem, isReaction, REACTIONS } from "@ppm/shared";
 import type { Context } from "hono";
 import {
   ActivityPageSchema,
   CommentBodySchema,
   CommentSchema,
   commentParams,
+  NewCommentBodySchema,
   TimelinePageSchema,
   taskTimelineQuery,
   timelineQuery,
@@ -18,6 +19,7 @@ import { errorResponses, jsonContent } from "../http/schemas";
 import { requireSession } from "../http/session";
 import { publishToProject } from "../live/publish";
 import { workspaceAccess } from "../permissions/workspace-access";
+import { setReaction, setResolved, type ThreadWrite } from "../repositories/comment-threads";
 import {
   type CommentWrite,
   createComment,
@@ -55,6 +57,56 @@ function publish(c: Context<AppEnv>, kind: keyof typeof COMMENT_MESSAGE, write: 
   });
 }
 
+/** Tells the task's other viewers about a reaction or a thread's state (research R14). */
+function publishThread(
+  c: Context<AppEnv>,
+  type: "COMMENT_REACTED" | "THREAD_RESOLVED",
+  write: ThreadWrite,
+) {
+  publishToProject(c, {
+    type,
+    projectId: write.projectId,
+    projectKey: write.projectKey,
+    ref: write.ref,
+    commentId: write.comment.id,
+  });
+}
+
+const reactionParams = commentParams.extend({
+  emoji: z.string().openapi({ description: `One of ${REACTIONS.join(" ")}` }),
+});
+
+const ReactionsSchema = z.object({
+  reactions: z.array(z.object({ emoji: z.string(), userIds: z.array(z.string()) })),
+});
+
+const reactionRoute = (method: "put" | "delete") =>
+  createRoute({
+    method,
+    path: "/api/workspaces/{id}/comments/{commentId}/reactions/{emoji}",
+    middleware: [requireSession, workspaceAccess("member", { write: true })] as const,
+    request: { params: reactionParams },
+    responses: { 200: jsonContent(ReactionsSchema), ...errorResponses(401, 403, 404, 409, 422) },
+  });
+
+const resolvedRoute = (method: "put" | "delete") =>
+  createRoute({
+    method,
+    path: "/api/workspaces/{id}/comments/{commentId}/resolved",
+    middleware: [requireSession, workspaceAccess("member", { write: true })] as const,
+    request: { params: commentParams },
+    responses: {
+      200: jsonContent(z.object({ comment: CommentSchema })),
+      ...errorResponses(401, 403, 404, 409, 422),
+    },
+  });
+
+/** The emoji from the path, one of the six (spec Clarifications "Reactions"). */
+function reactionOf(emoji: string) {
+  if (!isReaction(emoji)) throw new AppError("VALIDATION_FAILED", { reason: "emoji" });
+  return emoji;
+}
+
 const timelineRoute = createRoute({
   method: "get",
   path: "/api/workspaces/{id}/tasks/{ref}/timeline",
@@ -75,7 +127,10 @@ const createCommentRoute = createRoute({
   method: "post",
   path: "/api/workspaces/{id}/tasks/{ref}/comments",
   middleware: [requireSession, workspaceAccess("member", { write: true })] as const,
-  request: { params: taskParams, ...commentBody },
+  request: {
+    params: taskParams,
+    body: { content: { "application/json": { schema: NewCommentBodySchema } }, required: true },
+  },
   responses: {
     201: jsonContent(
       z.object({ comment: CommentSchema, task: z.object({ commentCount: z.number() }) }),
@@ -134,12 +189,14 @@ export const commentRoutes = new OpenAPIHono<AppEnv>()
     return c.json(page, 200);
   })
   .openapi(createCommentRoute, async (c) => {
+    const input = c.req.valid("json");
     const write = await createComment(
       c.env.DB,
       c.var.scope,
       requireRef(c.req.valid("param").ref),
-      checkedBody(c.req.valid("json").body),
+      checkedBody(input.body),
       requestVia(c),
+      { attachmentIds: input.attachmentIds, parentId: input.parentId ?? null },
     );
     publish(c, "created", write);
     return c.json({ comment: write.comment, task: { commentCount: write.commentCount } }, 201);
@@ -164,4 +221,38 @@ export const commentRoutes = new OpenAPIHono<AppEnv>()
     );
     publish(c, "deleted", write);
     return c.json({ comment: write.comment, task: { commentCount: write.commentCount } }, 200);
+  })
+  .openapi(reactionRoute("put"), async (c) => {
+    const { commentId, emoji } = c.req.valid("param");
+    const write = await setReaction(c.env.DB, c.var.scope, commentId, reactionOf(emoji), true);
+    publishThread(c, "COMMENT_REACTED", write);
+    return c.json({ reactions: write.comment.reactions }, 200);
+  })
+  .openapi(reactionRoute("delete"), async (c) => {
+    const { commentId, emoji } = c.req.valid("param");
+    const write = await setReaction(c.env.DB, c.var.scope, commentId, reactionOf(emoji), false);
+    publishThread(c, "COMMENT_REACTED", write);
+    return c.json({ reactions: write.comment.reactions }, 200);
+  })
+  .openapi(resolvedRoute("put"), async (c) => {
+    const write = await setResolved(
+      c.env.DB,
+      c.var.scope,
+      c.req.valid("param").commentId,
+      true,
+      requestVia(c),
+    );
+    publishThread(c, "THREAD_RESOLVED", write);
+    return c.json({ comment: write.comment }, 200);
+  })
+  .openapi(resolvedRoute("delete"), async (c) => {
+    const write = await setResolved(
+      c.env.DB,
+      c.var.scope,
+      c.req.valid("param").commentId,
+      false,
+      requestVia(c),
+    );
+    publishThread(c, "THREAD_RESOLVED", write);
+    return c.json({ comment: write.comment }, 200);
   });

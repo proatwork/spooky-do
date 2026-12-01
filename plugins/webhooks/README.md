@@ -36,7 +36,7 @@ about 24 hours. After 5 failed deliveries in a row it turns the webhook off and 
 
 | File | What it is |
 |---|---|
-| `src/manifest.ts` | Five events, the `events:read`, `projects:read`, `tasks:read` and `comments:read` scopes, a `url` setting, a generated `secret`, `"*"` as outbound host, instances, extended retries and limits (20 s, budget 8). |
+| `src/manifest.ts` | Seven events (feature 008 added `attachment.added` and `attachment.removed`), the `events:read`, `projects:read`, `tasks:read` and `comments:read` scopes, a `url` setting, a generated `secret`, `"*"` as outbound host, instances, extended retries and limits (20 s, budget 8). |
 | `src/payload.ts` | The payload schema, the example and the header names. The reference is generated from these. |
 | `src/build.ts` | The payload builder, the fallback summary, code-point-safe cutting and signing. |
 | `src/index.ts` | The Worker. |

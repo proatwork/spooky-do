@@ -175,13 +175,19 @@ export const NOTIFICATION_COLUMNS = sql`n.id, n.kind, n.read_at, n.first_event_a
     o.name as workspace_name,
     (select json_group_array(json_object('changeEventId', e.id, 'sequence', e.sequence,
         -- Where a deep link lands (research R7): a comment's own timeline entry is its
-        -- comment.created event, also for a mention added by an edit.
-        'target', json(coalesce((select json_object('eventId', ce.id, 'sequence', ce.sequence)
-          from change_event ce where e.action = 'comment.edited'
-            and ce.subject_type = 'task' and ce.subject_id = e.subject_id
-            and ce.action = 'comment.created'
-            and json_extract(ce.changes, '$.commentId') = json_extract(e.changes, '$.commentId')),
-          json_object('eventId', e.id, 'sequence', e.sequence))),
+        -- comment.created event, also for a mention added by an edit. A reply sits under its
+        -- thread, so the page loads down to the thread's own entry (feature 008 research R6).
+        -- json(): a subquery's result loses its JSON type, and would nest as a string.
+        'target', json((select json_object('eventId', te.id, 'sequence', coalesce(
+            (select pe.sequence from change_event pe where pe.subject_type = 'task'
+              and pe.subject_id = te.subject_id and pe.action = 'comment.created'
+              and json_extract(pe.changes, '$.commentId') = json_extract(te.changes, '$.parentId')),
+            te.sequence))
+          from change_event te where te.id = coalesce((select ce.id from change_event ce
+            where e.action = 'comment.edited' and ce.subject_type = 'task'
+              and ce.subject_id = e.subject_id and ce.action = 'comment.created'
+              and json_extract(ce.changes, '$.commentId') = json_extract(e.changes, '$.commentId')),
+            e.id))),
         'reason', ne.reason, 'at', ne.at, 'action', e.action, 'actorId', e.actor_id,
         'via', e.via, 'changes', json(e.changes),
         'commentDeleted', (select c.deleted_at is not null from comment c

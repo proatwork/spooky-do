@@ -5,7 +5,11 @@
  */
 import { ABANDONED_UPLOAD_MS, REMOVED_FILE_KEEP_MS } from "@ppm/shared";
 import { storeFor } from "../attachments/stores";
-import { deletePurged, purgeCandidates } from "../repositories/attachments";
+import {
+  deleteEmptyRetiredLocations,
+  deletePurged,
+  purgeCandidates,
+} from "../repositories/attachments";
 
 /** Rows per page, and pages per night: a backlog clears over a few nights, never in one run. */
 export const PURGE_PAGE_SIZE = 100;
@@ -24,7 +28,7 @@ export async function purgeAttachments(env: Env, now: number) {
     const done: string[] = [];
     for (const c of candidates) {
       try {
-        if (c.objectKey) await storeFor(env, c.locationId).delete(c.objectKey);
+        if (c.objectKey) await (await storeFor(env, c.location)).delete(c.objectKey);
         done.push(c.id);
       } catch (error) {
         failed++;
@@ -37,5 +41,7 @@ export async function purgeAttachments(env: Env, now: number) {
     if (!last || candidates.length < PURGE_PAGE_SIZE) break;
     after = { at: last.at, id: last.id };
   }
-  return { purged, failed };
+  // A replaced bucket is kept, read-only, until none of its files are left (FR-026).
+  const locations = await deleteEmptyRetiredLocations(env.DB);
+  return { purged, failed, locations };
 }

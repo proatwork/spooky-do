@@ -58,6 +58,7 @@ nothing else: code, packages and the `ppm.appearance` browser key keep the PPM n
 | `pnpm backup:verify <file.sql.gz>` | Loads a downloaded backup into local SQLite and checks integrity, foreign keys and row counts (docs/self-hosting.md, "Restore a backup") |
 | `pnpm upgrade:test [ref]` | Checks released migrations are unchanged since `ref` (default: the nearest `v*` tag, else the merge-base with `main`) and that every migration applies over seed data (`scripts/upgrade-seed.sql`) |
 | `pnpm test:scripts` | Tests the operator scripts above (Node's test runner) |
+| `pnpm test:s3` | The connected-bucket flow (presigned upload, completion check, download, delete, CORS probe) against Floci at `S3_TEST_ENDPOINT` (default `http://localhost:55000`; start it with `docker run -p 55000:4566 floci/floci`). Skipped when Floci isn't running |
 
 Server-only scripts, run with `pnpm --filter @ppm/server <script>`:
 

@@ -3,6 +3,7 @@ import {
   BRANCH_NAME_MAX_LENGTH,
   branchName,
   REDACTED_MENTION,
+  redactImages,
   redactMentions,
   type TaskMarkdownInput,
   taskMarkdown,
@@ -64,6 +65,36 @@ describe("redactMentions (014 FR-011)", () => {
     expect(redactMentions("email me@acme.com, see [docs](https://x.test)")).toBe(
       "email me@acme.com, see [docs](https://x.test)",
     );
+  });
+});
+
+describe("redactImages (feature 008 FR-022, research R15)", () => {
+  const id = "c".repeat(32);
+
+  it("turns an attached image into the word, hiding the file and its name", () => {
+    const out = redactImages(`Before ![secret plan.png](attachment:${id}) after`, "Image");
+    expect(out).toBe("Before Image after");
+    expect(out).not.toContain(id);
+    expect(out).not.toContain("secret");
+  });
+
+  it("turns any other image into its alt text, or the word when it has none", () => {
+    expect(redactImages("![a \\[chart\\]](https://x.test/p.png)", "Image")).toBe("a [chart]");
+    expect(redactImages('![](<https://x.test/p q.png> "t")', "Image")).toBe("Image");
+    expect(redactImages(`![x](<attachment:${id}>)`, "Image")).toBe("Image");
+  });
+
+  it("reaches brackets in the alt text, titles, references and nested images", () => {
+    expect(redactImages(`![a [b] c](attachment:${id})`, "Image")).toBe("Image");
+    expect(redactImages(`![a](attachment:${id} (title))`, "Image")).toBe("Image");
+    const reference = redactImages(`![x][r]\n\n[r]: attachment:${id}`, "Image");
+    expect(reference).not.toContain(id);
+    expect(redactImages(`![a ![b](x) c](attachment:${id})`, "Image")).not.toContain(id);
+  });
+
+  it("leaves links and other text alone", () => {
+    const text = "see [docs](https://x.test) and !important";
+    expect(redactImages(text, "Image")).toBe(text);
   });
 });
 

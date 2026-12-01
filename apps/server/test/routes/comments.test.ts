@@ -52,6 +52,10 @@ describe("posting a comment", () => {
       deletedAt: null,
       deletedBy: null,
       mentions: [],
+      attachmentIds: [],
+      parentId: null,
+      resolved: null,
+      reactions: [],
     });
     expect(body.task).toEqual({ commentCount: 1 });
     expect((await readTask(t, task.ref)).commentCount).toBe(1);

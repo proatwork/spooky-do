@@ -22,9 +22,15 @@ Each webhook has:
 | `comment.created` | A comment is posted. The text is cut at 2,000 characters (`comment.truncated`). |
 | `task.priority_changed` | A task's priority changes. Carries the old and new priority. |
 | `task.status_changed` | A task moves to a column with another status category. Carries the old and new column and category. |
+| `attachment.added` | "File attached": a file or a Dropbox link is attached to a task or to one of its comments. A comment's pasted images are sent when the comment is posted. |
+| `attachment.removed` | A file or a Dropbox link is removed, also when the comment it was on is deleted. |
 
-`attachment.added` is reserved: attachments don't exist yet. Payloads never carry file contents
-or download links.
+The `attachment` block of a file event has the file's `id`, `kind` (`file` or `dropbox`),
+`name`, `size` (null for a Dropbox link) and `type`; `data.commentId` says which comment it's on,
+if any. Payloads never carry file contents, download addresses or the Dropbox link: `url` opens
+the task, where people who can see it download the file.
+
+`comment.created` also fires for replies; `data.parentId` names the comment a reply sits under.
 
 ## The request
 

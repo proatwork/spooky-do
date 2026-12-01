@@ -35,7 +35,7 @@ under "Attachments and rich comments (feature 008)".
 | Method and path | Role | Request | Response | Errors | Budget |
 |---|---|---|---|---|---|
 | `GET /workspaces/{id}/tasks/{ref}/attachments` | viewer | — | `TaskFiles` | `NOT_FOUND` | 3 |
-| `POST /workspaces/{id}/tasks/{ref}/attachments?name=&commentId=` | member | raw file body (built-in location) | `Attachment` (201) | `FILE_TOO_LARGE` (413), `STORAGE_QUOTA_EXCEEDED`, `TASK_ARCHIVED`, `PROJECT_ARCHIVED`, `WORKSPACE_ARCHIVED`, `FORBIDDEN` (someone else's comment), `STORAGE_UNAVAILABLE` | 5 |
+| `POST /workspaces/{id}/tasks/{ref}/attachments?name=&commentId=&draft=` | member | raw file body (built-in location); `draft=true` for a comment-box upload before the comment exists | `Attachment` (201) | `FILE_TOO_LARGE` (413), `STORAGE_QUOTA_EXCEEDED`, `TASK_ARCHIVED`, `PROJECT_ARCHIVED`, `WORKSPACE_ARCHIVED`, `FORBIDDEN` (someone else's comment), `STORAGE_UNAVAILABLE` | 5 |
 | `POST /workspaces/{id}/tasks/{ref}/attachments/uploads` | member | `{ name, size, type, commentId? }` (connected bucket) | `{ attachment, uploadUrl, headers, expiresAt }` | as above, `FILE_TOO_LARGE` above 5 GB | 4 |
 | `POST /workspaces/{id}/attachments/{attachmentId}/complete` | member (uploader) | — | `Attachment` | `UPLOAD_MISMATCH`, `UPLOAD_MISSING`, `NOT_FOUND` | 5 |
 | `POST /workspaces/{id}/tasks/{ref}/attachments/links` | member | `{ url, name?, commentId? }` | `Attachment` (201) | `NOT_A_DROPBOX_LINK`, archive errors | 4 |

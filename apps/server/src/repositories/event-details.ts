@@ -37,6 +37,14 @@ export interface EventRows {
     archived: boolean;
   } | null;
   comment: { id: string; body: string | null } | null;
+  /** The file an `attachment.*` change names; null once it has been purged. */
+  attachment: {
+    id: string;
+    kind: "file" | "dropbox";
+    name: string;
+    size: number | null;
+    type: string | null;
+  } | null;
   fromColumn: { name: string; category: StatusCategory } | null;
   /** The column the change moved the task to (not necessarily where it is now). */
   toColumn: { name: string; category: StatusCategory } | null;
@@ -51,7 +59,7 @@ export async function eventRows(
   const db = getDb(d1);
   const change = sql`(select * from change_event where id = ${changeId}
     and workspace_id = ${input.workspaceId})`;
-  const [changeRes, projectRes, taskRes, commentRes, fromRes, toRes] = await db.batch([
+  const [changeRes, projectRes, taskRes, commentRes, fromRes, toRes, fileRes] = await db.batch([
     raw(
       db,
       sql`select ce.id, ce.action, ce.changes, ce.project_id, ce.subject_type, ce.subject_id,
@@ -90,6 +98,13 @@ export async function eventRows(
       sql`select name, category from workflow_column
         where id = (select json_extract(changes, '$.columnId') from ${change})`,
     ),
+    // Never the Dropbox address (FR-030).
+    raw(
+      db,
+      sql`select id, kind, name, size, type from attachment
+        where id = (select json_extract(changes, '$.attachmentId') from ${change})
+          and workspace_id = ${input.workspaceId}`,
+    ),
   ]);
   const c = changeRes?.rows[0];
   if (!c) return null;
@@ -98,6 +113,7 @@ export async function eventRows(
   const m = commentRes?.rows[0];
   const f = fromRes?.rows[0];
   const to = toRes?.rows[0];
+  const file = fileRes?.rows[0];
   return {
     change: {
       id: c.id as string,
@@ -129,6 +145,15 @@ export async function eventRows(
         }
       : null,
     comment: m ? { id: m.id as string, body: (m.body as string | null) ?? null } : null,
+    attachment: file
+      ? {
+          id: file.id as string,
+          kind: file.kind as "file" | "dropbox",
+          name: file.name as string,
+          size: (file.size as number | null) ?? null,
+          type: (file.type as string | null) ?? null,
+        }
+      : null,
     fromColumn: f ? { name: f.name as string, category: f.category as StatusCategory } : null,
     toColumn: to ? { name: to.name as string, category: to.category as StatusCategory } : null,
   };

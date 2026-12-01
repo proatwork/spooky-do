@@ -132,6 +132,11 @@
     "priorityChanged": "{{person}} changed the priority of {{task}} from {{from}} to {{to}}.",
     "prioritySet": "{{person}} set the priority of {{task}} to {{to}}.",
     "moved": "{{person}} moved {{task}} from {{from}} to {{to}}.",
-    "changed": "{{person}} changed {{task}}."
+    "changed": "{{person}} changed {{task}}.",
+    "attached": "{{person}} attached {{file}} to {{task}}.",
+    "removedFile": "{{person}} removed {{file}} from {{task}}."
+  },
+  "share": {
+    "image": "Image"
   }
 }

@@ -9,7 +9,8 @@ import { runBackupStep } from "../../src/jobs/backups";
 import { AUDIT_ACTIONS } from "../../src/repositories/audit";
 import { getDb } from "../../src/repositories/db";
 import { fakeProvider } from "../support/email";
-import { call, callWith, createUser, json, req, signedInUser } from "../support/fixtures";
+import { FakeS3 } from "../support/fake-s3";
+import { call, callWith, createUser, json, ORIGIN, req, signedInUser } from "../support/fixtures";
 import { mockTokenEndpoint } from "../support/oauth";
 
 afterEach(() => vi.restoreAllMocks());
@@ -288,6 +289,43 @@ describe("audit completeness (SC-007)", () => {
         BACKUP_QUEUE: quietQueue,
       }),
     );
+
+    // Feature 008: Admin -> Files, the location (to a fake bucket) and the limits.
+    const s3 = new FakeS3("https://s3.example.com", "files", { allowedOrigin: ORIGIN });
+    vi.stubGlobal("fetch", s3.fetch);
+    await expectOne("storage.location_changed", () =>
+      call(
+        req("/api/admin/storage", {
+          method: "PUT",
+          cookie: da.cookie,
+          body: {
+            location: {
+              kind: "s3",
+              endpoint: "https://s3.example.com",
+              region: "auto",
+              bucket: "files",
+              accessKeyId: "AK",
+              secretAccessKey: "SK",
+            },
+            maxFileBytes: 25_000_000,
+            workspaceQuotaBytes: 5_000_000_000,
+          },
+        }),
+      ),
+    );
+    vi.unstubAllGlobals();
+    await expectOne("storage.limits_changed", () =>
+      call(
+        req("/api/admin/storage", {
+          method: "PUT",
+          cookie: da.cookie,
+          body: { maxFileBytes: 20_000_000, workspaceQuotaBytes: 5_000_000_000 },
+        }),
+      ),
+    );
+    await env.DB.prepare(
+      "update deployment_settings set storage_location_id = null, max_file_bytes = 25000000",
+    ).run();
 
     // Feature 009: a workspace template's life, and the workspace's workflow settings.
     const tpl = await expectOne("template.created", () =>

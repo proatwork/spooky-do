@@ -21,6 +21,17 @@ export const TaskFilesSchema = z
   .object({
     files: z.array(AttachmentSchema),
     maxFileBytes: z.number(),
+    direct: z.boolean(),
     usage: z.object({ used: z.number(), quota: z.number() }).nullable(),
   })
   .openapi("TaskFiles");
+
+/** A direct upload's permit (feature 008 research R3): where and how the browser PUTs the file. */
+export const DirectUploadSchema = z
+  .object({
+    attachment: AttachmentSchema,
+    uploadUrl: z.string(),
+    headers: z.record(z.string(), z.string()),
+    expiresAt: z.number(),
+  })
+  .openapi("DirectUpload");

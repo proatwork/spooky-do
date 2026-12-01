@@ -32,6 +32,16 @@ function summary(name: string, rows: EventRows, data: Record<string, unknown>): 
       return t("eventSummary.taskCreated", { person, task });
     case "comment.created":
       return t("eventSummary.commented", { person, task });
+    case "attachment.added":
+    case "attachment.removed": {
+      // The name survives a purge in the change itself (research R10), and like the file it's
+      // shown only to a plugin that reads tasks (`visible.task` is null otherwise).
+      const file = rows.attachment?.name ?? (rows.task ? str(rows.change.changes.name) : null);
+      if (!file) return t("eventSummary.changed", { person, task });
+      return name === "attachment.added"
+        ? t("eventSummary.attached", { person, file, task })
+        : t("eventSummary.removedFile", { person, file, task });
+    }
     case "task.priority_changed":
       return str(data.fromPriority)
         ? t("eventSummary.priorityChanged", {
@@ -106,6 +116,7 @@ export function eventDetails(
     ...rows,
     project: can("projects:read") || readsTasks ? rows.project : null,
     task: readsTasks ? rows.task : null,
+    attachment: readsTasks ? rows.attachment : null,
     fromColumn: readsTasks ? rows.fromColumn : null,
     toColumn: readsTasks ? rows.toColumn : null,
   };
@@ -127,6 +138,9 @@ export function eventDetails(
             body: can("comments:read") ? (rows.comment?.body ?? null) : null,
           }
         : null,
+    // A file's name, size and type, never its content or a Dropbox address (FR-030).
+    attachment:
+      derived.name.startsWith("attachment.") && visible.attachment ? visible.attachment : null,
     summary: summary(derived.name, visible, data),
     url,
   };

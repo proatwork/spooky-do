@@ -49,6 +49,8 @@
               "comment.created",
               "comment.updated",
               "comment.deleted",
+              "attachment.added",
+              "attachment.removed",
               "label.attached",
               "label.detached"
             ],

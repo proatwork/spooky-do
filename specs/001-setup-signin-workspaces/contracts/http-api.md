@@ -660,13 +660,102 @@ when it ships.
 | Method and path | Role | Request | Response | Errors | Budget |
 |---|---|---|---|---|---|
 | `GET /workspaces/{id}/tasks/{ref}/attachments` | viewer | — | `TaskFiles` | `NOT_FOUND` | 3 |
-| `POST /workspaces/{id}/tasks/{ref}/attachments?name=&commentId=&type=` | member | raw file body (`application/octet-stream`, with `Content-Length`) | `Attachment` (201) | `FILE_TOO_LARGE` (413), `STORAGE_QUOTA_EXCEEDED`, `UPLOAD_MISMATCH`, `TASK_ARCHIVED`, `PROJECT_ARCHIVED`, `WORKSPACE_ARCHIVED`, `FORBIDDEN` (someone else's comment) | 5 |
+| `POST /workspaces/{id}/tasks/{ref}/attachments?name=&commentId=&type=&draft=` | member | raw file body (`application/octet-stream`, with `Content-Length`) | `Attachment` (201) | `FILE_TOO_LARGE` (413), `STORAGE_QUOTA_EXCEEDED`, `UPLOAD_MISMATCH`, `TASK_ARCHIVED`, `PROJECT_ARCHIVED`, `WORKSPACE_ARCHIVED`, `FORBIDDEN` (someone else's comment), `VALIDATION_FAILED` (`draft=true` with `commentId`) | 5 |
+| `POST /workspaces/{id}/tasks/{ref}/attachments/links` | member | `{ url, name?, commentId? }` (a Dropbox link) | `Attachment` (201, `kind: "dropbox"`, `size` null) | `NOT_A_DROPBOX_LINK`, archive errors, `FORBIDDEN` (someone else's comment) | 4 |
+| `POST /workspaces/{id}/tasks/{ref}/attachments/uploads` | member | `{ name, size, type?, commentId? }` (connected bucket) | `{ attachment, uploadUrl, headers, expiresAt }` (201) | as above, `FILE_TOO_LARGE` above 5 GB, `VALIDATION_FAILED` (`builtinUpload` on built-in storage) | 4 |
+| `POST /workspaces/{id}/attachments/{attachmentId}/complete?draft=` | member (the uploader) | — | `Attachment` | `UPLOAD_MISMATCH` (object deleted), `UPLOAD_MISSING`, `NOT_FOUND`, `STORAGE_UNAVAILABLE` | 5 |
 | `GET /workspaces/{id}/attachments/{attachmentId}/content` | viewer | — | the file, with the R4 headers, or 304 | `NOT_FOUND`, `ATTACHMENT_CONTENT_GONE` (410), `STORAGE_UNAVAILABLE` (503) | 3 |
 | `DELETE /workspaces/{id}/attachments/{attachmentId}` | uploader or admin | — | 204 | `FORBIDDEN`, archive errors | 5 |
 
 Adding and removing a file each write a change (`attachment.added`, `attachment.removed`) in the
 same batch, shown in the task's timeline.
 
+`draft=true` stores a comment-box upload before its comment exists (research R5): unlisted, with no
+change, counted against the quota, and purged after 24 hours unless a comment claims it.
+
+A Dropbox link is accepted only as `https` on `www.dropbox.com` or `dropbox.com` under `/s/`,
+`/scl/fi/`, `/scl/fo/` or `/sh/`; its name is the one typed or the link's decoded last part. It
+uses no quota, has no content route, and is recorded and removed like a file. Its `url` is
+returned to people only: a plugin reading the list gets `url: null` (FR-030), and changes,
+events and public pages never carry it.
+
+**TaskFiles** also carries `direct`: true while a connected bucket takes new uploads. Then the raw
+upload answers `VALIDATION_FAILED` (`directUpload`), and the app uses `…/uploads` (a `pending`
+row and a 15-minute presigned PUT with `content-type` signed), PUTs the file to the bucket, then
+`…/complete`, which checks the stored size and sniffs the first bytes. A `pending` row shows
+nowhere and is purged after 24 hours. Downloads always read from the file's own location.
+
+### Admin -> Files (feature 008, deployment admins)
+
+| Method and path | Request | Response | Errors | Budget |
+|---|---|---|---|---|
+| `GET /admin/storage` | — | `StorageSettings` | `FORBIDDEN` | 3 |
+| `POST /admin/storage/test` | `{ endpoint, region, bucket, accessKeyId, secretAccessKey }` | `{ ok, step: "write" \| "read" \| "delete" \| "cors" \| "auth" \| null, message }` | `UNSAFE_URL` (not https, or a private address) | 1 |
+| `PUT /admin/storage` | `{ location?: { kind: "builtin" } \| { kind: "s3", …bucket fields }, maxFileBytes, workspaceQuotaBytes }` | `StorageSettings` | `STORAGE_TEST_FAILED` (`details.step`), `VALIDATION_FAILED` (limit above 100 MB) | 3 |
+
+**StorageSettings:** `{ location: { kind: "builtin" } | { kind: "s3", id, endpoint, region, bucket,
+accessKeyId, testedAt, lastError: { refused, message, at } | null }, holds: { files, bytes },
+previous: [{ id, endpoint, bucket, files }], maxFileBytes, workspaceQuotaBytes }`. It never carries
+the secret key. Saving a bucket runs the test again on the server, encrypts the secret, makes the
+bucket current and retires the one it replaces; a retired bucket is deleted by retention once it
+holds no file. Audit: `storage.location_changed`, `storage.limits_changed`.
+
+### Comments (feature 008 additions)
+
+- **Comment** gains `attachmentIds` (the comment's live files, oldest first), `parentId` (the
+  thread a reply sits under, null for a top-level comment), `resolved: { by, at } | null` and
+  `reactions: [{ emoji, userIds }]` (in the order the emoji were first chosen; empty on a deleted
+  comment).
+- **TimelineEntry**: a top-level comment's entry gains `replies` (oldest first); replies are never
+  top-level entries, and paging counts top-level entries only. The timeline page costs 5.
+- `POST …/comments` takes `parentId?`: a reply to a reply joins the same top-level comment. The
+  parent must be a live comment of the task (`NOT_FOUND` otherwise, also for a deleted thread).
+  A reply reopens a resolved thread, and its `comment.created` change carries `parentId` and
+  `parentAuthorId`. The thread's author is notified with the reason `reply`, unless they wrote
+  it or are mentioned in it. A reply's notification link loads the timeline down to its thread.
+- `POST /workspaces/{id}/tasks/{ref}/comments` takes `attachmentIds?` (at most 20): the caller's
+  drafts on this task, younger than 24 hours. The comment, the claim and one `attachment.added`
+  per file are one batch; any draft that can't be claimed refuses the whole comment with
+  `VALIDATION_FAILED` (`reason: "attachmentsUnavailable"`). Budget 4.
+- `DELETE /workspaces/{id}/comments/{commentId}` also removes the comment's files, with one
+  `attachment.removed` each and their bytes released, and its reactions. Replies stay under the
+  deleted comment's placeholder. Budget 4.
+- Public pages (014) show an attached image in a description as "Image", and any other image as
+  its alt text.
+
+### Reactions and resolved threads (feature 008)
+
+| Method and path | Role | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `PUT /workspaces/{id}/comments/{commentId}/reactions/{emoji}` | member | the emoji percent-encoded in the path, one of 👍 👎 😄 🎉 ❤️ 👀 | `{ reactions }` | `VALIDATION_FAILED` (not one of the six), `COMMENT_DELETED`, archive errors, `NOT_FOUND` | 3 |
+| `DELETE /workspaces/{id}/comments/{commentId}/reactions/{emoji}` | member | — | `{ reactions }` | as above | 3 |
+| `PUT /workspaces/{id}/comments/{commentId}/resolved` | member | — | `{ comment }` | `VALIDATION_FAILED` (`reply`), `COMMENT_DELETED`, archive errors | 3 |
+| `DELETE /workspaces/{id}/comments/{commentId}/resolved` | member | — | `{ comment }` | as above | 3 |
+
+Repeating either write changes nothing. Reactions write no change and notify nobody; live viewers
+get `COMMENT_REACTED`. Resolving and reopening write the hidden changes `comment.resolved` and
+`comment.reopened` (not listed in timelines) and send `THREAD_RESOLVED`. Plugin tokens can't call
+these four.
+
+### Task references (feature 008)
+
+| Method and path | Role | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /workspaces/{id}/task-refs?refs=ONB-7,ONB-9` | viewer (plugins: `tasks:read`) | at most 50 distinct references | `{ refs: TaskRef[] }` | `VALIDATION_FAILED` (not a reference, more than 50) | 3 |
+
+**TaskRef:** `{ ref, title, status: { name, category } }`. Only live tasks of this workspace come
+back (not archived, not in an archived project); any other reference is left out and stays plain
+text.
+
 ## Live channel
 
 `GET /ws/user` upgrades to a WebSocket. Feature 003 adds `GET /ws/project/{workspaceId}/{projectId}` (budget 3). See [live-channel.md](./live-channel.md).
+
+### Plugin events (feature 008)
+
+- `attachment.added` and `attachment.removed` fire, with data `{ taskId, attachmentId, commentId }`
+  (IDs only). A comment's drafts fire when the comment is posted; a comment's files fire
+  `attachment.removed` when it's deleted.
+- `comment.created` data gains `parentId` (null for a top-level comment).
+- Event details gain `attachment: { id, kind, name, size, type }` with `tasks:read`.
+- The webhooks plugin subscribes to both and adds the same `attachment` block to its payload.

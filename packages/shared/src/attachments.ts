@@ -99,15 +99,26 @@ export function isDropboxLink(value: string): boolean {
     url.username === "" &&
     url.password === "" &&
     (DROPBOX_HOSTS as readonly string[]).includes(url.hostname) &&
-    DROPBOX_PATHS.some((p) => url.pathname.startsWith(p) && url.pathname.length > p.length)
+    // The shared item's ID: a first path segment after the prefix that isn't empty.
+    DROPBOX_PATHS.some(
+      (p) =>
+        url.pathname.startsWith(p) && (url.pathname.slice(p.length).split("/")[0] ?? "") !== "",
+    )
   );
 }
 
-/** The file name a Dropbox link ends in, for the name field (spec US9). */
+/**
+ * The file name a Dropbox link ends in, for the name field (spec US9). Only a link to a file
+ * names one (`/scl/fi/{id}/{name}`, `/s/{id}/{name}`); folders and other links get the plain
+ * "file", never a piece of the link, which can be an ID or a key (FR-030).
+ */
 export function dropboxLinkName(value: string): string {
   try {
-    const last = new URL(value).pathname.split("/").filter(Boolean).pop() ?? "";
-    return attachmentName(decodeURIComponent(last));
+    const segments = new URL(value).pathname.split("/").filter(Boolean);
+    const named =
+      (segments[0] === "scl" && segments[1] === "fi" && segments.length === 4) ||
+      (segments[0] === "s" && segments.length === 3);
+    return named ? attachmentName(decodeURIComponent(segments.at(-1) ?? "")) : UNNAMED_FILE;
   } catch {
     return UNNAMED_FILE;
   }

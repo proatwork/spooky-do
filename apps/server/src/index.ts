@@ -30,6 +30,7 @@ import { adminBackupRoutes } from "./routes/admin/backups";
 import { adminDomainRoutes } from "./routes/admin/domains";
 import { adminEmailRoutes } from "./routes/admin/email";
 import { adminProviderRoutes } from "./routes/admin/providers";
+import { adminStorageRoutes } from "./routes/admin/storage";
 import { adminUserRoutes } from "./routes/admin/users";
 import { attachmentRoutes } from "./routes/attachments";
 import { testCallbackInterceptor } from "./routes/auth-test-callback";
@@ -47,6 +48,7 @@ import { publicLinkRoutes } from "./routes/public-link";
 import { searchRoutes } from "./routes/search";
 import { setupRoutes } from "./routes/setup";
 import { shareRoutes } from "./routes/share";
+import { taskRefRoutes } from "./routes/task-refs";
 import { taskRoutes } from "./routes/tasks";
 import { templateRouteSet } from "./routes/templates";
 import { unsubscribeRoutes } from "./routes/unsubscribe";
@@ -128,12 +130,14 @@ const routes = app
   .route("/", adminDomainRoutes)
   .route("/", adminAuditRoutes)
   .route("/", adminEmailRoutes)
+  .route("/", adminStorageRoutes)
   .route("/", adminBackupRoutes)
   .route("/", projectRoutes)
   .route("/", publicLinkRoutes)
   .route("/", taskRoutes)
   .route("/", commentRoutes)
   .route("/", attachmentRoutes)
+  .route("/", taskRefRoutes)
   .route("/", labelRoutes)
   .route("/", templateRouteSet)
   .route("/", searchRoutes)

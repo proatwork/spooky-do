@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { drainOutbox } from "../../src/jobs/outbox-drain";
 import { deliverDue } from "../../src/jobs/plugins";
 import { setClock } from "../../src/ports/clock";
+import { uploadRequest } from "../support/attachments";
 import { fakeProvider, saveEmailSetup } from "../support/email";
 import { call, callWith, json, ORIGIN, req } from "../support/fixtures";
 import { asPlugin, installationPath, pluginsPath, tokenFor } from "../support/plugins";
@@ -849,5 +850,76 @@ describe("failures: extended retries and auto-disable (US3)", () => {
       await quiet(req(`${path}/enable`, { method: "POST", cookie: t.admin.cookie })),
     );
     expect(enabled.installation).toMatchObject({ status: "active", installedBy: t.admin.id });
+  });
+});
+
+describe("File attached (feature 008 User Story 7, FR-020, FR-030)", () => {
+  it("sends the file's name, size and type and the task link, never a file or Dropbox address", async () => {
+    const t = await team();
+    const w = await webhook(t, { events: ["attachment.added", "attachment.removed"] });
+    await project(t, "FIL");
+    const made = await task(t, "FIL");
+    const upload = await quiet(
+      uploadRequest(t.workspaceId, made.ref, t.member.cookie, "%PDF-1.7", {
+        name: "contract.pdf",
+        type: "application/pdf",
+      }),
+    );
+    const file = (await json<{ attachment: { id: string } }>(upload)).attachment;
+    const link = "https://www.dropbox.com/scl/fi/abc123/Brand.pdf?rlkey=xyz";
+    await quiet(
+      req(`/api/workspaces/${t.workspaceId}/tasks/${made.ref}/attachments/links`, {
+        method: "POST",
+        cookie: t.member.cookie,
+        body: { url: link },
+      }),
+    );
+    await quiet(
+      req(`/api/workspaces/${t.workspaceId}/attachments/${file.id}`, {
+        method: "DELETE",
+        cookie: t.member.cookie,
+      }),
+    );
+    const { received, workerEnv } = receiver();
+    await drainOutbox(workerEnv);
+    expect(await eventsFor(w.installation.id)).toEqual([
+      "attachment.added",
+      "attachment.added",
+      "attachment.removed",
+    ]);
+    await deliverDue(workerEnv);
+    await deliverDue(workerEnv);
+    expect(received).toHaveLength(3);
+    for (const r of received) {
+      expect(r.body).not.toContain("dropbox.com");
+      expect(r.body).not.toContain("/content");
+      expect(await verifies(r, w.secret)).toBe(true);
+    }
+    const added = received.find(
+      (r) => r.payload.event === "attachment.added" && r.payload.attachment?.kind === "file",
+    );
+    expect(added?.payload).toMatchObject({
+      data: { taskId: made.id, attachmentId: file.id, commentId: null },
+      attachment: { id: file.id, name: "contract.pdf", size: 8, type: "application/pdf" },
+      url: `${ORIGIN}/workspace/${t.workspaceId}/t/${made.ref}`,
+    });
+    expect(added?.payload.summary).toContain("attached contract.pdf");
+    const dropbox = received.find((r) => r.payload.attachment?.kind === "dropbox");
+    expect(dropbox?.payload.attachment).toMatchObject({ name: "Brand.pdf", size: null });
+    const removed = received.find((r) => r.payload.event === "attachment.removed");
+    expect(removed?.payload.summary).toContain("removed contract.pdf");
+
+    // Without tasks:read, neither the file nor its name is shown (review finding).
+    await env.DB.prepare("update plugin_installation set scopes = ? where id = ?")
+      .bind(JSON.stringify(["events:read"]), w.installation.id)
+      .run();
+    const token = await tokenFor(w.installation.id, { pluginId: WEBHOOKS });
+    const narrow = await json<{ attachment: unknown; summary: string }>(
+      await quiet(
+        asPlugin(token, `/api/plugin/events/${encodeURIComponent(added?.payload.id ?? "")}`),
+      ),
+    );
+    expect(narrow.attachment).toBeNull();
+    expect(narrow.summary).not.toContain("contract.pdf");
   });
 });
