@@ -95,7 +95,7 @@ export async function beginBackup(
 /** One step of a backup. "next" when another step should follow. */
 export async function runBackupStep(env: Env, backupId: string): Promise<"next" | "done" | "skip"> {
   const backup = await getBackup(env.DB, backupId);
-  if (!backup || backup.status !== "running") return "skip";
+  if (backup?.status !== "running") return "skip";
   const store = r2BackupStore(env.BACKUPS);
   const step = backup.step;
 

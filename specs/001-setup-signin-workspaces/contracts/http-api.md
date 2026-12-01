@@ -619,6 +619,23 @@ A token that is unknown, off, replaced, or whose project or workspace is archive
 | `GET /share/{token}/columns/{columnId}/tasks?cursor` | — | `{ items: [PublicTask], nextCursor, total? }` (`total` on the first page) | `NOT_FOUND` | 1 |
 | `GET /share/{token}/tasks/{ref}` | — | `{ task: PublicTaskDetail }` | `NOT_FOUND` (`details.reason`: `task` when only the task is missing) | 1 |
 
+## Backups (feature 015)
+
+Added by feature 015 ([../../015-ops-backups/contracts/http-api.md](../../015-ops-backups/contracts/http-api.md)).
+
+### Shapes
+
+- **Backup:** `{ id, status: "running" | "complete" | "failed", trigger: "schedule" | "manual",
+  startedAt, finishedAt, pieces, bytes, rows, error }`.
+
+### Deployment admins
+
+| Method and path | Request | Response | Errors | Budget |
+|---|---|---|---|---|
+| `GET /admin/backups` | — | `{ backups: [Backup] (newest 50), databaseBytes, databaseLimitBytes, lastCompleteAt }` | `FORBIDDEN` | 3 |
+| `POST /admin/backups` | — | 202 `{ backup }` | `BACKUP_RUNNING` (409) | 3 |
+| `GET /admin/backups/{backupId}/download` | — | `application/gzip` stream, `Content-Disposition: attachment` | `NOT_FOUND` (missing or not complete) | 2 |
+
 ## Live channel
 
 `GET /ws/user` upgrades to a WebSocket. Feature 003 adds `GET /ws/project/{workspaceId}/{projectId}` (budget 3). See [live-channel.md](./live-channel.md).

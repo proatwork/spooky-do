@@ -140,13 +140,19 @@ export async function readSchema(d1: D1Database): Promise<{
   tables.forEach((t, i) => {
     const columns = (pragmas[2 * i]?.results ?? []) as { name: string; type: string; pk: number }[];
     const fks = (pragmas[2 * i + 1]?.results ?? []) as {
+      id: number;
       table: string;
       from: string;
       to: string | null;
     }[];
     info[t.name] = {
       columns: columns.map((c) => ({ name: c.name, type: c.type, pk: Number(c.pk) })),
-      foreignKeys: fks.map((f) => ({ table: f.table, from: f.from, to: f.to ?? null })),
+      foreignKeys: fks.map((f) => ({
+        id: Number(f.id),
+        table: f.table,
+        from: f.from,
+        to: f.to ?? null,
+      })),
     };
   });
   const last = (migrations?.results?.[0] as { name?: string } | undefined)?.name ?? null;

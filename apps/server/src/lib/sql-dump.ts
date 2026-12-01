@@ -46,6 +46,8 @@ export interface ColumnInfo {
 }
 
 export interface ForeignKeyInfo {
+  /** The constraint's number: a composite key has one row per column with the same id. */
+  id: number;
   /** The referenced table. */
   table: string;
   from: string;
@@ -106,19 +108,20 @@ export function planTables(
     const pks = tableInfo.columns.filter((c) => c.pk > 0);
     const aliased = pks.length === 1 && pks[0]?.type.toUpperCase() === "INTEGER";
     const names = tableInfo.columns.map((c) => c.name);
-    const byParent = new Map<string, [string, string][]>();
+    // One reference per constraint: two keys to the same parent are checked separately.
+    const byConstraint = new Map<number, { parent: string; pairs: [string, string][] }>();
     for (const fk of tableInfo.foreignKeys) {
       const parentInfo = info[fk.table];
       const parentPk = parentInfo?.columns.find((c) => c.pk === 1)?.name ?? "rowid";
-      const pairs = byParent.get(fk.table) ?? [];
-      pairs.push([fk.from, fk.to ?? parentPk]);
-      byParent.set(fk.table, pairs);
+      const ref = byConstraint.get(fk.id) ?? { parent: fk.table, pairs: [] };
+      ref.pairs.push([fk.from, fk.to ?? parentPk]);
+      byConstraint.set(fk.id, ref);
     }
     plans.set(t.name, {
       name: t.name,
       // A table whose INTEGER PRIMARY KEY is its rowid restores it through that column.
       columns: aliased ? names : ["rowid", ...names],
-      references: [...byParent].map(([parent, pairs]) => ({ parent, pairs })),
+      references: [...byConstraint.values()],
     });
   }
   return childrenFirst([...plans.values()]);

@@ -81,13 +81,25 @@ jobs:
             (cd "$plugin" && pnpm exec wrangler deploy --dry-run --outdir dist)
           done
 
-  # Constitution II: CI must test the upgrade from the previous release. There is no release yet,
-  # so this job is a placeholder until the first tag exists.
+  # Constitution II: CI must test the upgrade from the previous release (feature 015 research R8):
+  # released migrations unchanged, every later migration applied over seed data. The full history
+  # is fetched so the latest v* tag or the merge-base with main can be found. Also runs the
+  # operator scripts' own tests (backup:verify, upgrade:test).
   upgrade-from-previous-release:
     runs-on: ubuntu-latest
-    if: false
     steps:
-      - run: echo "Enable once the first release is tagged."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Upgrade from the previous release
+        run: pnpm upgrade:test
+      - name: Operator script tests
+        run: pnpm test:scripts
 
   secret-scan:
     runs-on: ubuntu-latest

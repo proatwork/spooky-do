@@ -81,14 +81,14 @@ describe("backedUpTables and planTables", () => {
         { name: "id", type: "TEXT", pk: 1 },
         { name: "project_id", type: "TEXT", pk: 0 },
       ],
-      foreignKeys: [{ table: "project", from: "project_id", to: "id" }],
+      foreignKeys: [{ id: 0, table: "project", from: "project_id", to: "id" }],
     },
     task_search: {
       columns: [
         { name: "rowid", type: "INTEGER", pk: 1 },
         { name: "task_id", type: "TEXT", pk: 0 },
       ],
-      foreignKeys: [{ table: "task", from: "task_id", to: null }],
+      foreignKeys: [{ id: 0, table: "task", from: "task_id", to: null }],
     },
     task_fts: { columns: [{ name: "title", type: "", pk: 0 }], foreignKeys: [] },
     d1_migrations: {
@@ -128,6 +128,33 @@ describe("backedUpTables and planTables", () => {
     expect(columns.d1_migrations).toEqual(["id", "name"]);
     expect(plan.find((p) => p.name === "task_search")?.references).toEqual([
       { parent: "task", pairs: [["task_id", "id"]] },
+    ]);
+  });
+
+  it("checks two keys to the same parent as two references", () => {
+    const plan = planTables(
+      [
+        table("user", "CREATE TABLE user (id text primary key)"),
+        table("install", "CREATE TABLE install (id text primary key, robot text, by text)"),
+      ],
+      {
+        user: { columns: [{ name: "id", type: "TEXT", pk: 1 }], foreignKeys: [] },
+        install: {
+          columns: [
+            { name: "id", type: "TEXT", pk: 1 },
+            { name: "robot", type: "TEXT", pk: 0 },
+            { name: "by", type: "TEXT", pk: 0 },
+          ],
+          foreignKeys: [
+            { id: 0, table: "user", from: "robot", to: "id" },
+            { id: 1, table: "user", from: "by", to: "id" },
+          ],
+        },
+      },
+    );
+    expect(plan.find((p) => p.name === "install")?.references).toEqual([
+      { parent: "user", pairs: [["robot", "id"]] },
+      { parent: "user", pairs: [["by", "id"]] },
     ]);
   });
 

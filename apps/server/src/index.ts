@@ -26,6 +26,7 @@ import { PUBLIC_PAGE_HEADERS, servePage } from "./http/page";
 import { authRateLimit, sensitiveRateLimit, shareRateLimit } from "./http/rate-limit";
 import { type QueueMessage, queue, scheduled } from "./jobs/handlers";
 import { adminAuditRoutes } from "./routes/admin/audit";
+import { adminBackupRoutes } from "./routes/admin/backups";
 import { adminDomainRoutes } from "./routes/admin/domains";
 import { adminEmailRoutes } from "./routes/admin/email";
 import { adminProviderRoutes } from "./routes/admin/providers";
@@ -125,6 +126,7 @@ const routes = app
   .route("/", adminDomainRoutes)
   .route("/", adminAuditRoutes)
   .route("/", adminEmailRoutes)
+  .route("/", adminBackupRoutes)
   .route("/", projectRoutes)
   .route("/", publicLinkRoutes)
   .route("/", taskRoutes)

@@ -106,6 +106,10 @@ export const PLUGIN_ROUTE_SCOPES: Record<string, PluginScope | null> = {
   "GET /api/share/{token}": null,
   "GET /api/share/{token}/columns/{columnId}/tasks": null,
   "GET /api/share/{token}/tasks/{ref}": null,
+  // Feature 015: backups hold every workspace; deployment admins only.
+  "GET /api/admin/backups": null,
+  "POST /api/admin/backups": null,
+  "GET /api/admin/backups/{backupId}/download": null,
   "GET /api/workspaces/{id}/labels": "labels:read",
   "POST /api/workspaces/{id}/labels": "labels:write",
   "PATCH /api/workspaces/{id}/labels/{labelId}": "labels:write",

@@ -5,10 +5,11 @@
  */
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { runBackupStep } from "../../src/jobs/backups";
 import { AUDIT_ACTIONS } from "../../src/repositories/audit";
 import { getDb } from "../../src/repositories/db";
 import { fakeProvider } from "../support/email";
-import { call, createUser, json, req, signedInUser } from "../support/fixtures";
+import { call, callWith, createUser, json, req, signedInUser } from "../support/fixtures";
 import { mockTokenEndpoint } from "../support/oauth";
 
 afterEach(() => vi.restoreAllMocks());
@@ -269,6 +270,23 @@ describe("audit completeness (SC-007)", () => {
     );
     await expectOne("project.public_link_disabled", () =>
       call(req(linkPath, { method: "DELETE", cookie: da.cookie })),
+    );
+
+    // Feature 015: starting a backup and downloading it.
+    await env.DB.prepare("delete from backup").run();
+    const quietQueue = { send: async () => {} };
+    const quietEnv = { ...env, BACKUP_QUEUE: quietQueue } as unknown as Env;
+    const startedBackup = await expectOne("backup.started", () =>
+      callWith(req("/api/admin/backups", { method: "POST", cookie: da.cookie }), {
+        BACKUP_QUEUE: quietQueue,
+      }),
+    );
+    const backupId = (await json<{ backup: { id: string } }>(startedBackup)).backup.id;
+    while ((await runBackupStep(quietEnv, backupId)) === "next") {}
+    await expectOne("backup.downloaded", () =>
+      callWith(req(`/api/admin/backups/${backupId}/download`, { cookie: da.cookie }), {
+        BACKUP_QUEUE: quietQueue,
+      }),
     );
 
     // Feature 009: a workspace template's life, and the workspace's workflow settings.

@@ -124,6 +124,9 @@ const CLASSIFICATION: Record<string, Kind> = {
   "GET /api/share/{token}": "public",
   "GET /api/share/{token}/columns/{columnId}/tasks": "public",
   "GET /api/share/{token}/tasks/{ref}": "public",
+  "GET /api/admin/backups": "deployment_admin",
+  "POST /api/admin/backups": "deployment_admin",
+  "GET /api/admin/backups/{backupId}/download": "deployment_admin",
   // Feature 009: labels belong to one workspace (FR-024).
   "GET /api/workspaces/{id}/labels": "workspace",
   "POST /api/workspaces/{id}/labels": "workspace",

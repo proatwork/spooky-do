@@ -22,7 +22,10 @@
     "i18n:check": "node scripts/check-communication.ts && pnpm --filter @ppm/web i18n:check",
     "db:migrate:local": "pnpm --filter @ppm/server db:migrate:local",
     "db:types": "pnpm --filter @ppm/server db:types",
-    "e2e:claim-race": "node scripts/e2e-claim-race.ts"
+    "e2e:claim-race": "node scripts/e2e-claim-race.ts",
+    "backup:verify": "node scripts/backup-verify.ts",
+    "upgrade:test": "node scripts/upgrade-test.ts",
+    "test:scripts": "node --test scripts/"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
