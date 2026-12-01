@@ -59,6 +59,8 @@ already released the bytes.
 | created_by | text | → user |
 | created_at | integer | |
 | tested_at | integer | |
+| last_error | text null | The bucket's last error, for Admin → Files, at most 500 characters. Cleared by a success |
+| last_error_at | integer null | |
 | retired_at | integer null | Set when another location becomes current |
 
 Deployment-wide, so it has no `workspace_id`. The isolation matrix records it as admin-only.

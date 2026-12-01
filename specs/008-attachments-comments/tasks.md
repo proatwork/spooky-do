@@ -21,7 +21,10 @@ owner approved on 2026-12-01.
 
 - [ ] T001 [P] Add the `ATTACHMENTS` R2 bucket (`ppm-attachments`) to
   `apps/server/wrangler.jsonc`, regenerate `worker-configuration.d.ts`, and add the bucket to the
-  bucket list in `.github/workflows/deploy.yml`. Add `aws4fetch` at an exact version to
+  bucket list in `.github/workflows/deploy.yml`. Add `ATTACHMENTS` to the startup binding check
+  in `apps/server/src/env.ts` (constitution: fail fast when a required binding is missing), with
+  a test. The same gap for `AVATARS` and `BACKUPS` is older; it is reported, not fixed here. Add
+  `aws4fetch` at an exact version to
   `apps/server/package.json`.
 - [ ] T002 [P] Glossary entries in `GLOSSARY.md`:
   - Attachment ("file" in the UI)
@@ -40,9 +43,11 @@ owner approved on 2026-12-01.
   - new tables:
     - `attachment`, with its checks and indexes (data-model.md `attachment.kind`,
       `attachment.status`, `attachment.name`, `attachment.size`, `attachment.object_key`,
-      `attachment.url`, `attachment.removed_at`/`removed_by`);
+      `attachment.url`, `attachment.preview_type` (the four image types or null),
+      `attachment.removed_at`/`removed_by`);
     - `workspace_file_usage` (`workspace_file_usage.bytes` ≥ 0);
-    - `storage_location` (`storage_location.secret_key_enc` `like '$ba$%'`);
+    - `storage_location` (`storage_location.secret_key_enc` `like '$ba$%'`,
+      `storage_location.last_error`/`last_error_at`);
     - `comment_reaction` (`comment_reaction.emoji` in `REACTIONS`, primary key);
   - `ALTER TABLE` columns:
     - `deployment_settings.max_file_bytes` (CHECK 1–104,857,600);
@@ -115,8 +120,10 @@ owner approved on 2026-12-01.
   - the retention candidates.
 - [ ] T010 [US1] Routes in `apps/server/src/routes/attachments.ts`:
   - `POST …/tasks/{ref}/attachments`: raw body, a per-route `bodyLimit` from
-    `deployment_settings.max_file_bytes`, streaming put, sniffing while streaming, the object
-    deleted when the insert loses (R2);
+    `deployment_settings.max_file_bytes`, streaming put, sniffing while streaming (only the
+    sniffed type goes into data-model.md `attachment.preview_type`, never the client's), the
+    name cut to 255 characters keeping the extension (`attachment.name`), the object deleted
+    when the insert loses (R2);
   - `GET …/tasks/{ref}/attachments`;
   - `GET …/attachments/{id}/content`: the R4 headers, ETag/304, 410 when the content is gone,
     503 when the store fails;
@@ -138,7 +145,9 @@ owner approved on 2026-12-01.
   - removed rows after 35 days, deleting the object and then the row.
 
   It works in pages, and an unreachable store leaves its rows for the next run. Tests in
-  `apps/server/test/jobs/attachment-retention.test.ts`.
+  `apps/server/test/jobs/attachment-retention.test.ts`. Also extend
+  `apps/server/test/jobs/backup-rehearsal.test.ts` with attachments, a reply, a reaction and a
+  resolved thread, so a backup and restore keeps them (FR-024).
 - [ ] T012 [US1] Web: `apps/web/src/lib/attachments.ts` (queries, uploads with per-file progress
   over XHR, remove) and `apps/web/src/components/tasks/FilesSection.tsx`:
   - "Files" and "In comments";
@@ -146,6 +155,7 @@ owner approved on 2026-12-01.
   - "Attach files" and the drop zone, with an error per file and "Try again";
   - remove with confirmation;
   - "No files yet.";
+  - "This file is no longer available." for a 410 (FR-024);
   - the usage line for Admins.
 
   Wire it into `TaskDetail.tsx` (drawer and full page). Add i18n keys, and jsdom tests in
@@ -187,11 +197,14 @@ owner approved on 2026-12-01.
     reactions for the page (budget 5).
   - The reply's link uses the parent's sequence as `through` (R6) in notification links.
   - The fan-out gives `reply` to the parent's author (R7).
+  - A deleted top-level comment keeps its placeholder at the head of its thread, with its
+    replies (FR-018). Deleting a comment deletes its reactions.
 
   Tests: timeline shape, deep links, notifications, budgets.
 - [ ] T017 [US3] Web:
   - replies indented under their comment, with "Reply";
   - "Quote" from a selection and from the menu;
+  - the "Comment deleted" placeholder heading a thread that still has replies;
   - the reply composer;
   - comment "Copy link" for replies (014), with the parent's sequence;
   - the inbox sentence.
@@ -230,17 +243,20 @@ owner approved on 2026-12-01.
   Floci isn't reachable. It includes the "Test connection" CORS probe, allowed and refused.
 - [ ] T022 [US8] Admin storage routes in `apps/server/src/routes/admin/storage.ts`:
   - `GET`;
-  - `POST /test`, with the steps in R12;
+  - `POST /test`, with the steps in R12, after `checkOutboundUrl` on data-model.md
+    `storage_location.endpoint` (`https` only, `UNSAFE_URL` otherwise);
   - `PUT`, which tests again before saving, encrypts the secret
     (`storage_location.secret_key_enc`), retires the old location, writes the audit entries, and
     caps `deployment_settings.max_file_bytes`.
 
-  Retention deletes retired locations that have no files. Tests cover roles, a failing test
+  Retention deletes retired locations that have no files. Failed bucket calls in T021 and here
+  record `storage_location.last_error`/`last_error_at`, and a success clears them. Tests cover roles, a failing test
   refusing the save, and that the secret never appears in answers.
 - [ ] T023 [US8] Web: `apps/web/src/routes/_app/admin/files.tsx` and an "Files" entry in
   `AdminNav`:
   - the location, the bucket form, "Test connection" with the failed step, "Save" (disabled until
     the test passes), the previous locations, and the limits;
+  - the bucket's last error, with "The bucket refused the saved keys." for a refusal;
   - the audit sentences in `apps/web/src/lib/audit.ts`.
 
   In `lib/attachments.ts`, uploads choose the raw upload or the direct upload from the server's

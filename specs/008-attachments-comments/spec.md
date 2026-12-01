@@ -397,16 +397,15 @@ link to another host is refused, and check that webhook payloads leave the link 
 - **Upload fails halfway** (network): the file shows "Upload failed" with "Try again"; nothing is
   stored, and the quota isn't used.
 - **The task is archived while uploading**: the upload is refused with `TASK_ARCHIVED`.
-- **A file with no name or a very long name**: names are kept up to 255 characters; an empty name
-  becomes "file".
+- **A file with no name or a very long name**: names longer than 255 characters are cut to 255,
+  keeping the extension; an empty name becomes "file".
 - **Same file twice**: both are kept as separate files.
 - **A file named `invoice.pdf` that is really an HTML page**: it is shown and downloaded as a
   file, never opened as a page.
 - **An image that claims to be PNG but isn't**: no preview, shown as a row.
 - **Closing the task while uploads run**: unfinished uploads stop, and nothing is attached.
 - **Removing a file that is quoted in a reply's text**: the reply shows "File removed".
-- **Reactions on a deleted comment**: the placeholder shows none; they're kept only for counting
-  until the comment is gone.
+- **Reactions on a deleted comment** are deleted with it, so the placeholder shows none.
 - **Reply to a comment on an archived task**: refused, as every comment is.
 - **A thread resolved by someone who later leaves the workspace**: the line keeps their name.
 - **Task reference to itself** (`ONB-12` inside ONB-12): shows as a chip like any other.
@@ -439,8 +438,8 @@ link to another host is refused, and check that webhook payloads leave the link 
 - **FR-010**: A removed file's content MUST be deleted for good 35 days after removal.
 - **FR-011**: Pasting or dropping an image into a comment or description MUST upload it and put a
   Markdown image of it at the cursor. Posting or saving MUST wait for uploads to finish.
-- **FR-012**: Markdown images MUST render only when they point at an attachment of the same
-  workspace. Other images MUST show as links and not load.
+- **FR-012**: Markdown images MUST render only when they point at a live file of the same task:
+  the task's own files or its comments' files. Other images MUST show as links and not load.
 
 **Rich comments**
 
@@ -558,7 +557,7 @@ on one task.
 | Add reaction | Members, Admins | Button | "Add reaction" |
 | Public description image | Link holders | Public page | "Image" |
 | Settings | Deployment admins | Admin → Files | "Largest file", "Storage per workspace" |
-| Usage | Workspace Admins | Workspace settings | "{used} of {quota} used" |
+| Usage | Workspace Admins | Files section | "{used} of {quota} used" |
 | Location | Deployment admins | Admin → Files | "Built-in storage", "Connect a bucket", "Endpoint", "Region", "Bucket", "Access key ID", "Secret access key" |
 | Test | Deployment admins | Admin → Files | "Test connection", "Connection works." |
 | Test failed | Deployment admins | Admin → Files | "Couldn't write a test file", "Couldn't read it back", "Couldn't delete it", "The bucket doesn't accept uploads from {origin}. Set up CORS as the guide shows." |

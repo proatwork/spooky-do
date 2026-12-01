@@ -18,7 +18,7 @@ Run the app locally (`pnpm dev`, see MANUAL.md), sign in as a workspace admin, a
 7. React 👍, then click it again to remove it.
 8. Resolve the thread, then use "Show" and "Reopen".
 9. Write `ONB-1` in a comment. It shows as a chip with the task's title and status.
-10. Admin → Files: set the largest file to 1 MB, then try a 2 MB file. It is refused with the
+10. (Needs US8.) Admin → Files: set the largest file to 1 MB, then try a 2 MB file. It is refused with the
     size message.
 11. Add a Dropbox link. Try `https://example.com/x`, which is refused with "That isn't a Dropbox
     link."
