@@ -7,7 +7,7 @@
 import { env } from "cloudflare:workers";
 import { mentionToken } from "@ppm/shared";
 import { expect, it } from "vitest";
-import { type BackupJob, beginBackup, pieceKey, runBackupStep } from "../../src/jobs/backups";
+import { type BackupJob, beginBackup, runBackupStep } from "../../src/jobs/backups";
 import { DATA_EXCLUDED, recordedRowCounts } from "../../src/lib/sql-dump";
 import { type Backup, getBackup, readSchema } from "../../src/repositories/backups";
 import { call, json, req } from "../support/fixtures";
@@ -20,8 +20,8 @@ async function backupText(): Promise<{ text: string; backup: Backup }> {
   while ((await runBackupStep(e, started.id)) === "next") {}
   const backup = (await getBackup(env.DB, started.id)) as Backup;
   let text = "";
-  for (let i = 0; i < backup.pieces; i++) {
-    const object = (await env.BACKUPS.get(pieceKey(backup.id, i))) as R2ObjectBody;
+  for (const key of backup.pieceKeys) {
+    const object = (await env.BACKUPS.get(key)) as R2ObjectBody;
     text += await new Response(object.body.pipeThrough(new DecompressionStream("gzip"))).text();
   }
   return { text, backup };
@@ -51,7 +51,7 @@ it("restores every table and the search index from a backup", async () => {
   // labels, an archived task.
   const t = await team();
   const { project } = await createProject(t);
-  const long = `Вход «${"многоязычный текст ".repeat(2_600)}» it's\nline two`.slice(0, 50_000);
+  const long = `Вход «${"многоязычный текст\n".repeat(2_600)}» it's  two  spaces`.slice(0, 50_000);
   const big = await createTask(t, project.key, { title: "Restorable zephyr", description: long });
   const child = await createTask(t, project.key, { title: "Child zephyr", parent: big.ref });
   await call(

@@ -44,6 +44,8 @@ export interface BackupStore {
   /** The piece's bytes as a stream, or null when it is gone. */
   get(key: string): Promise<ReadableStream | null>;
   delete(keys: readonly string[]): Promise<void>;
+  /** Every key under `prefix`. */
+  list(prefix: string): Promise<string[]>;
 }
 
 /** R2 deletes at most this many keys per call. */
@@ -62,6 +64,16 @@ export function r2BackupStore(bucket: R2Bucket): BackupStore {
       for (let i = 0; i < keys.length; i += R2_DELETE_MAX_KEYS) {
         await bucket.delete(keys.slice(i, i + R2_DELETE_MAX_KEYS));
       }
+    },
+    async list(prefix) {
+      const keys: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await bucket.list({ prefix, ...(cursor ? { cursor } : {}) });
+        keys.push(...page.objects.map((o) => o.key));
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+      return keys;
     },
   };
 }

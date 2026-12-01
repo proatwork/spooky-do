@@ -163,9 +163,18 @@ function childrenFirst(plans: TablePlan[]): TablePlan[] {
 export function oneLine(sql: string): string {
   let out = "";
   let quote: string | null = null;
+  const space = () => {
+    if (out !== "" && !out.endsWith(" ")) out += " ";
+  };
   for (let i = 0; i < sql.length; i++) {
     const c = sql[i] as string;
     if (quote) {
+      // A line break inside a literal can't be kept on one line without changing its meaning.
+      if (c === "\n" || c === "\r") {
+        throw new Error(
+          "The schema has a line break inside a quoted name or text, which a backup can't keep.",
+        );
+      }
       out += c;
       if (c === quote) quote = null;
       continue;
@@ -178,26 +187,36 @@ export function oneLine(sql: string): string {
       out += c;
     } else if (c === "-" && sql[i + 1] === "-") {
       while (i < sql.length && sql[i] !== "\n") i++;
-      out += " ";
+      space();
     } else if (c === "/" && sql[i + 1] === "*") {
       const end = sql.indexOf("*/", i + 2);
       i = end === -1 ? sql.length : end + 1;
-      out += " ";
-    } else if (c === "\n" || c === "\r" || c === "\t") out += " ";
+      space();
+    } else if (c === " " || c === "\n" || c === "\r" || c === "\t") space();
     else out += c;
   }
-  return out.replace(/ {2,}/g, " ").trim();
+  // Whitespace is collapsed outside quotes only: literals keep their exact text.
+  return out.trim();
 }
 
-const NEWLINE_SQL = "' || char(10) || '";
-const RETURN_SQL = "' || char(13) || '";
+const hasLineBreak = (value: string) => value.includes("\n") || value.includes("\r");
 
+function hex(bytes: Uint8Array): string {
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Text on one line. Text with line breaks is written as its UTF-8 bytes cast back to text: one
+ * expression however many lines it has (a chain of `|| char(10) ||` would pass SQLite's limit of
+ * 1,000 nested expressions after about 500 lines).
+ */
 function textLiteral(value: string): string {
-  return `'${value.replaceAll("'", "''").replaceAll("\n", NEWLINE_SQL).replaceAll("\r", RETURN_SQL)}'`;
+  if (hasLineBreak(value)) return `CAST(X'${hex(encoder.encode(value))}' AS TEXT)`;
+  return `'${value.replaceAll("'", "''")}'`;
 }
 
 function bytesLiteral(bytes: Uint8Array): string {
-  return `X'${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}'`;
+  return `X'${hex(bytes)}'`;
 }
 
 /** A value as SQL: NULL, a number, quoted text on one line, or a blob. */
@@ -215,18 +234,24 @@ export function sqlLiteral(value: unknown): string {
   return textLiteral(String(value));
 }
 
-/** Splits text so each piece's literal stays within `maxBytes`. */
+/**
+ * Splits text so each piece's literal stays within `maxBytes`. Text with line breaks is written as
+ * hex (two characters a byte), so its pieces are measured that way, and every piece is written in
+ * the same form as the whole value would be.
+ */
 export function textPieces(value: string, maxBytes = STAGED_PIECE_BYTES): string[] {
+  const asHex = hasLineBreak(value);
   const pieces: string[] = [];
   let current = "";
-  let size = 2;
+  let size = asHex ? "CAST(X'' AS TEXT)".length : 2;
+  const start = size;
   for (const ch of value) {
-    const cost =
-      ch === "'" ? 2 : ch === "\n" || ch === "\r" ? NEWLINE_SQL.length : encoder.encode(ch).length;
+    const bytes = encoder.encode(ch).length;
+    const cost = asHex ? 2 * bytes : ch === "'" ? 2 : bytes;
     if (size + cost > maxBytes && current !== "") {
       pieces.push(current);
       current = "";
-      size = 2;
+      size = start;
     }
     current += ch;
     size += cost;
@@ -253,10 +278,13 @@ export function rowStatements(table: TablePlan, row: readonly unknown[]): string
     const value = row[i];
     if (typeof value !== "string" || byteLength(literal) <= STAGED_VALUE_MIN_BYTES) return literal;
     const key = `'v${i}'`;
+    const asHex = hasLineBreak(value);
+    const piece = (p: string) =>
+      asHex ? `CAST(X'${hex(encoder.encode(p))}' AS TEXT)` : `'${p.replaceAll("'", "''")}'`;
     const [first = "", ...rest] = textPieces(value);
-    lines.push(`INSERT INTO ${staging} ("k", "v") VALUES (${key}, ${textLiteral(first)});`);
-    for (const piece of rest) {
-      lines.push(`UPDATE ${staging} SET "v" = "v" || ${textLiteral(piece)} WHERE "k" = ${key};`);
+    lines.push(`INSERT INTO ${staging} ("k", "v") VALUES (${key}, ${piece(first)});`);
+    for (const p of rest) {
+      lines.push(`UPDATE ${staging} SET "v" = "v" || ${piece(p)} WHERE "k" = ${key};`);
     }
     return `(SELECT "v" FROM ${staging} WHERE "k" = ${key})`;
   });

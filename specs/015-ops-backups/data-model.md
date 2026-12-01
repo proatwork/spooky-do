@@ -18,6 +18,7 @@ Migration `0012_backups.sql`.
 | `row_counts` | text, JSON | `{ table: rows }` |
 | `migration` | text, null | the last `d1_migrations` name |
 | `error` | text, null | at most 500 characters |
+| `piece_keys` | text, JSON | the pieces' R2 keys in order (migration `0013_backup_pieces.sql`) |
 
 Indexes: `(started_at)`.
 

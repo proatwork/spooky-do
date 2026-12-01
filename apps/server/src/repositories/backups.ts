@@ -31,11 +31,17 @@ export interface Backup {
   bytes: number;
   rows: number;
   rowCounts: Record<string, number>;
+  /** The R2 keys of the pieces, in order. */
+  pieceKeys: string[];
   migration: string | null;
   error: string | null;
 }
 
-type Row = Omit<BackupRow, "bytes" | "pieces" | "rows" | "row_counts" | "step" | "table_index"> & {
+type Row = Omit<
+  BackupRow,
+  "bytes" | "pieces" | "rows" | "row_counts" | "step" | "table_index" | "piece_keys"
+> & {
+  piece_keys: string;
   bytes: number;
   pieces: number;
   rows: number;
@@ -61,6 +67,7 @@ function toBackup(r: Row): Backup {
     bytes: r.bytes,
     rows: r.rows,
     rowCounts: JSON.parse(r.row_counts) as Record<string, number>,
+    pieceKeys: JSON.parse(r.piece_keys) as string[],
     migration: r.migration,
     error: r.error,
   };
@@ -175,11 +182,15 @@ export async function readPage(
     .raw();
 }
 
-/** Records a step, only if no one else did it first (research R3). False when it lost. */
+/**
+ * Records a step and its piece's key, only if no one else did it first (research R3). False when
+ * it lost.
+ */
 export async function advanceBackup(
   d1: D1Database,
   id: string,
   fromStep: number,
+  pieceKey: string,
   patch: Partial<{
     plan: TablePlan[];
     tableIndex: number;
@@ -199,6 +210,7 @@ export async function advanceBackup(
       pieces: fromStep + 1,
       updated_at: now,
       bytes: eb("bytes", "+", patch.addBytes ?? 0),
+      piece_keys: sql<string>`json_insert(piece_keys, '$[#]', ${pieceKey})`,
       ...(patch.plan ? { plan: JSON.stringify(patch.plan) } : {}),
       ...(patch.tableIndex !== undefined ? { table_index: patch.tableIndex } : {}),
       ...(patch.afterRowid !== undefined ? { after_rowid: patch.afterRowid } : {}),

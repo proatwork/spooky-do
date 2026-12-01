@@ -17,6 +17,7 @@ import {
 import { backupFailedEmail } from "../email/backup-failed";
 import { fromOf, senderForSetup } from "../email/sender";
 import { readConfig } from "../env";
+import { newId } from "../lib/ids";
 import {
   finalLines,
   planTables,
@@ -45,8 +46,11 @@ import { getSetup } from "../repositories/email-setup";
 
 /** The queue's name in wrangler.jsonc. */
 export const BACKUP_QUEUE_NAME = "ppm-backups";
-/** `max_retries` of `ppm-backups`: the last attempt records the failure instead of the DLQ. */
-export const BACKUP_STEP_MAX_ATTEMPTS = 5;
+/**
+ * Deliveries of one step: the first and `max_retries` (5) of `ppm-backups`. The last one records
+ * the failure instead of going to the DLQ.
+ */
+export const BACKUP_STEP_MAX_ATTEMPTS = 6;
 /** Seconds between attempts of a failed step. */
 export const BACKUP_RETRY_DELAY_S = 60;
 /** A data step stops after about this much SQL (research R3). */
@@ -62,9 +66,15 @@ export interface BackupJob {
   backupId: string;
 }
 
-/** Where a backup's piece lives in the bucket. */
+/** Where a backup's pieces live in the bucket. */
+export const backupPrefix = (backupId: string) => `backups/${backupId}/`;
+/** Characters of the random part that keeps a duplicate delivery's piece apart. */
+const PIECE_NONCE_LENGTH = 8;
+
+/** A new key for a step's piece: its number, then a random part (research R3). */
 export function pieceKey(backupId: string, step: number): string {
-  return `backups/${backupId}/${String(step).padStart(5, "0")}.sql.gz`;
+  const nonce = newId().slice(0, PIECE_NONCE_LENGTH).toLowerCase();
+  return `${backupPrefix(backupId)}${String(step).padStart(5, "0")}-${nonce}.sql.gz`;
 }
 
 async function gzip(lines: readonly string[]): Promise<Uint8Array> {
@@ -76,8 +86,15 @@ async function gzip(lines: readonly string[]): Promise<Uint8Array> {
 
 async function putPiece(store: BackupStore, id: string, step: number, lines: readonly string[]) {
   const body = await gzip(lines);
-  await store.put(pieceKey(id, step), body);
-  return body.byteLength;
+  const key = pieceKey(id, step);
+  await store.put(key, body);
+  return { key, bytes: body.byteLength };
+}
+
+/** A step that lost its race removes its own piece; the winner's stays. */
+async function dropLoser(store: BackupStore, key: string): Promise<"skip"> {
+  await store.delete([key]).catch(() => {});
+  return "skip";
 }
 
 /** Starts a backup and queues its first step; null when one is already running. */
@@ -103,23 +120,24 @@ export async function runBackupStep(env: Env, backupId: string): Promise<"next" 
     const schema = await readSchema(env.DB);
     const plan = planTables(schema.objects, schema.info);
     const header = { id: backup.id, startedAt: backup.startedAt, migration: schema.migration };
-    const bytes = await putPiece(store, backup.id, step, schemaLines(header, schema.objects));
+    const piece = await putPiece(store, backup.id, step, schemaLines(header, schema.objects));
     const rowCounts = Object.fromEntries(plan.map((t) => [t.name, 0]));
     const moved = await advanceBackup(
       env.DB,
       backup.id,
       step,
+      piece.key,
       {
         plan,
         rowCounts,
-        addBytes: bytes,
+        addBytes: piece.bytes,
         migration: schema.migration,
         tableIndex: 0,
         afterRowid: null,
       },
       clock().now(),
     );
-    return moved ? "next" : "skip";
+    return moved ? "next" : dropLoser(store, piece.key);
   }
 
   const plan = backup.plan ?? [];
@@ -153,19 +171,20 @@ export async function runBackupStep(env: Env, backupId: string): Promise<"next" 
         after = null;
       }
     }
-    const bytes = await putPiece(store, backup.id, step, lines);
+    const piece = await putPiece(store, backup.id, step, lines);
     const moved = await advanceBackup(
       env.DB,
       backup.id,
       step,
-      { tableIndex, afterRowid: after, rowCounts, rows, addBytes: bytes },
+      piece.key,
+      { tableIndex, afterRowid: after, rowCounts, rows, addBytes: piece.bytes },
       clock().now(),
     );
-    return moved ? "next" : "skip";
+    return moved ? "next" : dropLoser(store, piece.key);
   }
 
   const schema = await readSchema(env.DB);
-  const bytes = await putPiece(
+  const piece = await putPiece(
     store,
     backup.id,
     step,
@@ -175,10 +194,11 @@ export async function runBackupStep(env: Env, backupId: string): Promise<"next" 
     env.DB,
     backup.id,
     step,
-    { addBytes: bytes, complete: true },
+    piece.key,
+    { addBytes: piece.bytes, complete: true },
     clock().now(),
   );
-  return done ? "done" : "skip";
+  return done ? "done" : dropLoser(store, piece.key);
 }
 
 /** The `ppm-backups` consumer: one step per message; the last attempt records the failure. */
@@ -288,9 +308,8 @@ export async function backupRetention(
   const keep = backupsToKeep(backups, now);
   const gone = backups.filter((b) => !keep.has(b.id));
   const store = r2BackupStore(env.BACKUPS);
-  await store.delete(
-    gone.flatMap((b) => Array.from({ length: b.pieces }, (_, i) => pieceKey(b.id, i))),
-  );
+  // Everything under the backup's folder: recorded pieces and any a failed step left behind.
+  for (const b of gone) await store.delete(await store.list(backupPrefix(b.id)));
   await deleteBackups(
     env.DB,
     gone.map((b) => b.id),
@@ -301,14 +320,15 @@ export async function backupRetention(
 /** The pieces of a complete backup joined into one gzip stream (research R4). */
 export function backupDownloadStream(env: Env, backup: Backup): ReadableStream<Uint8Array> {
   const store = r2BackupStore(env.BACKUPS);
-  let next = 0;
+  const keys = [...backup.pieceKeys];
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
-      if (next >= backup.pieces) {
+      const key = keys.shift();
+      if (key === undefined) {
         controller.close();
         return;
       }
-      const body = await store.get(pieceKey(backup.id, next++));
+      const body = await store.get(key);
       if (!body) {
         controller.error(new Error("A piece of the backup is missing."));
         return;

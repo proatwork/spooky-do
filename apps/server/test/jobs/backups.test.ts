@@ -9,10 +9,10 @@ import {
   BACKUP_STEP_MAX_ATTEMPTS,
   type BackupJob,
   backupBatch,
+  backupPrefix,
   backupRetention,
   backupsToKeep,
   beginBackup,
-  pieceKey,
   runBackupStep,
 } from "../../src/jobs/backups";
 import { BACKUP_MARKER, recordedRowCounts } from "../../src/lib/sql-dump";
@@ -38,11 +38,11 @@ async function runToEnd(e: Env, id: string): Promise<number> {
   }
 }
 
-async function text(id: string, pieces: number): Promise<string> {
+async function text(keys: readonly string[]): Promise<string> {
   let out = "";
-  for (let i = 0; i < pieces; i++) {
-    const object = await env.BACKUPS.get(pieceKey(id, i));
-    expect(object, `piece ${i}`).not.toBeNull();
+  for (const key of keys) {
+    const object = await env.BACKUPS.get(key);
+    expect(object, key).not.toBeNull();
     const stream = (object as R2ObjectBody).body.pipeThrough(new DecompressionStream("gzip"));
     out += await new Response(stream).text();
   }
@@ -68,11 +68,12 @@ describe("a backup", () => {
     expect(done).toMatchObject({ status: "complete", pieces: steps, error: null });
     expect(done.finishedAt).not.toBeNull();
     expect(done.bytes).toBeGreaterThan(0);
-    expect(done.migration).toBe("0012_backups.sql");
+    expect(done.migration).toBe("0013_backup_pieces.sql");
     expect(done.rowCounts.task).toBeGreaterThanOrEqual(1);
     expect(done.rows).toBe(Object.values(done.rowCounts).reduce((a, b) => a + b, 0));
 
-    const sql = await text(done.id, done.pieces);
+    expect(done.pieceKeys).toHaveLength(done.pieces);
+    const sql = await text(done.pieceKeys);
     const lines = sql.trimEnd().split("\n");
     expect(lines[0]?.startsWith(`${BACKUP_MARKER} v1 `)).toBe(true);
     expect(lines[1]).toBe("PRAGMA defer_foreign_keys = true;");
@@ -104,10 +105,25 @@ describe("a backup", () => {
     const b = (await beginBackup(e, "schedule")) as Backup;
     expect(await runBackupStep(e, b.id)).toBe("next");
     // A redelivered step 0 lost its race: the row stays where the first run put it.
-    expect(await advanceBackup(env.DB, b.id, 0, {}, Date.now())).toBe(false);
+    expect(await advanceBackup(env.DB, b.id, 0, "late-key", {}, Date.now())).toBe(false);
     expect((await getBackup(env.DB, b.id))?.step).toBe(1);
     await runToEnd(e, b.id);
     expect(await runBackupStep(e, b.id)).toBe("skip");
+  });
+
+  it("keeps the winner's piece when a step is delivered twice at once", async () => {
+    await clearBackups();
+    const { env: e } = quietEnv();
+    const b = (await beginBackup(e, "schedule")) as Backup;
+    const outcomes = await Promise.all([runBackupStep(e, b.id), runBackupStep(e, b.id)]);
+    expect([...outcomes].sort()).toEqual(["next", "skip"]);
+    const row = (await getBackup(env.DB, b.id)) as Backup;
+    expect(row.step).toBe(1);
+    expect(row.pieceKeys).toHaveLength(1);
+    const stored = (await env.BACKUPS.list({ prefix: backupPrefix(b.id) })).objects.map(
+      (o) => o.key,
+    );
+    expect(stored).toEqual(row.pieceKeys);
   });
 
   it("retries a failing step, then marks the backup failed and emails the admins", async () => {
@@ -189,13 +205,14 @@ describe("backup retention", () => {
     const real = Date.now();
     await insert("old-failed", "failed", real - 60 * DAY);
     await insert("stuck", "running", real - 1 * DAY);
-    for (const k of [pieceKey("old-failed", 0), pieceKey("old-failed", 1)]) {
-      await env.BACKUPS.put(k, new Uint8Array([1]));
+    // A recorded piece and one a failed step left behind: both go.
+    for (const k of ["00000-aaaa.sql.gz", "00001-bbbb.sql.gz"]) {
+      await env.BACKUPS.put(`${backupPrefix("old-failed")}${k}`, new Uint8Array([1]));
     }
     const result = await backupRetention(env, real);
     expect(result).toEqual({ stalled: 1, deleted: 1 });
     expect(await getBackup(env.DB, "old-failed")).toBeNull();
-    expect(await env.BACKUPS.get(pieceKey("old-failed", 0))).toBeNull();
+    expect((await env.BACKUPS.list({ prefix: backupPrefix("old-failed") })).objects).toEqual([]);
     expect(await getBackup(env.DB, "stuck")).toMatchObject({
       status: "failed",
       error: "The backup stopped making progress.",

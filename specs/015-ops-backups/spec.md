@@ -83,7 +83,26 @@
 
 ### Decisions made while building (2026-12-01)
 
-- None yet.
+- **The scripts use Node's built-in `node:sqlite`** (FTS5 included), not `better-sqlite3`, so
+  they need no install and no new dependency.
+- **Text with line breaks is written as its bytes** (`CAST(X'…' AS TEXT)`): one expression
+  however many lines it has. A chain of `|| char(10) ||` fails SQLite's 1,000-deep expression
+  limit after about 500 lines.
+- **The schema is copied with its literals untouched.** Whitespace is collapsed only outside
+  quotes. A line break inside a quoted name or text in the schema fails the backup with that
+  reason; the current schema has none.
+- **Orphan cleanup checks each foreign key on its own and aliases the parent**, so two keys to
+  the same table (an installation's robot and creator) and a subtask's parent both restore
+  correctly. Both bugs were caught by the rehearsals before shipping.
+- **Each piece has a unique key**, recorded when its step wins (migration
+  `0013_backup_pieces.sql`). A step delivered twice can't overwrite the winner's piece. The
+  loser deletes its own, and retention deletes everything under the backup's folder.
+- **A step gets 6 attempts**: the first and the queue's 5 retries. The last one records the
+  failure.
+- **The overdue warning shows at the top of every Admin page**, because Admin has no home page
+  of its own (it opens Workspaces).
+- **`upgrade:test` picks the nearest `v*` tag** (`git describe`), refuses an unknown ref, and
+  checks the seed upgrade on its own when no tag or `main` exists (as in this repository today).
 
 ## User Scenarios & Testing *(mandatory)*
 

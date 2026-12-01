@@ -45,6 +45,7 @@ export interface Backup {
   finished_at: number | null;
   id: string;
   migration: string | null;
+  piece_keys: Generated<string>;
   pieces: Generated<number>;
   plan: string | null;
   row_counts: Generated<string>;

@@ -62,4 +62,4 @@ the living contract. New audit actions go into the completeness test.
 
 - [x] T013 Docs: self-hosting (Backups, Restore a backup, drill, bucket and queue), MANUAL
   (`backup:verify`, `upgrade:test`), Retention.
-- [ ] T014 Full gates, reviewers, and the decisions recorded in the spec.
+- [x] T014 Full gates, reviewers, and the decisions recorded in the spec.

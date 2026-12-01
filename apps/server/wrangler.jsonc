@@ -130,8 +130,8 @@
         "max_concurrency": 5,
         "dead_letter_queue": "ppm-plugins-dlq"
       },
-      // Feature 015 research R3: one backup step at a time; the job records the last attempt's
-      // failure itself, so max_retries matches BACKUP_STEP_MAX_ATTEMPTS.
+      // Feature 015 research R3: one backup step at a time. The job records the failure on the
+      // last delivery itself: BACKUP_STEP_MAX_ATTEMPTS is this max_retries plus the first try.
       {
         "queue": "ppm-backups",
         "max_batch_size": 1,

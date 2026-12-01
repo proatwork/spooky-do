@@ -53,13 +53,16 @@
     - step 0 is the schema, which also stores the table plan;
     - later steps write data until 4 MB of SQL or 150 queries;
     - the last step writes the indexes and trailer;
-  - writes `backups/<id>/<step, 5 digits>.sql.gz`;
-  - updates the row only `where step = :step`, then enqueues the next step.
+  - writes `backups/<id>/<step, 5 digits>-<random>.sql.gz`;
+  - updates the row only `where step = :step`, adding the key to `piece_keys` (0013), then
+    enqueues the next step.
 
-  A redelivered step overwrites the same piece. A lost race doesn't enqueue another step.
+  A step delivered twice writes two keys; the one that loses the update deletes its own piece and
+  enqueues nothing, so the recorded pieces always match the recorded progress. Retention deletes
+  everything under `backups/<id>/`, so a piece left by a failed step goes too.
 - **Plan order:** tables that reference others (`PRAGMA foreign_key_list`) come before the
   tables they reference. A self-reference is ignored.
-- **Failure:** a thrown step retries up to 5 times, a minute apart. On the last attempt, the
+- **Failure:** a thrown step is retried 5 times, a minute apart (6 attempts). On the last one, the
   backup is marked failed with the error's message, cut to 500 characters, and the admins are
   emailed. The daily job also fails a running backup with no progress for 6 hours.
 - **One at a time:** a partial unique index on `backup(status) where status = 'running'`.

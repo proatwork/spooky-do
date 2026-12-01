@@ -6,8 +6,9 @@
 import { env } from "cloudflare:workers";
 import { DATABASE_LIMIT_BYTES } from "@ppm/shared";
 import { describe, expect, it } from "vitest";
-import { type BackupJob, pieceKey, runBackupStep } from "../../src/jobs/backups";
+import { type BackupJob, runBackupStep } from "../../src/jobs/backups";
 import { BACKUP_MARKER } from "../../src/lib/sql-dump";
+import { getBackup } from "../../src/repositories/backups";
 import { callWith, json, req, signedInUser, type TestUser } from "../support/fixtures";
 import { team } from "../support/projects";
 import { countingD1, expectBudget } from "../support/query-budget";
@@ -69,14 +70,12 @@ describe("/api/admin/backups", () => {
     // The download is the pieces joined in order: one gzip file of several members (RFC 1952),
     // which gunzip and Node's zlib read whole (scripts/backup-verify.ts is tested on one).
     const downloaded = new Uint8Array(await res.arrayBuffer());
-    const done = await json<{ backups: { id: string; pieces: number }[] }>(
-      await run(req("/api/admin/backups", { cookie: da.cookie })),
-    );
-    const pieces = done.backups.find((b) => b.id === backup.id)?.pieces ?? 0;
+    const keys = (await getBackup(env.DB, backup.id))?.pieceKeys ?? [];
+    expect(keys.length).toBeGreaterThan(2);
     const parts: Uint8Array[] = [];
     let text = "";
-    for (let i = 0; i < pieces; i++) {
-      const object = (await env.BACKUPS.get(pieceKey(backup.id, i))) as R2ObjectBody;
+    for (const key of keys) {
+      const object = (await env.BACKUPS.get(key)) as R2ObjectBody;
       const bytes = new Uint8Array(await object.arrayBuffer());
       parts.push(bytes);
       text += await new Response(

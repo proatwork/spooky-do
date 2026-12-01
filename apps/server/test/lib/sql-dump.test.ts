@@ -1,4 +1,5 @@
 /** Feature 015 research R2: the SQL a backup is made of. */
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import {
   BACKUP_MARKER,
@@ -35,9 +36,8 @@ describe("sqlLiteral", () => {
     expect(sqlLiteral(Number.NaN)).toBe("NULL");
     expect(sqlLiteral(true)).toBe("1");
     expect(sqlLiteral("it's")).toBe("'it''s'");
-    expect(sqlLiteral("a\nb\r\nc")).toBe(
-      "'a' || char(10) || 'b' || char(13) || '' || char(10) || 'c'",
-    );
+    // Line breaks: the UTF-8 bytes cast back to text, one expression however many lines.
+    expect(sqlLiteral("a\nb\r\né")).toBe("CAST(X'610a620d0ac3a9' AS TEXT)");
     expect(sqlLiteral(new Uint8Array([0, 255, 16]))).toBe("X'00ff10'");
     expect(sqlLiteral([1, 2])).toBe("X'0102'");
     expect(sqlLiteral(new Uint8Array([7]).buffer)).toBe("X'07'");
@@ -45,6 +45,13 @@ describe("sqlLiteral", () => {
 });
 
 describe("oneLine", () => {
+  it("keeps spaces inside literals exactly and refuses a line break inside one", () => {
+    expect(oneLine("create table x (a text default 'a  b',\n\n   b text check (b <> '  '))")).toBe(
+      "create table x (a text default 'a  b', b text check (b <> '  '))",
+    );
+    expect(() => oneLine("create table x (a text default 'one\ntwo')")).toThrow(/line break/);
+  });
+
   it("drops comments and line breaks outside quotes, keeping quoted text", () => {
     const sql = `create table t (
   -- a comment with 'quotes' and ; inside
@@ -242,5 +249,34 @@ describe("rowStatements", () => {
     const pieces = textPieces(value, 20);
     expect(pieces.length).toBeGreaterThan(3);
     expect(pieces.join("")).toBe(value);
+  });
+});
+
+describe("restoring values in the database (D1's SQLite)", () => {
+  const plan = { name: "dump_probe", columns: ["rowid", "body"], references: [] };
+
+  async function roundTrip(value: string) {
+    await env.DB.exec(
+      `CREATE TABLE IF NOT EXISTS dump_probe (body TEXT CHECK (length(body) > 0)); CREATE TABLE IF NOT EXISTS "${STAGING_TABLE}" ("k" TEXT PRIMARY KEY, "v" TEXT); DELETE FROM dump_probe;`,
+    );
+    const lines = rowStatements(plan, [1, value]);
+    await env.DB.batch(lines.map((l) => env.DB.prepare(l)));
+    return (
+      await env.DB.prepare("select body from dump_probe where rowid = 1").first<{ body: string }>()
+    )?.body;
+  }
+
+  it("brings back a value of 2,000 lines, written whole", async () => {
+    const value = Array.from({ length: 2000 }, (_, i) => `line ${i} it's`).join("\n");
+    expect(rowStatements(plan, [1, value])).toHaveLength(1);
+    expect(await roundTrip(value)).toBe(value);
+  });
+
+  it("brings back a long value of many lines through staging, every line under the limit", async () => {
+    const value = Array.from({ length: 6000 }, (_, i) => `строка ${i}\r`).join("\n");
+    const lines = rowStatements(plan, [1, value]);
+    expect(lines.length).toBeGreaterThan(3);
+    for (const line of lines) expect(bytes(line)).toBeLessThan(STATEMENT_MAX_BYTES);
+    expect(await roundTrip(value)).toBe(value);
   });
 });
