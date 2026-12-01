@@ -93,7 +93,22 @@
 
 ### Decisions made while building (2026-12-01)
 
-- None yet.
+- **"Copy as Markdown" waits for the whole task.** In the drawer, the board's card shows first
+  and has no description, so the item stays disabled until the task and the workspace's label
+  names have loaded. "Copy link" and "Copy branch name" work at once.
+- **Status in the Markdown** comes from the project's live columns. A task still in a column
+  being emptied (009) is copied without a status.
+- **The copy status line** is one always-present polite live region per menu, so screen readers
+  announce each change.
+- **The public project lists only statuses that have tasks**, each loading on its own, with an
+  error and "Try again" in place when "Show more" fails.
+- **Project descriptions** get the same mention redaction as task text.
+- **A cursor the public API didn't make** starts the status from its first page instead of
+  failing.
+- **Someone outside the workspace** asking for a project's link gets `NOT_FOUND`, like every
+  workspace route, not `FORBIDDEN`.
+- **Public answers skip the CSRF check and get the public headers first**, so even a refused
+  cross-site request carries `no-store`, `noindex` and `no-referrer`.
 
 ## User Scenarios & Testing *(mandatory)*
 

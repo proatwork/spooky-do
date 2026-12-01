@@ -315,6 +315,25 @@ describe("the public view, for anyone with the link", () => {
     expect((await share(`${token}/columns/no-such-column/tasks`)).status).toBe(404);
   });
 
+  it("starts from the top on a cursor it didn't make, and redacts mentions in the project description", async () => {
+    const { t, key } = await setup();
+    const task = await createTask(t, key, { title: "A" });
+    await call(
+      req(`/api/workspaces/${t.workspaceId}/projects/${key}`, {
+        method: "PATCH",
+        cookie: t.member.cookie,
+        body: { description: `Run by ${mentionToken(t.admin.id, t.admin.name)}` },
+      }),
+    );
+    const token = await turnOn(t, key);
+    const forged = encodeURIComponent(btoa(JSON.stringify([[1], 2])));
+    const res = await share(`${token}/columns/${task.columnId}/tasks?cursor=${forged}`);
+    expect(res.status).toBe(200);
+    expect((await json<{ items: unknown[] }>(res)).items).toHaveLength(1);
+    const view = await shared(token);
+    expect(view.project.description).toBe("Run by @…");
+  });
+
   it("shows a task's parent and subtasks, and hides archived tasks and other projects", async () => {
     const { t, key } = await setup();
     const parent = await createTask(t, key, { title: "Parent" });

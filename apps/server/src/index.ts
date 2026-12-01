@@ -64,6 +64,15 @@ app.use("*", async (c, next) => {
   await next();
 });
 
+// Feature 014 research R7: public links aren't cached, indexed or passed on as a referrer, and are
+// rate limited per IP. The headers go on errors too.
+app.use("/api/share/*", async (c, next) => {
+  for (const [name, value] of Object.entries(PUBLIC_PAGE_HEADERS)) c.header(name, value);
+  await next();
+  for (const [name, value] of Object.entries(PUBLIC_PAGE_HEADERS)) c.res.headers.set(name, value);
+});
+app.use("/api/share/*", shareRateLimit);
+
 // Research R17: cookie-authenticated writes outside /api/auth must come from our own origin.
 app.use("/api/*", async (c, next) => {
   if (c.req.path.startsWith("/api/auth/")) return next();
@@ -83,14 +92,6 @@ app.post("/api/me/password", sensitiveRateLimit);
 app.post("/api/invitations/:id/accept", authRateLimit);
 app.post("/api/invitations/:id/accept/social", authRateLimit);
 app.on(["GET", "POST"], `${UNSUBSCRIBE_PREFIX}*`, authRateLimit);
-// Feature 014 research R7: public links aren't cached, indexed or passed on as a referrer, and are
-// rate limited per IP. The headers go on errors too.
-app.use("/api/share/*", async (c, next) => {
-  for (const [name, value] of Object.entries(PUBLIC_PAGE_HEADERS)) c.header(name, value);
-  await next();
-  for (const [name, value] of Object.entries(PUBLIC_PAGE_HEADERS)) c.res.headers.set(name, value);
-});
-app.use("/api/share/*", shareRateLimit);
 
 app.on(["GET", "POST"], "/api/auth/*", authRateLimit, testCallbackInterceptor, async (c) => {
   if (!isPublicAuthRoute(c.req.path)) throw new AppError("NOT_FOUND");

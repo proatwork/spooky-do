@@ -164,6 +164,7 @@ function DrawerContent({
               task={data.task}
               columns={project.data.columns}
               editable={editable}
+              loading={placeholder}
               onArchived={onClose}
               between={expand}
             />

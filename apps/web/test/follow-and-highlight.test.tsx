@@ -46,10 +46,11 @@ describe("follow button", () => {
     expect(following.getAttribute("aria-pressed")).toBe("true");
     await waitFor(() => expect(callsTo(calls, "PUT", `${TASK}/follow`)).toHaveLength(1));
     fireEvent.click(following);
-    expect(await screen.findByRole("status")).toHaveProperty(
-      "textContent",
-      "You won't hear about this task unless someone mentions or assigns you.",
-    );
+    expect(
+      await screen.findByText(
+        "You won't hear about this task unless someone mentions or assigns you.",
+      ),
+    ).toHaveProperty("role", "status");
     expect(callsTo(calls, "DELETE", `${TASK}/follow`)).toHaveLength(1);
   });
 

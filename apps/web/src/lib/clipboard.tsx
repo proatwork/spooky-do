@@ -36,12 +36,11 @@ export function useCopy(): {
     timer.current = setTimeout(() => setMessage(null), COPY_STATUS_MS);
   }
 
-  // Only while there's something to say: a thread of comments shouldn't hold dozens of empty
-  // live regions.
-  const status = message ? (
-    <span role="status" className="text-xs text-muted">
+  // Always mounted, so screen readers announce the text when it changes; empty in between.
+  const status = (
+    <span role="status" className="text-xs text-muted empty:hidden">
       {message}
     </span>
-  ) : null;
+  );
   return { copy, status };
 }

@@ -21,7 +21,7 @@ import { Button } from "../ui/button";
 import { MarkdownView } from "../ui/inline-markdown";
 import { PriorityBadge } from "../ui/priority";
 import { Progress } from "../ui/progress";
-import { EmptyState, ErrorState } from "../ui/states";
+import { EmptyState, ErrorState, Skeleton } from "../ui/states";
 
 /** The page frame: the product's name on top, the read-only note at the bottom. */
 export function PublicLayout({ appName, children }: { appName?: string; children: ReactNode }) {
@@ -138,7 +138,9 @@ export function PublicStatusGroup({ token, column }: { token: string; column: Pu
         <span className="text-ink">{column.name}</span>
         <span className="text-sm font-normal text-muted">{column.taskCount}</span>
       </h2>
-      {pages.isError && !pages.data ? (
+      {pages.isPending && column.taskCount > 0 ? (
+        <Skeleton rows={Math.min(column.taskCount, 3)} />
+      ) : pages.isError && !pages.data ? (
         <PublicError
           error={pages.error}
           onRetry={() => pages.refetch()}
@@ -151,7 +153,14 @@ export function PublicStatusGroup({ token, column }: { token: string; column: Pu
           ))}
         </ul>
       ) : null}
-      {pages.hasNextPage ? (
+      {pages.isFetchNextPageError ? (
+        <PublicError
+          error={pages.error}
+          onRetry={() => void pages.fetchNextPage()}
+          retrying={pages.isFetchingNextPage}
+        />
+      ) : null}
+      {pages.hasNextPage && !pages.isFetchNextPageError ? (
         <Button
           variant="secondary"
           size="sm"

@@ -91,7 +91,7 @@ description: "Task list for feature 014: sharing"
 
 - [x] T014 Docs: MANUAL (the new binding), `docs/self-hosting.md` (rate limit, what public links
   expose), the audit sentences in the web catalogue.
-- [ ] T015 Full gates: `pnpm check`, `typecheck`, `build`, `openapi:check`, `i18n:check`,
+- [x] T015 Full gates: `pnpm check`, `typecheck`, `build`, `openapi:check`, `i18n:check`,
   `plugins:docs:check` and the tests. Run reviewers per file group and fix what they find.
   Record the decisions made while building in the spec.
 

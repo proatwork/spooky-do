@@ -307,7 +307,11 @@ export async function publicProject(
     task_count: number;
   })[];
   return {
-    project: { key: project.key, name: project.name, description: project.description },
+    project: {
+      key: project.key,
+      name: project.name,
+      description: project.description === null ? null : redactMentions(project.description),
+    },
     columns: columns.map(({ task_count, id, name, category, color, icon }) => ({
       id,
       name,
@@ -327,7 +331,10 @@ export async function publicColumnPage(
   cursor: string | undefined,
 ): Promise<{ items: PublicTask[]; nextCursor: string | null; total?: number }> {
   const shared = sharedProject(await shareHash(token));
-  const after = decodeCursor(cursor);
+  // Only a cursor this route made (rank and id, both text); anything else starts from the top.
+  const decoded = decodeCursor(cursor);
+  const after =
+    decoded && typeof decoded[0] === "string" && typeof decoded[1] === "string" ? decoded : null;
   const db = getDb(d1);
   const inColumn = sql`from task t where t.project_id = ${shared} and t.column_id = ${columnId}
     and t.archived_at is null and t.depth = 1`;

@@ -42,6 +42,7 @@ describe("copying a task out of the app (User Story 1)", () => {
           [`GET /api/workspaces/eng/tasks/${t.ref}`]: () =>
             json({ task: t, projectArchived: false, following: false }),
           "GET /api/workspaces/eng/projects/ONB/tasks": () => json({ items: [], nextCursor: null }),
+          "GET /api/workspaces/eng/labels": () => json({ labels: [] }),
         },
       }),
     );
@@ -94,6 +95,22 @@ describe("copying a task out of the app (User Story 1)", () => {
       ].join("\n"),
     );
     expect(await screen.findByText("Markdown copied")).toBeTruthy();
+  });
+
+  it("waits for the label names before copying as Markdown", async () => {
+    mockFetch(
+      projectHandlers([t], {
+        extra: {
+          [`GET /api/workspaces/eng/tasks/${t.ref}`]: () =>
+            json({ task: t, projectArchived: false, following: false }),
+          "GET /api/workspaces/eng/labels": () => new Promise<Response>(() => {}),
+        },
+      }),
+    );
+    renderApp(`/workspace/eng/t/${t.ref}`);
+    fireEvent.click(await screen.findByRole("button", { name: "Task actions" }));
+    const item = await screen.findByRole("menuitem", { name: "Copy as Markdown" });
+    expect(item.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("says when the browser blocks the clipboard", async () => {

@@ -29,6 +29,7 @@ export function TaskActions({
   task,
   columns,
   editable,
+  loading = false,
   onArchived,
   between,
 }: {
@@ -39,6 +40,8 @@ export function TaskActions({
   columns: readonly Pick<Column, "id" | "name">[];
   /** May archive and move the task; copying needs only seeing it. */
   editable: boolean;
+  /** The drawer shows the board's card until the task loads: it has no description yet. */
+  loading?: boolean;
   onArchived?: () => void;
   /** The drawer's "Open full page", which sits between Archive and the menu (FR-002). */
   between?: ReactNode;
@@ -99,7 +102,11 @@ export function TaskActions({
         <MenuItem onClick={() => void copy(link(), t("copy.linkCopied"))}>
           {t("tasks.copyLink")}
         </MenuItem>
-        <MenuItem onClick={() => void copy(markdown(), t("copy.markdownCopied"))}>
+        <MenuItem
+          // The Markdown needs the description and label names, so it waits for both.
+          disabled={loading || !labels.isSuccess}
+          onClick={() => void copy(markdown(), t("copy.markdownCopied"))}
+        >
           {t("tasks.copyMarkdown")}
         </MenuItem>
         <MenuItem
