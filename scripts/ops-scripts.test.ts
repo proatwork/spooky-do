@@ -26,7 +26,7 @@ import {
 } from "./sqlite-tools.ts";
 import { changedMigrations, SEED_AFTER, upgradeProblems } from "./upgrade-test.ts";
 
-const SEED = readFileSync("scripts/upgrade-seed.sql", "utf8");
+const SEED = readFileSync(new URL("upgrade-seed.sql", import.meta.url), "utf8");
 
 function migratedAndSeeded(): DatabaseSync {
   const db = openMemory();
@@ -142,5 +142,9 @@ describe("upgrade:test", () => {
 
   it("finds no released migration changed against this commit", () => {
     assert.deepEqual(changedMigrations("HEAD"), []);
+  });
+
+  it("refuses a ref that doesn't exist instead of passing", () => {
+    assert.throws(() => changedMigrations("v9.9.9-nope"), /isn't a commit, tag or branch/);
   });
 });

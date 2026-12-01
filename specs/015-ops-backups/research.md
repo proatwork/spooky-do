@@ -107,7 +107,7 @@
 ## R8 Upgrade test
 
 - **Decision:** `scripts/upgrade-test.ts`, run as `pnpm upgrade:test [ref]`:
-  1. **Pick the previous release:** the latest `v*` tag, or `git merge-base HEAD origin/main`
+  1. **Pick the previous release:** the nearest `v*` tag (`git describe`), or `git merge-base HEAD origin/main`
      (falling back to `main`).
   2. **Migrations are append-only:** every migration file at that ref must exist byte for byte
      at HEAD.

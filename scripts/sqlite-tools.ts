@@ -6,7 +6,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
+/** The migrations as git names them, relative to the repository root. */
 export const MIGRATIONS_DIR = "apps/server/migrations";
+/** The same folder on disk, wherever the script is run from. */
+export const MIGRATIONS_PATH = join(import.meta.dirname, "..", MIGRATIONS_DIR);
 /** Numbered migrations only (`0001_initial.sql`). */
 export const MIGRATION_FILE = /^\d{4}_[a-z0-9_]+\.sql$/;
 const FTS_SHADOW = /_(data|idx|content|docsize|config)$/;
@@ -29,13 +32,13 @@ export function applySql(db: DatabaseSync, sql: string): void {
   }
 }
 
-export function migrationFiles(dir = MIGRATIONS_DIR): string[] {
+export function migrationFiles(dir = MIGRATIONS_PATH): string[] {
   return readdirSync(dir)
     .filter((f) => MIGRATION_FILE.test(f))
     .sort();
 }
 
-export const readMigration = (name: string, dir = MIGRATIONS_DIR) =>
+export const readMigration = (name: string, dir = MIGRATIONS_PATH) =>
   readFileSync(join(dir, name), "utf8");
 
 /** Every user table's row count, leaving out internal and FTS5 internal tables. */

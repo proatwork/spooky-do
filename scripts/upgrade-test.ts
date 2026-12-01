@@ -10,6 +10,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   applySql,
   integrityProblems,
@@ -23,7 +24,7 @@ import {
 
 /** The migration the seed is written against. */
 export const SEED_AFTER = "0010_webhooks.sql";
-const SEED_FILE = "scripts/upgrade-seed.sql";
+const SEED_FILE = join(import.meta.dirname, "upgrade-seed.sql");
 
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -39,13 +40,18 @@ function tryGit(...args: string[]): string | null {
 /** The previous release (research R8), or null when there is none to compare with. */
 export function previousRelease(explicit?: string): string | null {
   if (explicit) return explicit;
-  const tag = tryGit("tag", "--list", "v*", "--sort=-v:refname")?.split("\n")[0];
+  // The nearest release tag this branch descends from; a pre-release never outranks its release.
+  const tag = tryGit("describe", "--tags", "--abbrev=0", "--match", "v*");
   if (tag) return tag;
   return tryGit("merge-base", "HEAD", "origin/main") ?? tryGit("merge-base", "HEAD", "main");
 }
 
-/** Released migrations that were edited or removed since `ref`. */
+/** Released migrations that were edited or removed since `ref`. Throws for an unknown ref. */
 export function changedMigrations(ref: string): string[] {
+  if (!tryGit("rev-parse", "--verify", "--quiet", `${ref}^{commit}`)) {
+    throw new Error(`${ref} isn't a commit, tag or branch here.`);
+  }
+  // A release from before the first migration has none to compare.
   const listed = tryGit("ls-tree", "--name-only", `${ref}:${MIGRATIONS_DIR}`) ?? "";
   const released = listed.split("\n").filter((f) => MIGRATION_FILE.test(f));
   const here = new Set(migrationFiles());
@@ -91,7 +97,13 @@ function main(): number {
       ? `Upgrading from ${ref}.`
       : "No release tag or main branch found: checking the migrations over the seed only.",
   );
-  const changed = ref ? changedMigrations(ref) : [];
+  let changed: string[];
+  try {
+    changed = ref ? changedMigrations(ref) : [];
+  } catch (error) {
+    console.error((error as Error).message);
+    return 1;
+  }
   const problems = [
     ...changed.map((f) => `${f} was released and must not change; add a new migration instead.`),
     ...upgradeProblems(migrationFiles(), readFileSync(SEED_FILE, "utf8")),
