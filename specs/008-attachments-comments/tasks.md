@@ -171,6 +171,9 @@ owner approved on 2026-12-01.
     aren't the caller's);
   - `deleteComment` removes the comment's files, with a usage release and one
     `attachment.removed` each.
+  - A comment claims only drafts younger than the purge cutoff (`created_at >= now -
+    ABANDONED_UPLOAD_MS`), so a late post fails cleanly instead of pointing at deleted content
+    (US1 review).
 
   Comment shapes gain `attachmentIds`. Tests are in `apps/server/test/routes/comment-attachments.test.ts`.
 - [ ] T014 [US2] `redactImages` in `packages/shared/src/sharing.ts`, applied wherever
@@ -273,7 +276,10 @@ owner approved on 2026-12-01.
 
 - [ ] T024 [US9] `POST …/attachments/links` (R13) checks the link with `isDropboxLink`
   (`attachment.url`, `attachment.kind` `dropbox`, `attachment.size` null) and uses the name or
-  the last path segment. It has no quota and writes the change event. Tests check that the link
+  the last path segment. It has no quota and writes the change event. Decide here whether
+  plugins reading `GET …/attachments` (`tasks:read`) may see a Dropbox row's `url`: FR-030 keeps
+  it out of events and payloads, so the likely answer is to leave it out for plugin callers (US1
+  review). Tests check that the link
   is returned to members and never to public pages.
 - [ ] T025 [US9] Web: "Add Dropbox link" with link and name fields (the name is filled from the
   link), and a row with a link icon, "Dropbox link", "Open link" and the explanation. jsdom

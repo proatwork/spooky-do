@@ -35,6 +35,7 @@ interface SentUpload {
   respond: (status: number, body: unknown) => void;
   progress: (loaded: number, total: number) => void;
   fail: () => void;
+  respondRaw: (status: number, text: string) => void;
 }
 
 /** A stand-in for XMLHttpRequest, so each upload can be answered by the test. */
@@ -66,6 +67,11 @@ function fakeXhr(): SentUpload[] {
           this.onload?.();
         },
         fail: () => this.onerror?.(),
+        respondRaw: (status, text) => {
+          this.status = status;
+          this.responseText = text;
+          this.onload?.();
+        },
         progress: (loaded, total) =>
           this.upload.onprogress?.({ lengthComputable: true, loaded, total } as ProgressEvent),
       });
@@ -222,6 +228,18 @@ describe("failures", () => {
     sent[0]?.fail();
     expect(await screen.findByText("Upload failed")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("ends in an error when a success answer isn't the API's", async () => {
+    const sent = fakeXhr();
+    show([]);
+    await screen.findByText("No files yet.");
+    fireEvent.change(screen.getByTestId("attach-input"), {
+      target: { files: [new File(["x"], "a.txt")] },
+    });
+    await waitFor(() => expect(sent).toHaveLength(1));
+    sent[0]?.respondRaw(204, "");
+    expect(await screen.findByText("Upload failed")).toBeTruthy();
   });
 
   it("keeps the dialog open with the reason when removing fails", async () => {

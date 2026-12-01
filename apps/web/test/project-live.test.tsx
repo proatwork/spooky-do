@@ -2,6 +2,7 @@
 import "../src/i18n";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { attachmentKeys } from "../src/lib/attachments";
 import { applyProjectMessage, projectLiveUrl } from "../src/lib/project-live";
 import { taskKeys } from "../src/lib/tasks";
 import { timelineKeys } from "../src/lib/timeline";
@@ -118,6 +119,24 @@ describe("project live messages", () => {
       expect(invalidated(taskKeys.column("eng", "ONB", "wfc_todo")), type).toBe(true);
       expect(invalidated(timelineKeys.taskFiltered("eng", "ONB-1", "all")), type).toBe(true);
       expect(invalidated(timelineKeys.projectFiltered("eng", "ONB", "comments")), type).toBe(true);
+    }
+  });
+
+  it("refetches a task's files when someone adds or removes one (feature 008 FR-023)", () => {
+    const queryClient = newQueryClient();
+    const key = attachmentKeys.task("eng", "ONB-1");
+    queryClient.setQueryData(key, { files: [], maxFileBytes: 1, usage: null });
+    for (const type of ["ATTACHMENT_ADDED", "ATTACHMENT_REMOVED"] as const) {
+      queryClient.getQueryCache().find({ queryKey: key })?.setState({ isInvalidated: false });
+      applyProjectMessage(queryClient, "eng", {
+        type,
+        at: 1,
+        projectId: "p1",
+        projectKey: "ONB",
+        ref: "ONB-1",
+        attachmentId: "a1",
+      });
+      expect(queryClient.getQueryState(key)?.isInvalidated, type).toBe(true);
     }
   });
 

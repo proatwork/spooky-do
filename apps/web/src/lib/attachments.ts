@@ -56,15 +56,19 @@ export function uploadFile(
       if (e.lengthComputable && e.total > 0) opts.onProgress?.(e.loaded / e.total);
     };
     xhr.onload = async () => {
-      const res = new Response(xhr.responseText, {
-        status: xhr.status,
-        headers: { "content-type": "application/json" },
-      });
-      if (xhr.status < 200 || xhr.status >= 300) return reject(await toApiError(res));
       try {
-        resolve(((await res.json()) as { attachment: Attachment }).attachment);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve((JSON.parse(xhr.responseText) as { attachment: Attachment }).attachment);
+        } else {
+          const res = new Response(xhr.responseText, {
+            status: xhr.status,
+            headers: { "content-type": "application/json" },
+          });
+          reject(await toApiError(res));
+        }
       } catch {
-        // A 2xx the API didn't write (a proxy's page): an error, never an endless "Uploading…".
+        // An answer the API didn't write (a proxy's page, an empty 204): an error, never an
+        // endless "Uploading…".
         reject(new ApiError(xhr.status, "UNKNOWN", ""));
       }
     };
