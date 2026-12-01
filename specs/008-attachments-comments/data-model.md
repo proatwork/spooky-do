@@ -16,7 +16,7 @@ Migration `0014_attachments.sql`. Every new table carries `workspace_id` (consti
 | name | text | 1–255 characters, the uploader's file name, with an empty name stored as `file` |
 | type | text null | The uploader's type, for display only |
 | preview_type | text null | `image/png`, `image/jpeg`, `image/gif` or `image/webp`, when sniffed |
-| size | integer null | Bytes. Required for `file` |
+| size | integer null | Bytes. Required for `file`, null for `dropbox` |
 | location_id | text null | → storage_location. Null: built-in. Only for `file` |
 | object_key | text null | `att/{workspace_id}/{id}`. Required for `file` |
 | url | text null | Required for `dropbox`, null otherwise |
@@ -68,8 +68,7 @@ Deployment-wide, so it has no `workspace_id`. The isolation matrix records it as
 Added columns:
 - `max_file_bytes` integer, default 26,214,400 (25 MB), checked between 1 and 104,857,600;
 - `workspace_quota_bytes` integer, default 5,368,709,120 (5 GB);
-- `storage_location_id` text null → storage_location;
-- `dropbox_app_key` text null.
+- `storage_location_id` text null → storage_location.
 
 ## comment (altered by ALTER TABLE)
 

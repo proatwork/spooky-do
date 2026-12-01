@@ -39,4 +39,4 @@ Automated:
   - downloading it through the app;
   - removal.
 - Streaming a multi-GB download through the Worker.
-- Dropbox's picker with a real app key and "Chooser domains".
+- Opening a real Dropbox link from the row.

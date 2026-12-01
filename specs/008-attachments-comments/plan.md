@@ -23,16 +23,14 @@ Five pieces:
 5. **Integrations.** `attachment.added` and `attachment.removed` start firing. `comment.created`
    gains `parentId`. The webhooks payload gains an `attachment` block (R9).
 
-The deployment admin chooses the storage location, the limits and the Dropbox app key in a new
-Admin → Files page (R12).
+The deployment admin chooses the storage location and the limits in a new Admin → Files page
+(R12).
 
 ## Technical Context
 
 - **Dependencies:** one new server dependency, **`aws4fetch`** (MIT, about 2.5 KB gzipped,
-  recommended by Cloudflare's R2 docs), for S3 request signing and presigned URLs. **This needs
-  the owner's approval.** Without it, `lib/sigv4.ts` is about 100 hand-written lines on
-  WebCrypto (research R1). Nothing new on the web side: Dropbox's picker is Dropbox's own script,
-  loaded at runtime.
+  recommended by Cloudflare's R2 docs), for S3 request signing and presigned URLs. **Approved by
+  the owner (2026-12-01).** Nothing new on the web side, and no Dropbox code (owner).
 - **Storage:**
   - D1 migration `0014_attachments.sql` (data-model.md). It is numbered after 0013 because
     migration numbers follow release order, not feature numbers.
@@ -63,7 +61,7 @@ Admin → Files page (R12).
 | # | Principle | Status | How |
 |---|---|---|---|
 | I | Workers | ✅ | Object storage behind a port, with an R2 adapter and an S3-over-`fetch` adapter, as the port table allows |
-| II | One D1 | ⚠️ → amend | Files never in D1 ✅. "Attachments … go to R2" needs a PATCH amendment that names connected S3-compatible buckets (below) |
+| II | One D1 | ✅ | Files never in D1. Amendment 2.2.1 (owner-approved 2026-12-01) allows a connected S3-compatible bucket for attachments |
 | III | One contract | ✅ | Every new route goes into OpenAPI, the scope map and the living contract |
 | IV | Plugins | ✅ | Attachment events go through the outbox in the same batch as the change. IDs only. Catalog un-reserved, reference regenerated |
 | V | Reference | ✅ | `plugins:docs` regenerates REFERENCE.md. GUIDE gains the attachment details |
@@ -75,7 +73,7 @@ Admin → Files page (R12).
 | XIV | Webhooks | ✅ | "File attached" fires. Payloads carry metadata and the task link, never content or a download or Dropbox address |
 | XVII | Reuse | ✅ | Secrets port, `sniffImageType`, change events, outbox, live channel, retention job, markdown-it rules. `aws4fetch` instead of hand-written signing |
 
-### Proposed amendment (PATCH 2.0.2, owner to approve)
+### Amendment (PATCH 2.2.1, approved 2026-12-01)
 
 Principle II, second bullet:
 
@@ -99,8 +97,6 @@ Principle II, second bullet:
 | A second storage adapter | Owner decision (connected bucket) | — |
 
 ## Phases
-
-The work that needs `aws4fetch` comes last, so phases 1–6 don't wait for its approval.
 
 1. **Setup:** glossary, living contract, `ATTACHMENTS` binding and worker types, `deploy.yml`
    bucket list.
@@ -127,7 +123,8 @@ The work that needs `aws4fetch` comes last, so phases 1–6 don't wait for its a
    - direct uploads and the completion check;
    - Admin → Files: location, test, limits and previous locations;
    - storage audit entries.
-8. **US9 Dropbox links:** the link route and validation, the picker loader, the app-key setting.
+8. **US9 Dropbox links:** the link route and validation, and the form with the name filled in
+   from the link.
 9. **Polish:**
    - OpenAPI and plugin docs;
    - MANUAL, self-hosting (Files, connected bucket CORS, backups of a connected bucket);

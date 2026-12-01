@@ -223,8 +223,7 @@ CONFIRMED or UNCONFIRMED.
   - `deployment_settings` gains:
     - `max_file_bytes` (25 MB by default, capped at 100 MB);
     - `workspace_quota_bytes` (5 GB by default);
-    - `storage_location_id` (null means built-in);
-    - `dropbox_app_key`.
+    - `storage_location_id` (null means built-in).
   - `storage_location` rows hold the S3 connections. The secret is encrypted with the secrets
     port (`$ba$` check).
   - `POST /api/admin/storage/test` runs these steps and returns the first failing one:
@@ -244,19 +243,19 @@ CONFIRMED or UNCONFIRMED.
 ## R13 Dropbox links
 
 - **Decision:**
-  - `POST …/attachments/links {url, name?, size?, commentId?}` accepts only `https` links on
+  - `POST …/attachments/links {url, name?, commentId?}` accepts only `https` links on
     `www.dropbox.com` or `dropbox.com` with a path under `/s/`, `/scl/fi/`, `/scl/fo/` or
     `/sh/`.
-  - The name comes from the picker, or else the decoded last path segment.
+  - The name is what the person typed, or else the decoded last path segment.
   - The `url` is stored. It is returned to signed-in readers, and never to events, webhooks or
     public pages.
-  - The picker loads `https://www.dropbox.com/static/api/2/dropins.js` with `data-app-key` on the
-    first click, only when the app key is set, using `linkType: "preview"` and `multiselect`.
-  - The self-hosting guide says the admin must add the app's address to the Dropbox app's
-    "Chooser domains".
+  - No Dropbox picker (owner, 2026-12-01). No Dropbox code runs in the app, and there's no app
+    key setting.
 - **Rationale:**
-  - Preview links don't expire. Direct links expire after 4 hours.
-  - Dropbox has no auth-free metadata endpoint, so the name and size come from the picker.
+  - Dropbox has no auth-free metadata endpoint, so PPM can't learn a pasted link's size.
+  - Shared ("preview") links don't expire. Dropbox's sharing settings decide who can open them.
+- **Alternatives:** Dropbox's Chooser, which gives the name and size. The owner declined it,
+  because it runs Dropbox's script in the signed-in app.
 - **Branding:** a neutral link icon and the text "Dropbox link". No Dropbox logo without approved
   artwork.
 

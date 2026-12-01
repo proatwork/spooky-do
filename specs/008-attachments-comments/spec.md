@@ -29,6 +29,10 @@
   it.
 - **Reactions** (2026-12-01): a fixed set of six: 👍 👎 😄 🎉 ❤️ 👀.
 - **Resolving threads** (2026-12-01): any Member or Admin can resolve and reopen a thread.
+- **S3 signing** (2026-12-01): the `aws4fetch` package may be added.
+- **Constitution** (2026-12-01): amendment 2.2.1 approved. Attachments may go to a connected
+  S3-compatible bucket.
+- **No Dropbox picker** (2026-12-01): people paste Dropbox links. No Dropbox code runs in the app.
 
 ### Decisions made while specifying (2026-12-01)
 
@@ -98,11 +102,11 @@
 
 - **"Add Dropbox link"** sits next to "Attach files" for Members and Admins, on tasks and on their
   own comments.
-  - They paste a Dropbox link. When the deployment admin has entered a Dropbox app key in
-    Admin → Files, they can also choose files with Dropbox's picker.
+  - They paste a Dropbox link. The name is filled in from the link's last part, and they can
+    change it.
   - Only links on Dropbox's own addresses are accepted.
 - **A Dropbox link shows as a file row** with a plain link icon, its name, the label "Dropbox
-  link", its size when the picker gave one, and "Open link". It uses no Dropbox logo: Dropbox's
+  link" and "Open link". PPM doesn't know its size. It uses no Dropbox logo: Dropbox's
   brand rules allow approved logos only. PPM never fetches the file. Whether a reader can open it
   depends on Dropbox's sharing settings, and the row says so: "Dropbox decides who can open this
   file."
@@ -370,8 +374,8 @@ link to another host is refused, and check that webhook payloads leave the link 
    a link icon, the file's name, "Dropbox link" and "Open link".
 2. **Given** a link that isn't on Dropbox's addresses, **Then** it's refused with "That isn't a
    Dropbox link."
-3. **Given** the deployment admin has entered a Dropbox app key, **Then** "Choose from Dropbox"
-   opens Dropbox's picker, and the chosen files are added with their names and sizes.
+3. **Given** a pasted link, **Then** the name field shows the link's file name, and the Member
+   can change it before adding.
 4. **Given** a Dropbox link, **Then** removing it, archived tasks, activity and events behave as
    for files, and no quota is used.
 
@@ -480,8 +484,8 @@ link to another host is refused, and check that webhook payloads leave the link 
 **Dropbox links**
 
 - **FR-029**: Members and Admins MUST be able to attach a link to a Dropbox file on a task or on
-  their own comment, by pasting it or, when a Dropbox app key is set, with Dropbox's picker. Links
-  outside Dropbox's addresses MUST be refused.
+  their own comment, by pasting it. Links outside Dropbox's addresses MUST be refused. No Dropbox
+  code MUST run in the app.
 - **FR-030**: PPM MUST NOT fetch, copy or preview a Dropbox file. The link MUST NOT appear in
   events, webhook payloads or public pages.
 
@@ -496,8 +500,7 @@ link to another host is refused, and check that webhook payloads leave the link 
   compared with its quota.
 - **Storage location**: built-in storage or a connected bucket: endpoint, region, bucket, access
   key ID, encrypted secret key, whether it's the current location, and when it was tested.
-- **Dropbox link**: an attachment that holds a Dropbox address, a name and maybe a size, and no
-  content.
+- **Dropbox link**: an attachment that holds a Dropbox address and a name, and no content.
 
 ## Performance and Query Budget *(constitution Principle X)*
 
@@ -559,8 +562,7 @@ on one task.
 | Keys refused | Deployment admins | Admin → Files | "The bucket refused the saved keys." |
 | Old bucket | Deployment admins | Admin → Files | "Previous location: {count} files" |
 | Storage down | Everyone using files | File row | "Files can't be reached right now. Try again in a few minutes." |
-| Dropbox | Members, Admins | Button | "Add Dropbox link", "Choose from Dropbox" |
-| Dropbox app key | Deployment admins | Admin → Files | "Dropbox app key" |
+| Dropbox | Members, Admins | Button and form | "Add Dropbox link", "Dropbox link", "Name" |
 | Not Dropbox | Members, Admins | Form | "That isn't a Dropbox link." |
 | Dropbox row | Everyone who sees the task | File row | "Dropbox link", "Open link", "Dropbox decides who can open this file." |
 
@@ -591,10 +593,8 @@ Resolved thread.
   directly to it (constitution platform constraints). The 25 MB default stays well under the
   Worker's 100 MB request limit on the Free and Pro plans.
 - **Constitution II** says attachments go to R2. Constitution I already allows "any
-  S3-compatible API" behind the storage port. The plan proposes a PATCH amendment that names
-  connected buckets for attachments, for the owner to approve.
-- **Dropbox's picker** is Dropbox's own script. It runs in the app's pages, and it is loaded
-  only when an app key is set and someone opens the picker. The app has no content security
-  policy yet. Adding one is a separate hardening item.
+  S3-compatible API" behind the storage port. Amendment 2.2.1 (approved) names connected buckets
+  for attachments.
+- **The app has no content security policy yet.** Adding one is a separate hardening item.
 - **Comment search, file versions, image editing and virus scanning** are out of scope.
 - **MCP (013)** isn't built, so files and replies aren't reachable through MCP yet.

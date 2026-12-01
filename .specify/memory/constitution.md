@@ -1,4 +1,14 @@
 <!--
+Sync Impact Report (2026-12-01)
+- Version: 2.2.0 → 2.2.1 (PATCH: clarifies where attachments may be stored; Principle I's port
+  table already allowed S3-compatible storage)
+- Modified: II "One D1 Database per Deployment": attachments may go to a connected
+  S3-compatible bucket (feature 008, approved by the owner)
+- Added / removed sections: none
+- Templates: plan, spec and tasks templates need no change
+- Follow-up: none
+-->
+<!--
 Sync Impact Report (2026-11-29)
 - Version: 2.1.0 → 2.2.0 (MINOR: a deferred rule now has a concrete value)
 - Modified: XIII "Retention": delivery logs are kept for 30 days (feature 007)
@@ -66,6 +76,7 @@ each adapter replaceable.
 - All data of record MUST live in one D1 database. A derived index (for example Vectorize) is
   allowed only if it can be rebuilt entirely from D1.
 - Files MUST NOT be stored in D1. Attachments, avatars, exports and backups go to R2.
+  Attachments MAY instead go to an S3-compatible bucket that the deployment admin connects.
 - The design MUST respect D1's limits:
   - **10 GB per database.** Notifications, delivery logs, the event outbox and activity data
     each MUST have a retention policy and a scheduled cleanup job.
@@ -601,4 +612,4 @@ modules carry fewer bugs and free effort for the product itself.
   `cloudflare-platform-facts.md`. The platform limits cited here MUST be re-verified against
   Cloudflare's docs before any plan relies on a specific number.
 
-**Version**: 2.2.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-29
+**Version**: 2.2.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-01
