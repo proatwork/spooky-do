@@ -212,7 +212,8 @@ owner approved on 2026-12-01.
 - [ ] T020 [US8] The S3 adapter in `apps/server/src/attachments/s3-store.ts` (R1) uses
   `aws4fetch` with path-style addresses, `presignPut` (signed `content-type`, 15 min) and
   `probeCors`. Tests run against an in-process fake S3 on an injected `fetch`, in
-  `apps/server/test/attachments/s3-store.test.ts`. They cover:
+  `apps/server/test/attachments/s3-store.test.ts`, plus the AWS SigV4 example test (R1b). They
+  cover:
   - signing headers;
   - presign parameters;
   - errors mapped to `STORAGE_UNAVAILABLE`;
@@ -224,6 +225,9 @@ owner approved on 2026-12-01.
 
   Downloads read from the file's own location. Tests cover the fake S3, abandoned uploads,
   mismatches and a pre-switch file still downloading.
+- [ ] T021b [US8] `pnpm test:s3` (R1b): an integration test of the direct-upload flow against
+  Floci on `localhost:4566`, skipped with a message when Floci isn't reachable. It checks
+  Floci's CORS answers once and records the result in research R1b.
 - [ ] T022 [US8] Admin storage routes in `apps/server/src/routes/admin/storage.ts`:
   - `GET`;
   - `POST /test`, with the steps in R12;

@@ -33,6 +33,9 @@
 - **Constitution** (2026-12-01): amendment 2.2.1 approved. Attachments may go to a connected
   S3-compatible bucket.
 - **No Dropbox picker** (2026-12-01): people paste Dropbox links. No Dropbox code runs in the app.
+- **S3 testing with Floci** (2026-12-01): the connected-bucket flow is also tested against Floci,
+  a local AWS emulator that runs in Docker (`floci/floci`, port 4566). It isn't installed on the
+  machine. Whether it also runs in CI is still open.
 
 ### Decisions made while specifying (2026-12-01)
 

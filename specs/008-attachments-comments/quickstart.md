@@ -31,6 +31,9 @@ Automated:
   - retention, migration, budgets, events and webhooks.
 - `pnpm --filter @ppm/web test` and `pnpm --filter @ppm/shared test`.
 
+S3 against Floci: start it with `docker run --rm -d -p 4566:4566 floci/floci`, then run
+`pnpm test:s3`.
+
 ## Not verifiable without real accounts (do once before relying on it)
 
 - A connected bucket on AWS S3, R2's S3 endpoint, B2 and MinIO:

@@ -34,6 +34,26 @@ CONFIRMED or UNCONFIRMED.
 - **Caveat:** `aws4fetch`'s last release was 2024-08. SigV4 doesn't change, so its age matters
   little. Pin the exact version.
 
+## R1b Testing the S3 adapter
+
+- **Decision:** three layers.
+  1. An in-process fake S3 on the injected `fetch` covers failures and edge cases in the normal
+     test run: refused keys, missing objects, 500s, timeouts, CORS mismatches and size
+     mismatches.
+  2. A signing test reproduces AWS's published SigV4 presigned-URL example, with its fixed keys,
+     date and expected signature.
+  3. `pnpm test:s3` runs the whole direct-upload flow against Floci (owner, 2026-12-01):
+     presign, PUT, the HEAD and ranged-GET completion check, the download and the delete. Floci
+     is a local AWS emulator in Docker (`floci/floci` on `localhost:4566`). The test is skipped
+     with a message when Floci isn't reachable.
+- **Rationale:**
+  - The fake can't prove real S3 answers.
+  - Floci doesn't check credentials or signatures. That is why layer 2 exists.
+- **Unverified:** Floci's bucket-CORS support isn't documented. If it lacks it, the CORS probe
+  is tested only on the fake.
+- **Alternatives:** MinIO, which needs a heavier setup, and LocalStack, which now needs an
+  account.
+
 ## R2 Built-in uploads through the Worker
 
 - **Decision:**
