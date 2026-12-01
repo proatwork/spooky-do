@@ -204,6 +204,9 @@ export default interface Resources {
       "providerEnabled": "{{actor}} turned on {{provider}} sign-in",
       "providerTestFailed": "{{actor}} tested {{provider}} sign-in, which failed",
       "providerTestPassed": "{{actor}} tested {{provider}} sign-in, which works",
+      "publicLinkDisabled": "{{actor}} turned off the public link of {{target}}",
+      "publicLinkEnabled": "{{actor}} turned on the public link of {{target}}",
+      "publicLinkReplaced": "{{actor}} created a new public link for {{target}}",
       "system": "Automatic",
       "templateCreated": "{{actor}} created the workflow {{target}} from {{from}}",
       "templateDeleted": "{{actor}} deleted the workflow {{target}}",
@@ -272,6 +275,7 @@ export default interface Resources {
     },
     "comments": {
       "actions": "Comment actions",
+      "copyLink": "Copy link",
       "count_one": "{{count}} comment",
       "count_other": "{{count}} comments",
       "delete": "Delete",
@@ -326,6 +330,12 @@ export default interface Resources {
       "deactivate_one": "Deactivate {{name}}? This ends {{count}} active session and blocks sign-in.",
       "deactivate_other": "Deactivate {{name}}? This ends {{count}} active sessions and blocks sign-in.",
       "removeMember": "Remove {{name}} from {{workspace}}? {{name}} loses access immediately."
+    },
+    "copy": {
+      "blocked": "Couldn't copy. Your browser blocked the clipboard.",
+      "branchCopied": "Branch name copied",
+      "linkCopied": "Link copied",
+      "markdownCopied": "Markdown copied"
     },
     "digest": {
       "daily": "Daily",
@@ -833,6 +843,21 @@ export default interface Resources {
       "testing": "Finish signing in in the test window…",
       "title": "Sign-in methods"
     },
+    "publicLink": {
+      "adminOnly": "Only workspace admins can change the public link.",
+      "badge": "Public",
+      "badgeHint": "Anyone with the link can see this project's tasks.",
+      "copy": "Copy link",
+      "off": "Public link is off. Turn it on to let anyone with the link see this project's tasks, without signing in.",
+      "on": "Anyone with this link can see this project's tasks, without signing in.",
+      "replace": "Create a new link",
+      "replaceConfirm": "The current link stops working at once. Anyone who should still see the project needs the new one.",
+      "title": "Public link",
+      "turnOff": "Turn off public link",
+      "turnOffConfirm": "The link stops working at once.",
+      "turnOn": "Turn on public link",
+      "turnOnConfirm": "Anyone with the link will see this project's tasks, their descriptions and labels, without signing in. People's names and comments stay private."
+    },
     "reset": {
       "backToSignIn": "Back to sign-in",
       "done": "Your password was changed. Sign in with the new one.",
@@ -922,6 +947,16 @@ export default interface Resources {
       "title": "Set up this deployment",
       "unexpectedError": "Something went wrong. Try again."
     },
+    "share": {
+      "allTasks": "All tasks",
+      "dead": "This link doesn't work. It may have been turned off or replaced. Ask the person who shared it for a new one.",
+      "empty": "No tasks yet.",
+      "footer": "Shared read-only from {{appName}}.",
+      "moreSubtasks_one": "and {{count}} more",
+      "moreSubtasks_other": "and {{count}} more",
+      "showMore": "Show more",
+      "taskNotFound": "This task isn't in the shared project."
+    },
     "shell": {
       "admin": "Admin",
       "backTo": "Back to {{workspace}}",
@@ -974,6 +1009,14 @@ export default interface Resources {
       "placeholder": "Choose a workspace",
       "showArchived": "Show archived"
     },
+    "taskMarkdown": {
+      "assignees": "Assignees",
+      "due": "Due",
+      "labels": "Labels",
+      "priority": "Priority",
+      "status": "Status",
+      "subtasks": "Subtasks: {{done}} of {{total}} done"
+    },
     "taskPage": {
       "assigneesChip": "Assignees: {{names}}",
       "breadcrumb": "Breadcrumb",
@@ -999,6 +1042,9 @@ export default interface Resources {
       "completeParentTitle": "Finish {{task}}?",
       "completeParent_one": "{{task}} still has {{count}} open subtask. Move it to {{column}} anyway? The subtask stays as it is.",
       "completeParent_other": "{{task}} still has {{count}} open subtasks. Move it to {{column}} anyway? The subtasks stay as they are.",
+      "copyBranch": "Copy branch name",
+      "copyLink": "Copy link",
+      "copyMarkdown": "Copy as Markdown",
       "cycle": "A task can't go under one of its own subtasks.",
       "descriptionLabel": "Description",
       "dueDateLabel": "Due date",

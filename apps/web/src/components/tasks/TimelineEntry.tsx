@@ -8,6 +8,7 @@ import { commentBodyProblem } from "@ppm/shared";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
+import { useCopy } from "../../lib/clipboard";
 import { isPending } from "../../lib/comments";
 import { formatDateTime } from "../../lib/format";
 import {
@@ -57,10 +58,13 @@ export function TimelineEntry({
   onEdit,
   onDelete,
   highlighted = false,
+  commentLink,
 }: {
   entry: Entry;
   /** Opened from a notification: scrolled to and marked for a moment. */
   highlighted?: boolean;
+  /** A comment's stable link (feature 014 FR-004), for its "Copy link". */
+  commentLink: (entry: Entry) => string;
   ctx: SentenceContext;
   mentions: MentionContext;
   permissions: EntryPermissions;
@@ -107,6 +111,7 @@ export function TimelineEntry({
       onEdit={onEdit}
       onDelete={onDelete}
       highlighted={highlighted}
+      link={commentLink(entry)}
     />
   );
 }
@@ -127,8 +132,10 @@ function CommentEntry({
   people,
   onEdit,
   onDelete,
+  link,
 }: {
   highlighted: boolean;
+  link: string;
   entry: Entry;
   comment: NonNullable<Entry["comment"]>;
   authorName: string;
@@ -148,6 +155,7 @@ function CommentEntry({
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const pending = isPending(entry);
+  const { copy, status } = useCopy();
   const deleted = comment.deletedAt !== null;
   const mine = comment.authorId === permissions.me;
   const canEdit = permissions.canComment && mine && !deleted && !pending;
@@ -219,14 +227,18 @@ function CommentEntry({
       <div className="min-w-0 flex-1 rounded-lg border border-line bg-surface-raised px-3 py-2">
         <div className="flex items-start justify-between gap-2">
           {header}
-          {(canEdit || canDelete) && !editing ? (
-            <div className="shrink-0">
+          {!pending && !editing ? (
+            <div className="flex shrink-0 items-center gap-2">
+              {status}
               <Menu
                 label={t("comments.actions")}
                 align="end"
                 triggerClassName="-my-1 -mr-1.5 min-h-7 px-1"
                 trigger={<MoreIcon />}
               >
+                <MenuItem onClick={() => void copy(link, t("copy.linkCopied"))}>
+                  {t("comments.copyLink")}
+                </MenuItem>
                 {canEdit ? <MenuItem onClick={startEditing}>{t("comments.edit")}</MenuItem> : null}
                 {canDelete ? (
                   <MenuItem onClick={() => setConfirming(true)}>{t("comments.delete")}</MenuItem>

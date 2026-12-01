@@ -35,6 +35,7 @@ export const PROJECT = {
   updatedAt: 1,
   archivedAt: null,
   archivedBy: null,
+  publicLink: false,
 };
 
 /** The template PROJECT follows (feature 009 "Project read"). */

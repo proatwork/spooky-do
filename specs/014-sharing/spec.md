@@ -300,7 +300,7 @@ Defined size: 003's project sizes (10,000 tasks a project).
 | More subtasks | Link holders | Public task | "and {count} more" |
 | Read-only | Link holders | Public page footer | "Shared read-only from {appName}." |
 | Back | Link holders | Public task | "All tasks" |
-| Audit | Workspace Admins | Audit log | "turned on the public link of {project}", "turned off the public link of {project}", "created a new public link for {project}" |
+| Audit | Workspace Admins | Audit log | "{actor} turned on the public link of {project}", "{actor} turned off the public link of {project}", "{actor} created a new public link for {project}" |
 
 All other wording follows `GLOSSARY.md`. New term: Public link.
 

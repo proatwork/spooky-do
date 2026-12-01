@@ -183,6 +183,10 @@ function sentences(t: TFunction): Record<string, Sentence> {
       return t("audit.workflowSettingsChanged", v);
     },
     "label.deleted": (_, v) => t("audit.labelDeleted", v),
+    // Feature 014: a project's public link.
+    "project.public_link_enabled": (_, v) => t("audit.publicLinkEnabled", v),
+    "project.public_link_disabled": (_, v) => t("audit.publicLinkDisabled", v),
+    "project.public_link_replaced": (_, v) => t("audit.publicLinkReplaced", v),
   };
 }
 

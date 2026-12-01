@@ -231,9 +231,12 @@ describe("editing and deleting", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("Comment deleted")).toBeTruthy();
     expect(screen.queryByText("Delete me")).toBeNull();
-    // Still named and timed, but nothing more can be done with it.
+    // Still named and timed, and its link can be copied (feature 014), but nothing more.
     expect(screen.getAllByText("Ana Pop").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /Comment actions/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Comment actions/ }));
+    expect(await screen.findByRole("menuitem", { name: "Copy link" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
   });
 
   it("offers each person only the actions they may take", async () => {
@@ -243,11 +246,18 @@ describe("editing and deleting", () => {
     ];
     open(entries);
     await screen.findByText("Theirs");
-    // A Member: their own comment only.
-    expect(screen.getAllByRole("button", { name: /Comment actions/ })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: /Comment actions/ }));
+    // A Member: edit and delete their own comment; every comment's link can be copied.
+    const [mine, theirs] = screen.getAllByRole("button", { name: /Comment actions/ });
+    fireEvent.click(mine as HTMLElement);
     expect(await screen.findByRole("menuitem", { name: "Edit" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Delete" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Copy link" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull());
+    fireEvent.click(theirs as HTMLElement);
+    expect(await screen.findByRole("menuitem", { name: "Copy link" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
   });
 
   it("lets an Admin delete someone else's comment but not edit it", async () => {
@@ -259,15 +269,39 @@ describe("editing and deleting", () => {
   });
 });
 
+describe("comment links (feature 014 User Story 2)", () => {
+  it("copies a link that opens the task with the comment highlighted", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const entry = commentEntry(
+      { id: "theirs", body: "Look here", authorId: "u2" },
+      { sequence: 7 },
+    );
+    open([entry], { role: "viewer" });
+    await screen.findByText("Look here");
+    fireEvent.click(screen.getByRole("button", { name: /Comment actions/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Copy link" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    const url = new URL(writeText.mock.calls[0]?.[0] as string);
+    expect(url.pathname).toBe("/workspace/eng/t/ONB-1");
+    expect(url.searchParams.get("highlight")).toBe(entry.id);
+    expect(url.searchParams.get("through")).toBe("7");
+    expect(await screen.findByText("Link copied")).toBeTruthy();
+  });
+});
+
 describe("read-only threads", () => {
-  it("tells Viewers why they can't comment, and shows no actions", async () => {
+  it("tells Viewers why they can't comment, and offers only Copy link", async () => {
     open([commentEntry({ body: "Hello", authorId: "u1" })], { role: "viewer" });
     await screen.findByText("Hello");
     expect(
       screen.getByText("You're a Viewer here, so you can read comments but not write them."),
     ).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Add a comment" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Comment actions/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Comment actions/ }));
+    expect(await screen.findByRole("menuitem", { name: "Copy link" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
   });
 
   it("closes comments on an archived task or project", async () => {

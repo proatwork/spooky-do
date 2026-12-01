@@ -157,11 +157,13 @@ function DrawerContent({
               disabled={placeholder}
             />
           ) : null}
-          {editable && data && project.data ? (
+          {data && project.data ? (
             <TaskActions
               workspaceId={workspaceId}
               projectKey={project.data.project.key}
               task={data.task}
+              columns={project.data.columns}
+              editable={editable}
               onArchived={onClose}
               between={expand}
             />

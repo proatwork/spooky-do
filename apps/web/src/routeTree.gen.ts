@@ -31,6 +31,7 @@ import { Route as AppAdminSignInRouteImport } from './routes/_app/admin/sign-in'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppAdminWorkspacesRouteImport } from './routes/_app/admin/workspaces'
 import { Route as AppWorkspaceIdRouteRouteImport } from './routes/_app/workspace/$id/route'
+import { Route as ShareTokenIndexRouteImport } from './routes/share/$token/index'
 import { Route as AppAdminWorkflowsIndexRouteImport } from './routes/_app/admin/workflows/index'
 import { Route as AppAdminWorkflowsTemplateIdRouteImport } from './routes/_app/admin/workflows/$templateId'
 import { Route as AppWorkspaceIdIndexRouteImport } from './routes/_app/workspace/$id/index'
@@ -40,6 +41,7 @@ import { Route as AppWorkspaceIdMembersRouteImport } from './routes/_app/workspa
 import { Route as AppWorkspaceIdMyTasksRouteImport } from './routes/_app/workspace/$id/my-tasks'
 import { Route as AppWorkspaceIdPluginsRouteImport } from './routes/_app/workspace/$id/plugins'
 import { Route as AppWorkspaceIdSettingsRouteImport } from './routes/_app/workspace/$id/settings'
+import { Route as ShareTokenTRefRouteImport } from './routes/share/$token/t/$ref'
 import { Route as AppWorkspaceIdProjectsArchivedRouteImport } from './routes/_app/workspace/$id/projects/archived'
 import { Route as AppWorkspaceIdWorkflowsIndexRouteImport } from './routes/_app/workspace/$id/workflows/index'
 import { Route as AppWorkspaceIdWorkflowsTemplateIdRouteImport } from './routes/_app/workspace/$id/workflows/$templateId'
@@ -161,6 +163,11 @@ const AppWorkspaceIdRouteRoute = AppWorkspaceIdRouteRouteImport.update({
   path: '/workspace/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const ShareTokenIndexRoute = ShareTokenIndexRouteImport.update({
+  id: '/share/$token/',
+  path: '/share/$token/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAdminWorkflowsIndexRoute = AppAdminWorkflowsIndexRouteImport.update({
   id: '/workflows/',
   path: '/workflows/',
@@ -206,6 +213,11 @@ const AppWorkspaceIdSettingsRoute = AppWorkspaceIdSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AppWorkspaceIdRouteRoute,
+} as any)
+const ShareTokenTRefRoute = ShareTokenTRefRouteImport.update({
+  id: '/share/$token/t/$ref',
+  path: '/share/$token/t/$ref',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppWorkspaceIdProjectsArchivedRoute =
   AppWorkspaceIdProjectsArchivedRouteImport.update({
@@ -291,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AppAdminUsersRoute
   '/admin/workspaces': typeof AppAdminWorkspacesRoute
   '/admin/': typeof AppAdminIndexRoute
+  '/share/$token/': typeof ShareTokenIndexRoute
   '/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
   '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
   '/workspace/$id/labels': typeof AppWorkspaceIdLabelsRoute
@@ -298,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/workspace/$id/plugins': typeof AppWorkspaceIdPluginsRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
+  '/share/$token/t/$ref': typeof ShareTokenTRefRoute
   '/admin/workflows/': typeof AppAdminWorkflowsIndexRoute
   '/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/workspace/$id/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
@@ -332,6 +346,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AppAdminUsersRoute
   '/admin/workspaces': typeof AppAdminWorkspacesRoute
   '/admin': typeof AppAdminIndexRoute
+  '/share/$token': typeof ShareTokenIndexRoute
   '/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
   '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
   '/workspace/$id/labels': typeof AppWorkspaceIdLabelsRoute
@@ -339,6 +354,7 @@ export interface FileRoutesByTo {
   '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/workspace/$id/plugins': typeof AppWorkspaceIdPluginsRoute
   '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
+  '/share/$token/t/$ref': typeof ShareTokenTRefRoute
   '/admin/workflows': typeof AppAdminWorkflowsIndexRoute
   '/workspace/$id': typeof AppWorkspaceIdIndexRoute
   '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
@@ -376,6 +392,7 @@ export interface FileRoutesById {
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/admin/workspaces': typeof AppAdminWorkspacesRoute
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/share/$token/': typeof ShareTokenIndexRoute
   '/_app/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
   '/_app/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
   '/_app/workspace/$id/labels': typeof AppWorkspaceIdLabelsRoute
@@ -383,6 +400,7 @@ export interface FileRoutesById {
   '/_app/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
   '/_app/workspace/$id/plugins': typeof AppWorkspaceIdPluginsRoute
   '/_app/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
+  '/share/$token/t/$ref': typeof ShareTokenTRefRoute
   '/_app/admin/workflows/': typeof AppAdminWorkflowsIndexRoute
   '/_app/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/_app/workspace/$id_/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
@@ -421,6 +439,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/workspaces'
     | '/admin/'
+    | '/share/$token/'
     | '/admin/workflows/$templateId'
     | '/workspace/$id/audit'
     | '/workspace/$id/labels'
@@ -428,6 +447,7 @@ export interface FileRouteTypes {
     | '/workspace/$id/my-tasks'
     | '/workspace/$id/plugins'
     | '/workspace/$id/settings'
+    | '/share/$token/t/$ref'
     | '/admin/workflows/'
     | '/workspace/$id/'
     | '/workspace/$id/p/$key'
@@ -462,6 +482,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/workspaces'
     | '/admin'
+    | '/share/$token'
     | '/admin/workflows/$templateId'
     | '/workspace/$id/audit'
     | '/workspace/$id/labels'
@@ -469,6 +490,7 @@ export interface FileRouteTypes {
     | '/workspace/$id/my-tasks'
     | '/workspace/$id/plugins'
     | '/workspace/$id/settings'
+    | '/share/$token/t/$ref'
     | '/admin/workflows'
     | '/workspace/$id'
     | '/workspace/$id/projects/archived'
@@ -505,6 +527,7 @@ export interface FileRouteTypes {
     | '/_app/admin/users'
     | '/_app/admin/workspaces'
     | '/_app/admin/'
+    | '/share/$token/'
     | '/_app/admin/workflows/$templateId'
     | '/_app/workspace/$id/audit'
     | '/_app/workspace/$id/labels'
@@ -512,6 +535,7 @@ export interface FileRouteTypes {
     | '/_app/workspace/$id/my-tasks'
     | '/_app/workspace/$id/plugins'
     | '/_app/workspace/$id/settings'
+    | '/share/$token/t/$ref'
     | '/_app/admin/workflows/'
     | '/_app/workspace/$id/'
     | '/_app/workspace/$id_/p/$key'
@@ -535,6 +559,8 @@ export interface RootRouteChildren {
   ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
   UnsubscribeTokenRoute: typeof UnsubscribeTokenRoute
   ResetPasswordIndexRoute: typeof ResetPasswordIndexRoute
+  ShareTokenIndexRoute: typeof ShareTokenIndexRoute
+  ShareTokenTRefRoute: typeof ShareTokenTRefRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -693,6 +719,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/share/$token/': {
+      id: '/share/$token/'
+      path: '/share/$token'
+      fullPath: '/share/$token/'
+      preLoaderRoute: typeof ShareTokenIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/admin/workflows/': {
       id: '/_app/admin/workflows/'
       path: '/workflows'
@@ -755,6 +788,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/workspace/$id/settings'
       preLoaderRoute: typeof AppWorkspaceIdSettingsRouteImport
       parentRoute: typeof AppWorkspaceIdRouteRoute
+    }
+    '/share/$token/t/$ref': {
+      id: '/share/$token/t/$ref'
+      path: '/share/$token/t/$ref'
+      fullPath: '/share/$token/t/$ref'
+      preLoaderRoute: typeof ShareTokenTRefRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/workspace/$id/projects/archived': {
       id: '/_app/workspace/$id/projects/archived'
@@ -954,6 +994,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordTokenRoute: ResetPasswordTokenRoute,
   UnsubscribeTokenRoute: UnsubscribeTokenRoute,
   ResetPasswordIndexRoute: ResetPasswordIndexRoute,
+  ShareTokenIndexRoute: ShareTokenIndexRoute,
+  ShareTokenTRefRoute: ShareTokenTRefRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

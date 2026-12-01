@@ -4,6 +4,7 @@
  */
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { writeClipboard } from "../lib/clipboard";
 import { formatDate } from "../lib/format";
 import { Button } from "./ui/button";
 import { CONTROL_CLASS, LABEL_CLASS } from "./ui/field";
@@ -22,14 +23,13 @@ export function InviteLinkNotice({
   const [copied, setCopied] = useState(false);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
+    if (await writeClipboard(link)) {
       setCopied(true);
-    } catch {
-      // No clipboard access (permissions, insecure origin): select the text for a manual copy.
-      const input = document.getElementById(inputId);
-      if (input instanceof HTMLInputElement) input.select();
+      return;
     }
+    // No clipboard access (permissions, insecure origin): select the text for a manual copy.
+    const input = document.getElementById(inputId);
+    if (input instanceof HTMLInputElement) input.select();
   }
 
   return (

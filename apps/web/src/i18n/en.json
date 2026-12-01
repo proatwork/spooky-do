@@ -474,7 +474,10 @@
     "detachOff": "{{actor}} stopped projects in {{workspace}} from having their own columns",
     "workflowSettingsChanged": "{{actor}} changed the workflow settings of {{workspace}}",
     "companyDefaultChanged": "{{actor}} changed the company default workflow",
-    "labelDeleted": "{{actor}} deleted the label {{target}} in {{workspace}}"
+    "labelDeleted": "{{actor}} deleted the label {{target}} in {{workspace}}",
+    "publicLinkEnabled": "{{actor}} turned on the public link of {{target}}",
+    "publicLinkDisabled": "{{actor}} turned off the public link of {{target}}",
+    "publicLinkReplaced": "{{actor}} created a new public link for {{target}}"
   },
   "appearance": {
     "title": "Appearance",
@@ -635,7 +638,10 @@
     "collapse": "Collapse {{task}}",
     "archiveAction": "Archive",
     "archiveTitle": "Archive {{task}}?",
-    "restore": "Restore"
+    "restore": "Restore",
+    "copyLink": "Copy link",
+    "copyMarkdown": "Copy as Markdown",
+    "copyBranch": "Copy branch name"
   },
   "comments": {
     "emptyMember": "No comments yet. Ask a question or share an update.",
@@ -668,7 +674,8 @@
     "mentionHint_one": "{{count}} person matches. Use the up and down arrows to choose, then Enter.",
     "mentionHint_other": "{{count}} people match. Use the up and down arrows to choose, then Enter.",
     "pending": "Posting…",
-    "placeholder": "Leave a comment…"
+    "placeholder": "Leave a comment…",
+    "copyLink": "Copy link"
   },
   "timeline": {
     "title": "Activity",
@@ -1222,5 +1229,44 @@
       "empty": "No webhooks yet. Add one to send this workspace's changes to another system.",
       "limit": "A workspace can have up to {{max}} webhooks."
     }
+  },
+  "copy": {
+    "linkCopied": "Link copied",
+    "markdownCopied": "Markdown copied",
+    "branchCopied": "Branch name copied",
+    "blocked": "Couldn't copy. Your browser blocked the clipboard."
+  },
+  "taskMarkdown": {
+    "status": "Status",
+    "priority": "Priority",
+    "due": "Due",
+    "labels": "Labels",
+    "assignees": "Assignees",
+    "subtasks": "Subtasks: {{done}} of {{total}} done"
+  },
+  "publicLink": {
+    "title": "Public link",
+    "off": "Public link is off. Turn it on to let anyone with the link see this project's tasks, without signing in.",
+    "on": "Anyone with this link can see this project's tasks, without signing in.",
+    "turnOn": "Turn on public link",
+    "turnOnConfirm": "Anyone with the link will see this project's tasks, their descriptions and labels, without signing in. People's names and comments stay private.",
+    "turnOff": "Turn off public link",
+    "turnOffConfirm": "The link stops working at once.",
+    "replace": "Create a new link",
+    "replaceConfirm": "The current link stops working at once. Anyone who should still see the project needs the new one.",
+    "adminOnly": "Only workspace admins can change the public link.",
+    "copy": "Copy link",
+    "badge": "Public",
+    "badgeHint": "Anyone with the link can see this project's tasks."
+  },
+  "share": {
+    "dead": "This link doesn't work. It may have been turned off or replaced. Ask the person who shared it for a new one.",
+    "taskNotFound": "This task isn't in the shared project.",
+    "empty": "No tasks yet.",
+    "showMore": "Show more",
+    "moreSubtasks_one": "and {{count}} more",
+    "moreSubtasks_other": "and {{count}} more",
+    "footer": "Shared read-only from {{appName}}.",
+    "allTasks": "All tasks"
   }
 }

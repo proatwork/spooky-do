@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PublicLinkSection } from "../../../../../../components/projects/PublicLinkSection";
 import { Button } from "../../../../../../components/ui/button";
 import { ConfirmDialog } from "../../../../../../components/ui/confirm-dialog";
 import { ErrorText, LABEL_CLASS } from "../../../../../../components/ui/field";
@@ -19,7 +20,8 @@ import { useProjectAccess } from "./route";
 
 /**
  * Project settings (feature 003 FR-004, FR-005, FR-021): what the board shows, the project's
- * workflow (feature 009 FR-020), and, for workspace admins, archiving the project.
+ * workflow (feature 009 FR-020), its public link (feature 014), and, for workspace admins,
+ * archiving the project.
  */
 export const Route = createFileRoute("/_app/workspace/$id_/p/$key/settings")({
   component: SettingsPage,
@@ -101,6 +103,12 @@ function SettingsPage() {
         {error ? <ErrorText>{error}</ErrorText> : null}
       </SettingsSection>
       <ProjectWorkflow workspaceId={id} data={project.data} isAdmin={isAdmin} />
+      <PublicLinkSection
+        workspaceId={id}
+        projectKey={p.key}
+        isAdmin={isAdmin}
+        archived={p.archivedAt !== null}
+      />
       {isAdmin ? (
         <SettingsSection
           title={t("projects.archiveSectionTitle")}

@@ -14,6 +14,7 @@ import {
   deleteCommentOptimistically,
   editCommentOptimistically,
 } from "../../lib/comments";
+import { taskLink } from "../../lib/links";
 import { meQuery } from "../../lib/me";
 import type { Column } from "../../lib/projects";
 import {
@@ -154,6 +155,7 @@ export function Timeline({
                 key={entry.id}
                 entry={entry}
                 highlighted={entry.id === highlighted}
+                commentLink={(e) => taskLink(workspaceId, taskRef, e)}
                 ctx={ctx}
                 mentions={mentions}
                 people={people}

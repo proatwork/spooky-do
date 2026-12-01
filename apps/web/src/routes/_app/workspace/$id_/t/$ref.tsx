@@ -93,16 +93,14 @@ function TaskPage() {
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <FollowButton workspaceId={id} taskRef={data.task.ref} following={data.following} />
-          {editable ? (
-            <TaskActions
-              workspaceId={id}
-              projectKey={p.key}
-              task={data.task}
-              onArchived={() =>
-                navigate({ to: "/workspace/$id/p/$key", params: { id, key: p.key } })
-              }
-            />
-          ) : null}
+          <TaskActions
+            workspaceId={id}
+            projectKey={p.key}
+            task={data.task}
+            columns={columns}
+            editable={editable}
+            onArchived={() => navigate({ to: "/workspace/$id/p/$key", params: { id, key: p.key } })}
+          />
         </div>
       </div>
       <ReadOnlyNotice archived={data.projectArchived} viewer={isViewer} />

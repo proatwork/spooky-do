@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
+import { writeClipboard } from "../../lib/clipboard";
 import {
   answerText,
   type DisabledReason,
@@ -88,14 +89,13 @@ function SecretValue({ label, value }: { label: string; value: string }) {
   const inputId = useId();
   const [copied, setCopied] = useState(false);
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
+    if (await writeClipboard(value)) {
       setCopied(true);
-    } catch {
-      // No clipboard access: select the text for a manual copy.
-      const input = document.getElementById(inputId);
-      if (input instanceof HTMLInputElement) input.select();
+      return;
     }
+    // No clipboard access: select the text for a manual copy.
+    const input = document.getElementById(inputId);
+    if (input instanceof HTMLInputElement) input.select();
   }
   return (
     <div className="flex flex-col gap-1.5">

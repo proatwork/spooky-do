@@ -40,7 +40,12 @@ const getRoute = createRoute({
   responses: { 200: jsonContent(PublicLinkSchema), ...errorResponses(401, 404) },
 });
 
-const change = (method: "put" | "delete" | "post", path: string, errors: number[]) =>
+// Generic, so each route keeps its literal method and path for the typed client.
+const change = <M extends "put" | "delete" | "post", P extends string>(
+  method: M,
+  path: P,
+  errors: number[],
+) =>
   createRoute({
     method,
     path,
@@ -65,7 +70,7 @@ export const publicLinkRoutes = new OpenAPIHono<AppEnv>()
   .openapi(change("delete", PATH, [404]), async (c) =>
     c.json(await disablePublicLink(c.env.DB, c.var.scope, c.req.valid("param").key), 200),
   )
-  .openapi(change("post", `${PATH}/replace`, [404, 409]), async (c) =>
+  .openapi(change("post", `${PATH}/replace` as const, [404, 409]), async (c) =>
     c.json(
       await replacePublicLink(c.env.DB, c.var.scope, c.req.valid("param").key, linkContext(c)),
       200,

@@ -13,6 +13,8 @@ export const PUBLIC_PATHS = [
   "/invitation/",
   // Feature 007 FR-024: unsubscribing needs no sign-in.
   "/unsubscribe/",
+  // Feature 014: a project's public link is for people without an account.
+  "/share/",
 ] as const;
 
 export interface GuardInput {
