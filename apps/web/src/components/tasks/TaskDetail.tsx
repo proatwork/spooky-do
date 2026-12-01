@@ -19,6 +19,7 @@ import { ParentIcon } from "../icons";
 import { InlineMarkdown } from "../ui/inline-markdown";
 import { InlineText } from "../ui/inline-text";
 import { Skeleton } from "../ui/states";
+import { FilesSection } from "./FilesSection";
 import { Subtasks } from "./Subtasks";
 import { useStoreTask } from "./TaskProperties";
 import { type ClosedReason, Timeline } from "./Timeline";
@@ -190,6 +191,13 @@ export function TaskDetail({
             task={task}
             columns={columns}
             editable={editable}
+            headingLevel={sectionLevel}
+          />
+          <FilesSection
+            workspaceId={workspaceId}
+            taskRef={task.ref}
+            editable={editable}
+            isAdmin={isAdmin}
             headingLevel={sectionLevel}
           />
           <Timeline

@@ -20,6 +20,7 @@ export const AttachmentSchema = z
 export const TaskFilesSchema = z
   .object({
     files: z.array(AttachmentSchema),
+    maxFileBytes: z.number(),
     usage: z.object({ used: z.number(), quota: z.number() }).nullable(),
   })
   .openapi("TaskFiles");

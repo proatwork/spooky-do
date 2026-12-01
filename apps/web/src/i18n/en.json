@@ -1296,5 +1296,27 @@
     "overdue": "No backup has completed in the last 2 days. Check Admin → Backups.",
     "restoreHelp": "To restore, follow “Restore a backup” in the self-hosting guide.",
     "listLabel": "Backups"
+  },
+  "files": {
+    "title": "Files",
+    "inComments": "In comments",
+    "attach": "Attach files",
+    "drop": "Drop files to attach them",
+    "uploads": "Uploads",
+    "uploading": "Uploading {{name}}…",
+    "uploadFailed": "Upload failed",
+    "retry": "Try again",
+    "tooLarge": "{{name}} is too large. Files can be up to {{limit}}.",
+    "remove": "Remove",
+    "removeTitle": "Remove file?",
+    "removeNamed": "Remove {{name}}",
+    "removeConfirm": "{{name}} will be removed for everyone.",
+    "removeFailed": "We couldn't remove this file. Try again.",
+    "download": "Download",
+    "downloadNamed": "Download {{name}}",
+    "empty": "No files yet.",
+    "usage": "{{used}} of {{quota}} used",
+    "gone": "This file is no longer available.",
+    "loadFailed": "We couldn't load this task's files. Try again."
   }
 }

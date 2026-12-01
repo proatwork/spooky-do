@@ -96,7 +96,7 @@ describe("the task's full page", () => {
     const drawer = await screen.findByRole("dialog", { name: "Prepare laptop" });
     await within(drawer).findByText("Order it");
     expect(sections(drawer)).toEqual(page.filter((name) => name !== "Properties"));
-    expect(page).toEqual(["Properties", "Description", "Subtasks", "Activity"]);
+    expect(page).toEqual(["Properties", "Description", "Subtasks", "Files", "Activity"]);
   });
 
   it("puts Subtasks and Activity one level below the page's title", async () => {

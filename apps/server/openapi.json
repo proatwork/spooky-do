@@ -2100,6 +2100,9 @@
               "$ref": "#/components/schemas/Attachment"
             }
           },
+          "maxFileBytes": {
+            "type": "number"
+          },
           "usage": {
             "type": [
               "object",
@@ -2121,6 +2124,7 @@
         },
         "required": [
           "files",
+          "maxFileBytes",
           "usage"
         ]
       },

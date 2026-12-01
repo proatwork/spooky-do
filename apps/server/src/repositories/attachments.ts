@@ -3,7 +3,14 @@
  * filters by the scope's workspace (constitution VI). A write is one context read, then one
  * guarded batch holding the row, the usage, the change record and the read-back (research R2).
  */
-import { type AttachmentKind, type ChangeVia, formatTaskRef, type PreviewType } from "@ppm/shared";
+import {
+  type AttachmentKind,
+  type ChangeVia,
+  formatTaskRef,
+  MAX_BUILTIN_FILE_BYTES,
+  MAX_DIRECT_FILE_BYTES,
+  type PreviewType,
+} from "@ppm/shared";
 import { type RawBuilder, sql } from "kysely";
 import { AppError } from "../http/errors";
 import { changeEventInsert, raw } from "./change-events";
@@ -247,6 +254,8 @@ export async function addBuiltinFile(
 
 export interface TaskFiles {
   files: Attachment[];
+  /** The largest file the current location takes, so the app can refuse one before sending it. */
+  maxFileBytes: number;
   usage: { used: number; quota: number } | null;
 }
 
@@ -269,14 +278,20 @@ export async function listTaskFiles(
     ),
     raw(
       db,
-      sql`select ${usedBytes(scope.workspaceId)} as used, workspace_quota_bytes as quota
-        from deployment_settings where id = 1`,
+      sql`select ${usedBytes(scope.workspaceId)} as used, workspace_quota_bytes as quota,
+          max_file_bytes, storage_location_id from deployment_settings where id = 1`,
     ),
   ]);
   if (!(found?.rows[0] as { id: string | null } | undefined)?.id) throw new AppError("NOT_FOUND");
-  const u = usage?.rows[0] as { used: number; quota: number } | undefined;
+  const u = usage?.rows[0] as
+    | { used: number; quota: number; max_file_bytes: number; storage_location_id: string | null }
+    | undefined;
   return {
     files: ((files?.rows ?? []) as unknown as AttachmentRow[]).map(toAttachment),
+    maxFileBytes:
+      u?.storage_location_id != null
+        ? MAX_DIRECT_FILE_BYTES
+        : Math.min(u?.max_file_bytes ?? MAX_BUILTIN_FILE_BYTES, MAX_BUILTIN_FILE_BYTES),
     usage: scope.role === "admin" && u ? { used: u.used, quota: u.quota } : null,
   };
 }

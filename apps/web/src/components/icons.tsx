@@ -22,8 +22,10 @@ import {
   CircleX,
   Clock,
   Contrast,
+  Download,
   Ellipsis,
   Eye,
+  FileText,
   Flag,
   GripVertical,
   Inbox,
@@ -40,6 +42,7 @@ import {
   Moon,
   OctagonAlert,
   PanelLeft,
+  Paperclip,
   Pause,
   Plus,
   Rocket,
@@ -49,6 +52,7 @@ import {
   SignalMedium,
   Star,
   Sun,
+  Trash2,
   User,
   X,
 } from "lucide-react";
@@ -95,6 +99,11 @@ export const UserIcon = icon(User);
 export const BellIcon = icon(Bell);
 export const BellOffIcon = icon(BellOff);
 export const DotIcon = icon(Circle);
+// Feature 008: files.
+export const AttachIcon = icon(Paperclip);
+export const FileIcon = icon(FileText);
+export const DownloadIcon = icon(Download);
+export const RemoveIcon = icon(Trash2);
 
 const PRIORITY_ICONS = [Minus, SignalLow, SignalMedium, SignalHigh, OctagonAlert] as const;
 

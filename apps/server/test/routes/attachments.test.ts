@@ -72,10 +72,11 @@ describe("uploading and listing (US1 scenarios 1–3)", () => {
     );
     expect(viewerList.files.map((f) => f.id)).toEqual([second.id, first.id]);
     expect(viewerList.usage).toBeNull();
-    const adminList = await json<{ usage: { used: number; quota: number } }>(
+    const adminList = await json<{ usage: { used: number; quota: number }; maxFileBytes: number }>(
       await list(t, task.ref, t.admin.cookie),
     );
     expect(adminList.usage).toEqual({ used: 13 + PNG.length, quota: DEFAULT_LIMITS.quotaBytes });
+    expect(adminList.maxFileBytes).toBe(DEFAULT_LIMITS.maxFileBytes);
   });
 
   it("keeps the file's name safe and refuses Viewers and outsiders", async () => {

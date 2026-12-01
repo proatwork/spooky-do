@@ -649,8 +649,10 @@ when it ships.
     createdAt, url }`.
   - `url` is the Dropbox address for `dropbox`, and null for `file`.
   - The content is at `/api/workspaces/{id}/attachments/{attachmentId}/content`.
-- **TaskFiles:** `{ files: Attachment[], usage: { used, quota } | null }`.
+- **TaskFiles:** `{ files: Attachment[], maxFileBytes, usage: { used, quota } | null }`.
   - Every live, ready attachment of the task, its comments included, newest first.
+  - `maxFileBytes` is the largest file the current location takes, so the app refuses a larger
+    one before sending it.
   - `usage` is the workspace's built-in usage. It is shown to Admins only, and is null otherwise.
 
 ### Files (Members and Admins write; Viewers read)
