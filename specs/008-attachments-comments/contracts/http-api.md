@@ -32,12 +32,12 @@ under "Attachments and rich comments (feature 008)".
 
 | Method and path | Role | Request | Response | Errors | Budget |
 |---|---|---|---|---|---|
-| `GET /workspaces/{id}/tasks/{ref}/attachments` | viewer | — | `TaskFiles` | `NOT_FOUND` | 2 |
+| `GET /workspaces/{id}/tasks/{ref}/attachments` | viewer | — | `TaskFiles` | `NOT_FOUND` | 3 |
 | `POST /workspaces/{id}/tasks/{ref}/attachments?name=&commentId=` | member | raw file body (built-in location) | `Attachment` (201) | `FILE_TOO_LARGE` (413), `STORAGE_QUOTA_EXCEEDED`, `TASK_ARCHIVED`, `PROJECT_ARCHIVED`, `WORKSPACE_ARCHIVED`, `FORBIDDEN` (someone else's comment), `STORAGE_UNAVAILABLE` | 5 |
 | `POST /workspaces/{id}/tasks/{ref}/attachments/uploads` | member | `{ name, size, type, commentId? }` (connected bucket) | `{ attachment, uploadUrl, headers, expiresAt }` | as above, `FILE_TOO_LARGE` above 5 GB | 4 |
 | `POST /workspaces/{id}/attachments/{attachmentId}/complete` | member (uploader) | — | `Attachment` | `UPLOAD_MISMATCH`, `UPLOAD_MISSING`, `NOT_FOUND` | 5 |
 | `POST /workspaces/{id}/tasks/{ref}/attachments/links` | member | `{ url, name?, commentId? }` | `Attachment` (201) | `NOT_A_DROPBOX_LINK`, archive errors | 4 |
-| `GET /workspaces/{id}/attachments/{attachmentId}/content` | viewer | — | the file, with the R4 headers, or 304 | `NOT_FOUND`, `ATTACHMENT_CONTENT_GONE` (410), `STORAGE_UNAVAILABLE` (503) | 2 |
+| `GET /workspaces/{id}/attachments/{attachmentId}/content` | viewer | — | the file, with the R4 headers, or 304 | `NOT_FOUND`, `ATTACHMENT_CONTENT_GONE` (410), `STORAGE_UNAVAILABLE` (503) | 3 |
 | `DELETE /workspaces/{id}/attachments/{attachmentId}` | uploader or admin | — | 204 | `FORBIDDEN`, archive errors | 5 |
 
 `attachment.added` and `attachment.removed` are written in the same batch as the change.
@@ -52,7 +52,7 @@ under "Attachments and rich comments (feature 008)".
 | `PUT /workspaces/{id}/comments/{commentId}/resolved` | member | — | `Comment` | `VALIDATION_FAILED` (a reply), archive errors | 3 |
 | `DELETE /workspaces/{id}/comments/{commentId}/resolved` | member | — | `Comment` | — | 3 |
 | `GET /workspaces/{id}/tasks/{ref}/timeline` | viewer | unchanged | entries with `replies` | — | 5 |
-| `GET /workspaces/{id}/task-refs?refs=A-1,B-2` | viewer | at most 50 refs | `{ refs: TaskRef[] }` | `VALIDATION_FAILED` | 2 |
+| `GET /workspaces/{id}/task-refs?refs=A-1,B-2` | viewer | at most 50 refs | `{ refs: TaskRef[] }` | `VALIDATION_FAILED` | 3 |
 
 Deleting a comment (004) also removes its files: each gets `attachment.removed`.
 

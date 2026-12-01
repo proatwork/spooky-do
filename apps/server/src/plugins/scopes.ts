@@ -88,6 +88,11 @@ export const PLUGIN_ROUTE_SCOPES: Record<string, PluginScope | null> = {
   "POST /api/workspaces/{id}/tasks/{ref}/comments": "comments:write",
   "PATCH /api/workspaces/{id}/comments/{commentId}": "comments:write",
   "DELETE /api/workspaces/{id}/comments/{commentId}": "comments:write",
+  // Feature 008: plugins see which files a task has, never their content (research R9).
+  "GET /api/workspaces/{id}/tasks/{ref}/attachments": "tasks:read",
+  "POST /api/workspaces/{id}/tasks/{ref}/attachments": null,
+  "GET /api/workspaces/{id}/attachments/{attachmentId}/content": null,
+  "DELETE /api/workspaces/{id}/attachments/{attachmentId}": null,
   "GET /api/admin/email": null,
   "PUT /api/admin/email": null,
   "POST /api/admin/email/test": null,

@@ -23,6 +23,7 @@
     "@ppm/plugin-sample": "workspace:*",
     "@ppm/plugin-webhooks": "workspace:*",
     "@ppm/shared": "workspace:*",
+    "aws4fetch": "1.0.20",
     "better-auth": "1.7.26",
     "hono": "4.13.19",
     "i18next": "27.2.2",

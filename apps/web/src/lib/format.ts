@@ -1,4 +1,5 @@
 /** Locale-aware formatting for user-facing values (constitution XIII). */
+import { formatBytes as formatSharedBytes } from "@ppm/shared";
 import { i18next } from "../i18n";
 
 /** Invitation expiries and similar: a long date such as "December 4, 2026". */
@@ -29,24 +30,9 @@ export function formatList(items: readonly string[]): string {
   );
 }
 
-/** Decimal units, as D1's limits are stated ("10 GB"). */
-const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
-const BYTES_PER_UNIT = 1000;
-
-/** A size such as "1.2 GB" (feature 015). */
+/** A size such as "1.2 GB" in the person's language (features 008 and 015). */
 export function formatBytes(bytes: number): string {
-  let value = bytes;
-  let unit = 0;
-  while (value >= BYTES_PER_UNIT && unit < BYTE_UNITS.length - 1) {
-    value /= BYTES_PER_UNIT;
-    unit++;
-  }
-  return new Intl.NumberFormat(i18next.language, {
-    style: "unit",
-    unit: BYTE_UNITS[unit],
-    unitDisplay: "short",
-    maximumFractionDigits: unit === 0 ? 0 : 1,
-  }).format(value);
+  return formatSharedBytes(bytes, i18next.language);
 }
 
 /** A count such as "12,345". */

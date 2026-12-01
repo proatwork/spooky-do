@@ -61,7 +61,15 @@
     "UNSAFE_URL": "This address can't receive webhooks. Use a public https address.",
     "STORAGE_FULL": "This plugin's storage is full.",
     "QUERY_BUDGET_EXCEEDED": "This request did more work than a plugin is allowed in one call.",
-    "BACKUP_RUNNING": "A backup is running."
+    "BACKUP_RUNNING": "A backup is running.",
+    "FILE_TOO_LARGE": "This file is too large. Files can be up to {{limit}}.",
+    "STORAGE_QUOTA_EXCEEDED": "This workspace has used its {{quota}} of file storage. Remove files or ask your deployment admin for more.",
+    "UPLOAD_MISMATCH": "The uploaded file isn't the size that was announced. Try again.",
+    "UPLOAD_MISSING": "The file didn't arrive. Try again.",
+    "ATTACHMENT_CONTENT_GONE": "This file is no longer available.",
+    "STORAGE_UNAVAILABLE": "Files can't be reached right now. Try again in a few minutes.",
+    "STORAGE_TEST_FAILED": "The bucket didn't pass the connection test. Test it again and fix the step that failed.",
+    "NOT_A_DROPBOX_LINK": "That isn't a Dropbox link."
   },
   "pluginErrors": {
     "FORBIDDEN": "This plugin isn't allowed to do that.",

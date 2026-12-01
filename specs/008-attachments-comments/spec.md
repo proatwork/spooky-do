@@ -138,8 +138,8 @@
 
 **Notifications and integrations**
 
-- **A reply notifies the author of the top-level comment directly** ("Bo replied to your comment
-  on ONB-12"), as a mention does, unless they wrote the reply. Everyone else hears about a reply
+- **A reply notifies the author of the top-level comment directly** ("Bo replied to your
+  comment", under ONB-12 in the inbox), as a mention does, unless they wrote the reply. Everyone else hears about a reply
   as about any comment: the people following the task get the usual update (006).
 - **Plugins and webhooks.** `attachment.added` and `attachment.removed` stop being reserved. They
   carry IDs only, like every event. The webhook payload adds the file's name, size and type and the
@@ -240,7 +240,7 @@ top-level author has a direct notification.
 3. **Given** a selection in a comment, **When** the reader chooses "Quote", **Then** the reply box
    opens with the selection quoted.
 4. **Given** a reply by someone else, **Then** the top-level comment's author gets "{actor}
-   replied to your comment on {task}", even if they unfollowed the task.
+   replied to your comment", grouped under the task in the inbox, even if they unfollowed it.
 5. **Given** a top-level comment with replies is deleted, **Then** its place shows "Comment
    deleted" and the replies stay under it.
 
@@ -513,18 +513,18 @@ on one task.
   takes plus 2 seconds.
 - Opening a task shows its files and the first page of its timeline, with replies and reactions,
   within 1 second.
-- Database queries per request:
+- Database queries per request, counting the session and access checks every request pays:
 
 | Request | Budget |
 |---|---|
 | Upload a file | 5 |
-| Download a file | 2 |
-| List a task's files | 2 |
+| Download a file | 3 |
+| List a task's files | 3 |
 | Remove a file | 5 |
 | Timeline page with replies, reactions and thread states | 5 |
 | Add or remove a reaction | 3 |
 | Resolve or reopen a thread | 3 |
-| Look up task references (one batch per text) | 2 |
+| Look up task references (one batch per text) | 3 |
 | Start a direct upload (connected bucket) | 4 |
 | Complete a direct upload | 5 |
 | Add a Dropbox link | 4 |
@@ -550,7 +550,7 @@ on one task.
 | Activity | Everyone who sees the task | Timeline | "{actor} attached {name}", "{actor} removed {name}" |
 | Reply | Members, Admins | Comment action | "Reply" |
 | Quote | Members, Admins | Selection and menu | "Quote" |
-| Replied | Top-level comment's author | Inbox, email per settings | "{actor} replied to your comment on {task}" |
+| Replied | Top-level comment's author | Inbox, email per settings (with mentions) | "{actor} replied to your comment" |
 | Resolve | Members, Admins | Comment action | "Resolve", "Reopen" |
 | Resolved | Everyone who sees the task | Folded thread | "{actor} resolved a thread by {author}", "Show" |
 | Reactions | Everyone who sees the task | Reaction button tooltip | "{names} reacted with {emoji}" |

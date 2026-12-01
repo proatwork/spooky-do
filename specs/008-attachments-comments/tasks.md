@@ -55,12 +55,13 @@ owner approved on 2026-12-01.
     - `deployment_settings.storage_location_id`;
     - `comment.parent_id`, `comment.resolved_at`, `comment.resolved_by`;
   - rebuilds:
-    - `notification_event` (`reason` adds `reply`);
-    - `audit_log_entry` (`storage.location_changed`, `storage.limits_changed`).
+    - `notification_event` (`reason` adds `reply`).
+
+  The audit-log rebuild for the storage actions is migration `0015_storage_audit.sql` in T022, so
+  the audit coverage test holds at every phase.
 
   Then:
   - the codegen overrides and `pnpm db:types`;
-  - `AUDIT_ACTIONS`;
   - the migration test `apps/server/test/repositories/migration-0014.test.ts`. It checks that
     0008's comment search triggers still fire after the `ALTER TABLE`, and covers the checks;
   - the earlier migration tests' table lists.
@@ -102,7 +103,7 @@ owner approved on 2026-12-01.
   Then the `reply` reason (R7):
   - `NOTIFICATION_REASONS` and `DIRECT_REASONS`;
   - `emailTypeFor`/`reasonsFor` (`reply` → `mention`);
-  - the wording "{actor} replied to your comment on {task}";
+  - the wording "{actor} replied to your comment";
   - the profile label "Mentions and replies".
 - [ ] T008 [P] Live message kinds `ATTACHMENT_ADDED`, `ATTACHMENT_REMOVED`, `COMMENT_REACTED` and
   `THREAD_RESOLVED` in `packages/shared/src/live.ts` (R14).
@@ -241,7 +242,10 @@ owner approved on 2026-12-01.
 - [ ] T021b [US8] `pnpm test:s3` (R1b): an integration test of the direct-upload flow against
   Floci at `S3_TEST_ENDPOINT` (default `http://localhost:55000`), skipped with a message when
   Floci isn't reachable. It includes the "Test connection" CORS probe, allowed and refused.
-- [ ] T022 [US8] Admin storage routes in `apps/server/src/routes/admin/storage.ts`:
+- [ ] T022 [US8] Migration `0015_storage_audit.sql` (the audit-log rebuild for
+  `storage.location_changed` and `storage.limits_changed`), with its codegen override,
+  `AUDIT_ACTIONS`, the 0009 test list, a migration test and the completeness test. Then the admin
+  storage routes in `apps/server/src/routes/admin/storage.ts`:
   - `GET`;
   - `POST /test`, with the steps in R12, after `checkOutboundUrl` on data-model.md
     `storage_location.endpoint` (`https` only, `UNSAFE_URL` otherwise);

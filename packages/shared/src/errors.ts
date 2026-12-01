@@ -70,6 +70,15 @@ export const ERROR_STATUS = {
   UNSAFE_URL: 422,
   // Feature 015 (contracts/http-api.md "Backups").
   BACKUP_RUNNING: 409,
+  // Feature 008 (contracts/http-api.md "Attachments and rich comments").
+  FILE_TOO_LARGE: 413,
+  STORAGE_QUOTA_EXCEEDED: 409,
+  UPLOAD_MISMATCH: 409,
+  UPLOAD_MISSING: 409,
+  ATTACHMENT_CONTENT_GONE: 410,
+  STORAGE_UNAVAILABLE: 503,
+  STORAGE_TEST_FAILED: 422,
+  NOT_A_DROPBOX_LINK: 422,
   QUERY_BUDGET_EXCEEDED: 429,
   INTERNAL_ERROR: 500,
 } as const;

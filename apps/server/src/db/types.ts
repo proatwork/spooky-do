@@ -25,6 +25,27 @@ export interface Account {
   userId: string;
 }
 
+export interface Attachment {
+  comment_id: string | null;
+  created_at: number;
+  created_by: string;
+  id: string;
+  kind: "file" | "dropbox";
+  location_id: string | null;
+  name: string;
+  object_key: string | null;
+  preview_type: "image/png" | "image/jpeg" | "image/gif" | "image/webp" | null;
+  project_id: string;
+  removed_at: number | null;
+  removed_by: string | null;
+  size: number | null;
+  status: "draft" | "pending" | "ready";
+  task_id: string;
+  type: string | null;
+  url: string | null;
+  workspace_id: string;
+}
+
 export interface AuditLogEntry {
   action: "deployment.claimed" | "workspace.created" | "workspace.renamed" | "workspace.archived" | "workspace.restored" | "workspace.auto_join_changed" | "member.added" | "member.role_changed" | "member.removed" | "invitation.created" | "invitation.resent" | "invitation.revoked" | "invitation.accepted" | "user.deactivated" | "user.reactivated" | "user.sessions_ended" | "user.password_reset_by_admin" | "deployment_admin.granted" | "deployment_admin.revoked" | "provider.credentials_changed" | "provider.tested" | "provider.enabled" | "provider.disabled" | "settings.domains_changed" | "settings.enforcement_changed" | "email.setup_changed" | "email.tested" | "email.enabled" | "email.disabled" | "template.created" | "template.updated" | "template.deleted" | "template.column_added" | "template.column_updated" | "template.column_removed" | "workflow.settings_changed" | "label.deleted" | "plugin.installed" | "plugin.settings_changed" | "plugin.scopes_approved" | "plugin.uninstalled" | "plugin.replayed" | "plugin.disabled" | "plugin.enabled" | "plugin.secret_regenerated" | "project.public_link_enabled" | "project.public_link_disabled" | "project.public_link_replaced" | "backup.started" | "backup.downloaded";
   actor_snapshot: string;
@@ -94,13 +115,24 @@ export interface Comment {
   deleted_by: string | null;
   edited_at: number | null;
   id: string;
+  parent_id: string | null;
   project_id: string;
+  resolved_at: number | null;
+  resolved_by: string | null;
   task_id: string;
   workspace_id: string;
 }
 
 export interface CommentMention {
   comment_id: string;
+  user_id: string;
+  workspace_id: string;
+}
+
+export interface CommentReaction {
+  comment_id: string;
+  created_at: number;
+  emoji: "👍" | "👎" | "😄" | "🎉" | "❤️" | "👀";
   user_id: string;
   workspace_id: string;
 }
@@ -121,9 +153,12 @@ export interface DeploymentSettings {
   config_version: Generated<number>;
   default_template_id: string | null;
   id: Generated<number | null>;
+  max_file_bytes: Generated<number>;
   require_company_domains: Generated<0 | 1>;
+  storage_location_id: string | null;
   updated_at: number;
   updated_by: string | null;
+  workspace_quota_bytes: Generated<number>;
 }
 
 export interface DeploymentState {
@@ -232,7 +267,7 @@ export interface NotificationEvent {
   at: number;
   change_event_id: string;
   notification_id: string;
-  reason: "mention" | "assigned" | "unassigned" | "comment" | "status" | "priority" | "due_date" | "archived" | "restored";
+  reason: "mention" | "reply" | "assigned" | "unassigned" | "comment" | "status" | "priority" | "due_date" | "archived" | "restored";
 }
 
 export interface NotificationSetting {
@@ -361,6 +396,21 @@ export interface SignInProvider {
   updated_by: string;
 }
 
+export interface StorageLocation {
+  access_key_id: string;
+  bucket: string;
+  created_at: number;
+  created_by: string;
+  endpoint: string;
+  id: string;
+  last_error: string | null;
+  last_error_at: number | null;
+  region: string;
+  retired_at: number | null;
+  secret_key_enc: string;
+  tested_at: number;
+}
+
 export interface Task {
   archive_root_id: string | null;
   archived_at: number | null;
@@ -475,6 +525,11 @@ export interface WorkflowTemplate {
   workspace_id: string | null;
 }
 
+export interface WorkspaceFileUsage {
+  bytes: Generated<number>;
+  workspace_id: string;
+}
+
 export interface WorkspaceWorkflow {
   allow_detach: Generated<0 | 1>;
   default_template_id: string | null;
@@ -485,12 +540,14 @@ export interface WorkspaceWorkflow {
 
 export interface DB {
   account: Account;
+  attachment: Attachment;
   audit_log_entry: AuditLogEntry;
   backup: Backup;
   change_event: ChangeEvent;
   column_move: ColumnMove;
   comment: Comment;
   comment_mention: CommentMention;
+  comment_reaction: CommentReaction;
   comment_search: CommentSearch;
   d1_migrations: D1Migrations;
   deployment_settings: DeploymentSettings;
@@ -513,6 +570,7 @@ export interface DB {
   project: Project;
   session: Session;
   sign_in_provider: SignInProvider;
+  storage_location: StorageLocation;
   task: Task;
   task_assignee: TaskAssignee;
   task_follow: TaskFollow;
@@ -522,5 +580,6 @@ export interface DB {
   verification: Verification;
   workflow_column: WorkflowColumn;
   workflow_template: WorkflowTemplate;
+  workspace_file_usage: WorkspaceFileUsage;
   workspace_workflow: WorkspaceWorkflow;
 }

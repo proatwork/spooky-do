@@ -193,6 +193,15 @@ const SENTENCES: Record<ChangeAction, Sentences> = {
       : t("timeline.projectLinked", { person, template: str(c.toTemplateName) ?? "" }),
   ],
   "project.restored": (_e, { t }, person) => [t("timeline.projectRestored", { person })],
+  // Feature 008: the file's name as it was, so the sentence outlives the file (research R10).
+  "attachment.added": ({ changes: c }, { t }, person) => [
+    t("timeline.attached", { person, name: str(c.name) ?? "" }),
+  ],
+  "attachment.removed": ({ changes: c }, { t }, person) => [
+    t("timeline.fileRemoved", { person, name: str(c.name) ?? "" }),
+  ],
+  "comment.resolved": (_e, { t }, person) => [t("timeline.threadResolved", { person })],
+  "comment.reopened": (_e, { t }, person) => [t("timeline.threadReopened", { person })],
 };
 
 /** The plain sentences for a recorded change, each naming who did it (FR-013). */
@@ -255,6 +264,8 @@ export function eventSentence(e: SentenceEvent, ctx: SentenceContext): string {
   switch (e.reason as NotificationReason) {
     case "mention":
       return t("notifications.mentioned", { person });
+    case "reply":
+      return t("notifications.replied", { person });
     case "assigned":
       return t("notifications.assigned", { person });
     case "unassigned":

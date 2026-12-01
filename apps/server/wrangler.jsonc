@@ -28,7 +28,9 @@
   "r2_buckets": [
     { "binding": "AVATARS", "bucket_name": "ppm-avatars" },
     // Feature 015: daily database backups (specs/015-ops-backups research R1).
-    { "binding": "BACKUPS", "bucket_name": "ppm-backups" }
+    { "binding": "BACKUPS", "bucket_name": "ppm-backups" },
+    // Feature 008: task and comment files in built-in storage (specs/008-attachments-comments R1).
+    { "binding": "ATTACHMENTS", "bucket_name": "ppm-attachments" }
   ],
   // Coarse flood guard on /api/auth, keyed by cf-connecting-ip and path (constitution VII,
   // research R8). Generous, because a whole office behind one NAT address shares it.

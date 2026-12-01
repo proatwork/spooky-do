@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, DEFAULT_APP_NAME, MAX_APP_NAME_LENGTH, readConfig } from "../src/env";
+import {
+  ConfigError,
+  checkBindings,
+  DEFAULT_APP_NAME,
+  MAX_APP_NAME_LENGTH,
+  readConfig,
+} from "../src/env";
 
 const GOOD = "x".repeat(44);
 
@@ -62,5 +68,19 @@ describe("readConfig", () => {
     it("fails fast on a value that isn't text", () => {
       expect(() => readConfig({ ...base, APP_NAME: 42 })).toThrow(ConfigError);
     });
+  });
+});
+
+describe("checkBindings", () => {
+  const bucket = { put: () => {}, get: () => {} };
+
+  it("fails fast when the ATTACHMENTS bucket is missing", () => {
+    expect(() => checkBindings({})).toThrow(ConfigError);
+    expect(() => checkBindings({})).toThrow(/ATTACHMENTS/);
+    expect(() => checkBindings({ ATTACHMENTS: "not a bucket" })).toThrow(/ATTACHMENTS/);
+  });
+
+  it("accepts an R2 bucket", () => {
+    expect(() => checkBindings({ ATTACHMENTS: bucket })).not.toThrow();
   });
 });

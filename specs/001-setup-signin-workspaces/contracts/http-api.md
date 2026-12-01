@@ -636,6 +636,35 @@ Added by feature 015 ([../../015-ops-backups/contracts/http-api.md](../../015-op
 | `POST /admin/backups` | — | 202 `{ backup }` | `BACKUP_RUNNING` (409) | 3 |
 | `GET /admin/backups/{backupId}/download` | — | `application/gzip` stream, `Content-Disposition: attachment` | `NOT_FOUND` (missing or not complete) | 2 |
 
+## Attachments and rich comments (feature 008)
+
+Built so far: files on tasks and comments in built-in storage (User Story 1). Each later phase
+adds its rows from [the feature's contract](../../008-attachments-comments/contracts/http-api.md)
+when it ships.
+
+### Shapes
+
+- **Attachment:**
+  - Fields: `{ id, kind: "file" | "dropbox", name, type, previewType, size, commentId, createdBy,
+    createdAt, url }`.
+  - `url` is the Dropbox address for `dropbox`, and null for `file`.
+  - The content is at `/api/workspaces/{id}/attachments/{attachmentId}/content`.
+- **TaskFiles:** `{ files: Attachment[], usage: { used, quota } | null }`.
+  - Every live, ready attachment of the task, its comments included, newest first.
+  - `usage` is the workspace's built-in usage. It is shown to Admins only, and is null otherwise.
+
+### Files (Members and Admins write; Viewers read)
+
+| Method and path | Role | Request | Response | Errors | Budget |
+|---|---|---|---|---|---|
+| `GET /workspaces/{id}/tasks/{ref}/attachments` | viewer | — | `TaskFiles` | `NOT_FOUND` | 3 |
+| `POST /workspaces/{id}/tasks/{ref}/attachments?name=&commentId=&type=` | member | raw file body (`application/octet-stream`, with `Content-Length`) | `Attachment` (201) | `FILE_TOO_LARGE` (413), `STORAGE_QUOTA_EXCEEDED`, `UPLOAD_MISMATCH`, `TASK_ARCHIVED`, `PROJECT_ARCHIVED`, `WORKSPACE_ARCHIVED`, `FORBIDDEN` (someone else's comment) | 5 |
+| `GET /workspaces/{id}/attachments/{attachmentId}/content` | viewer | — | the file, with the R4 headers, or 304 | `NOT_FOUND`, `ATTACHMENT_CONTENT_GONE` (410), `STORAGE_UNAVAILABLE` (503) | 3 |
+| `DELETE /workspaces/{id}/attachments/{attachmentId}` | uploader or admin | — | 204 | `FORBIDDEN`, archive errors | 5 |
+
+Adding and removing a file each write a change (`attachment.added`, `attachment.removed`) in the
+same batch, shown in the task's timeline.
+
 ## Live channel
 
 `GET /ws/user` upgrades to a WebSocket. Feature 003 adds `GET /ws/project/{workspaceId}/{projectId}` (budget 3). See [live-channel.md](./live-channel.md).

@@ -732,7 +732,11 @@
     "labelAdded": "{{person}} added the label {{label}}",
     "labelRemoved": "{{person}} removed the label {{label}}",
     "projectDetached": "{{person}} gave this project its own columns",
-    "projectLinked": "{{person}} switched this project to the {{template}} workflow"
+    "projectLinked": "{{person}} switched this project to the {{template}} workflow",
+    "attached": "{{person}} attached {{name}}",
+    "fileRemoved": "{{person}} removed {{name}}",
+    "threadResolved": "{{person}} resolved a thread",
+    "threadReopened": "{{person}} reopened a thread"
   },
   "activity": {
     "label": "Project activity",
@@ -782,6 +786,7 @@
   },
   "notifications": {
     "mentioned": "{{person}} mentioned you in a comment",
+    "replied": "{{person}} replied to your comment",
     "mentionedTimes_one": "{{person}} mentioned you {{count}} time",
     "mentionedTimes_other": "{{person}} mentioned you {{count}} times",
     "assigned": "{{person}} assigned you",
@@ -832,7 +837,7 @@
     "intro": "Choose what you hear about in the app. Mentions and assignments always notify you.",
     "emailIntro": "The Email digest column chooses what your digest includes.",
     "alwaysOn": "Always on",
-    "mentions": "Mentions",
+    "mentions": "Mentions and replies",
     "assignments": "Assignments",
     "comment": "Comments",
     "status": "Status changes",

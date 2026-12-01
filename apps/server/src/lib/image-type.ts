@@ -17,6 +17,23 @@ function startsWith(bytes: Uint8Array, signature: number[], offset = 0): boolean
   return signature.every((b, i) => bytes[offset + i] === b);
 }
 
+const GIF87 = [0x47, 0x49, 0x46, 0x38, 0x37, 0x61];
+const GIF89 = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61];
+
+/** Bytes to read from a file to decide its preview type (feature 008 research R16). */
+export const SNIFF_BYTES = MIN_HEADER;
+
+/** Types an attachment previews as: the avatar types plus GIF (feature 008 FR-004). */
+export type PreviewImageType = ImageType | "image/gif";
+
+export function sniffPreviewType(data: ArrayBuffer | Uint8Array): PreviewImageType | null {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  if (bytes.length >= GIF87.length && (startsWith(bytes, GIF87) || startsWith(bytes, GIF89))) {
+    return "image/gif";
+  }
+  return sniffImageType(bytes);
+}
+
 export function sniffImageType(data: ArrayBuffer | Uint8Array): ImageType | null {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   if (bytes.length < JPEG.length) return null;

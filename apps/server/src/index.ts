@@ -17,7 +17,7 @@ import { getDomainSettings } from "./repositories/settings";
 const CALLBACK_PREFIX = "/api/auth/callback/";
 const UNSUBSCRIBE_PREFIX = "/api/unsubscribe/";
 
-import { readConfig } from "./env";
+import { checkBindings, readConfig } from "./env";
 import { afterCommit } from "./http/after-commit";
 import { isPublicAuthRoute } from "./http/auth-routes";
 import { type AppEnv, ensureAuth } from "./http/context";
@@ -31,6 +31,7 @@ import { adminDomainRoutes } from "./routes/admin/domains";
 import { adminEmailRoutes } from "./routes/admin/email";
 import { adminProviderRoutes } from "./routes/admin/providers";
 import { adminUserRoutes } from "./routes/admin/users";
+import { attachmentRoutes } from "./routes/attachments";
 import { testCallbackInterceptor } from "./routes/auth-test-callback";
 import { avatarRoutes } from "./routes/avatars";
 import { commentRoutes } from "./routes/comments";
@@ -54,6 +55,7 @@ import { wsRoutes } from "./routes/ws";
 
 // Fail fast: a deployment without its required secrets doesn't start (constitution VII).
 readConfig(env as unknown as Record<string, unknown>);
+checkBindings(env as unknown as Record<string, unknown>);
 
 export const app = new OpenAPIHono<AppEnv>({ defaultHook: validationHook });
 
@@ -131,6 +133,7 @@ const routes = app
   .route("/", publicLinkRoutes)
   .route("/", taskRoutes)
   .route("/", commentRoutes)
+  .route("/", attachmentRoutes)
   .route("/", labelRoutes)
   .route("/", templateRouteSet)
   .route("/", searchRoutes)

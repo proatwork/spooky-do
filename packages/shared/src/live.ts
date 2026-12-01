@@ -60,6 +60,11 @@ export type ProjectLiveMessage = {
   | { type: "COMMENT_DELETED"; ref: string; commentId: string }
   // Feature 009: the project's columns changed; refetch the project and its column pages.
   | { type: "WORKFLOW_CHANGED" }
+  // Feature 008 research R14: a task's files, a comment's reactions, a thread's state.
+  | { type: "ATTACHMENT_ADDED"; ref: string; attachmentId: string }
+  | { type: "ATTACHMENT_REMOVED"; ref: string; attachmentId: string }
+  | { type: "COMMENT_REACTED"; ref: string; commentId: string }
+  | { type: "THREAD_RESOLVED"; ref: string; commentId: string }
 );
 
 export const PROJECT_LIVE_PATH = "/ws/project";

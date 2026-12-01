@@ -32,7 +32,7 @@
       "task_follow.state": "\"following\" | \"unfollowed\"",
       "notification.kind": "\"direct\" | \"update\"",
       "notification.ever_read": "Generated<0 | 1>",
-      "notification_event.reason": "\"mention\" | \"assigned\" | \"unassigned\" | \"comment\" | \"status\" | \"priority\" | \"due_date\" | \"archived\" | \"restored\"",
+      "notification_event.reason": "\"mention\" | \"reply\" | \"assigned\" | \"unassigned\" | \"comment\" | \"status\" | \"priority\" | \"due_date\" | \"archived\" | \"restored\"",
       "notification_setting.type": "\"comment\" | \"status\" | \"priority\" | \"due_date\" | \"archived\"",
       "user.digestFrequency": "Generated<\"off\" | \"daily\" | \"weekly\">",
       "email_setup.provider": "\"resend\" | \"postmark\"",
@@ -50,7 +50,11 @@
       "plugin_delivery.status": "Generated<\"pending\" | \"delivered\" | \"failed\">",
       "plugin_delivery.test": "Generated<0 | 1>",
       "plugin_installation.disabled_reason": "\"failures\" | \"creator_left\" | \"admin\" | null",
-      "plugin_run.status": "Generated<\"pending\" | \"done\" | \"failed\">"
+      "plugin_run.status": "Generated<\"pending\" | \"done\" | \"failed\">",
+      "attachment.kind": "\"file\" | \"dropbox\"",
+      "attachment.status": "\"draft\" | \"pending\" | \"ready\"",
+      "attachment.preview_type": "\"image/png\" | \"image/jpeg\" | \"image/gif\" | \"image/webp\" | null",
+      "comment_reaction.emoji": "\"👍\" | \"👎\" | \"😄\" | \"🎉\" | \"❤️\" | \"👀\""
     }
   },
   "excludePattern": "*_fts*"

@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { app } from "../../src/index";
 import { buildOpenApiDocument } from "../../src/openapi/document";
+import { uploadRequest } from "../support/attachments";
 import {
   addMember,
   auth,
@@ -104,6 +105,10 @@ const CLASSIFICATION: Record<string, Kind> = {
   "POST /api/workspaces/{id}/tasks/{ref}/comments": "workspace",
   "PATCH /api/workspaces/{id}/comments/{commentId}": "workspace",
   "DELETE /api/workspaces/{id}/comments/{commentId}": "workspace",
+  "GET /api/workspaces/{id}/tasks/{ref}/attachments": "workspace",
+  "POST /api/workspaces/{id}/tasks/{ref}/attachments": "workspace",
+  "GET /api/workspaces/{id}/attachments/{attachmentId}/content": "workspace",
+  "DELETE /api/workspaces/{id}/attachments/{attachmentId}": "workspace",
   // Feature 007: email setup and the delivery log are deployment-admin only (FR-007).
   "GET /api/admin/email": "deployment_admin",
   "PUT /api/admin/email": "deployment_admin",
@@ -279,6 +284,12 @@ describe("route isolation matrix", () => {
     );
     expect(commentInB.status).toBe(201);
     const { comment } = (await commentInB.json()) as { comment: { id: string } };
+    // Feature 008: a real file in B.
+    const fileInB = await call(
+      uploadRequest(b.id, task.ref, bOwner.cookie, "secret file", { name: "secret.txt" }),
+    );
+    expect(fileInB.status).toBe(201);
+    const { attachment } = (await fileInB.json()) as { attachment: { id: string } };
     // Feature 009: a real label in B.
     const labelInB = await call(
       req(`/api/workspaces/${b.id}/labels`, {
@@ -318,6 +329,7 @@ describe("route isolation matrix", () => {
             tid: flowInB.id,
             cid: flowInB.columns[0]?.id ?? "x",
             pluginId: "sample",
+            attachmentId: attachment.id,
           }),
           {
             method,

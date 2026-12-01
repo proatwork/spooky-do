@@ -62,7 +62,7 @@ export interface TimelinePage<E> {
  * personal (feature 006 research R11).
  */
 const LISTED = sql`e.action not in ('comment.edited', 'comment.deleted', 'task.followed',
-    'task.unfollowed')
+    'task.unfollowed', 'comment.resolved', 'comment.reopened')
   and not (e.action = 'task.moved'
     and json_extract(e.changes, '$.fromColumnId') is json_extract(e.changes, '$.columnId'))`;
 

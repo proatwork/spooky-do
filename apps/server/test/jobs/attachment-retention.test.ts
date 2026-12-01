@@ -1,0 +1,97 @@
+/**
+ * Feature 008 FR-010 and research R11: removed files go for good after 35 days, drafts and
+ * unfinished uploads after a day, content first, and a store that fails keeps its rows.
+ */
+import { env } from "cloudflare:workers";
+import { ABANDONED_UPLOAD_MS, REMOVED_FILE_KEEP_MS } from "@ppm/shared";
+import { expect, it } from "vitest";
+import { attachmentKey } from "../../src/attachments/stores";
+import { purgeAttachments } from "../../src/jobs/attachment-retention";
+import { newId } from "../../src/lib/ids";
+import { createProject, createTask, team } from "../support/projects";
+
+const NOW = Date.UTC(2027, 0, 31);
+
+it("purges what is due, keeps what isn't, and leaves rows a store couldn't delete", async () => {
+  const t = await team();
+  const { project } = await createProject(t);
+  const task = await createTask(t, project.key, { title: "Old files" });
+  const projectId = (
+    await env.DB.prepare("select project_id from task where id = ?")
+      .bind(task.id)
+      .first<{ project_id: string }>()
+  )?.project_id as string;
+  const location = newId();
+  await env.DB.prepare(
+    "insert into storage_location (id, endpoint, region, bucket, access_key_id, secret_key_enc, created_by, created_at, tested_at) values (?, 'https://s3.example.com', 'auto', 'b', 'k', '$ba$x', ?, 0, 0)",
+  )
+    .bind(location, t.admin.id)
+    .run();
+
+  const file = async (f: {
+    status?: string;
+    createdAt?: number;
+    removedAt?: number | null;
+    locationId?: string | null;
+  }) => {
+    const id = newId();
+    const key = attachmentKey(t.workspaceId, id);
+    await env.ATTACHMENTS.put(key, "content");
+    await env.DB.prepare(
+      `insert into attachment (id, workspace_id, project_id, task_id, kind, status, name, size,
+        location_id, object_key, created_by, created_at, removed_at, removed_by)
+        values (?, ?, ?, ?, 'file', ?, 'f.txt', 7, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        id,
+        t.workspaceId,
+        projectId,
+        task.id,
+        f.status ?? "ready",
+        f.locationId ?? null,
+        key,
+        t.member.id,
+        f.createdAt ?? NOW,
+        f.removedAt ?? null,
+        f.removedAt ? t.member.id : null,
+      )
+      .run();
+    return { id, key };
+  };
+
+  const oldRemoved = await file({ removedAt: NOW - REMOVED_FILE_KEEP_MS - 1 });
+  const recentRemoved = await file({ removedAt: NOW - REMOVED_FILE_KEEP_MS + 60_000 });
+  const live = await file({ createdAt: 0 });
+  const oldDraft = await file({ status: "draft", createdAt: NOW - ABANDONED_UPLOAD_MS - 1 });
+  const newDraft = await file({ status: "draft", createdAt: NOW - 60_000 });
+  const oldPending = await file({
+    status: "pending",
+    createdAt: NOW - ABANDONED_UPLOAD_MS - 1,
+    locationId: location,
+  });
+  // The draft's bytes still count toward the workspace until it's purged.
+  await env.DB.prepare("insert into workspace_file_usage (workspace_id, bytes) values (?, 21)")
+    .bind(t.workspaceId)
+    .run();
+
+  const result = await purgeAttachments(env, NOW);
+  // The connected bucket isn't reachable here (US8 adds it), so its row stays for next time.
+  expect(result).toEqual({ purged: 2, failed: 1 });
+
+  const ids = (
+    await env.DB.prepare("select id from attachment where task_id = ? order by id")
+      .bind(task.id)
+      .all<{ id: string }>()
+  ).results.map((r) => r.id);
+  expect(ids.sort()).toEqual([recentRemoved.id, live.id, newDraft.id, oldPending.id].sort());
+  expect(await env.ATTACHMENTS.head(oldRemoved.key)).toBeNull();
+  expect(await env.ATTACHMENTS.head(oldDraft.key)).toBeNull();
+  expect(await env.ATTACHMENTS.head(recentRemoved.key)).not.toBeNull();
+  expect(await env.ATTACHMENTS.head(live.key)).not.toBeNull();
+  const usage = await env.DB.prepare(
+    "select bytes from workspace_file_usage where workspace_id = ?",
+  )
+    .bind(t.workspaceId)
+    .first<{ bytes: number }>();
+  expect(usage?.bytes).toBe(14);
+});

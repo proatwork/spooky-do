@@ -10,6 +10,7 @@ import { expect, it } from "vitest";
 import { type BackupJob, beginBackup, runBackupStep } from "../../src/jobs/backups";
 import { DATA_EXCLUDED, recordedRowCounts } from "../../src/lib/sql-dump";
 import { type Backup, getBackup, readSchema } from "../../src/repositories/backups";
+import { uploadRequest } from "../support/attachments";
 import { call, json, req } from "../support/fixtures";
 import { createProject, createTask, team } from "../support/projects";
 
@@ -76,6 +77,11 @@ it("restores every table and the search index from a backup", async () => {
       cookie: t.member.cookie,
     }),
   );
+  // Feature 008 FR-024: file records come back too (their content stays in its bucket).
+  const fileRes = await call(
+    uploadRequest(t.workspaceId, big.ref, t.member.cookie, "file content", { name: "plan.pdf" }),
+  );
+  expect(fileRes.status).toBe(201);
   const gone = await createTask(t, project.key, { title: "Archived zephyr" });
   await call(
     req(`/api/workspaces/${t.workspaceId}/tasks/${gone.ref}/archive`, {
@@ -91,6 +97,8 @@ it("restores every table and the search index from a backup", async () => {
   const searchBefore = await search("zephyr");
   expect(searchBefore).toHaveLength(3);
   expect(before.task?.length).toBeGreaterThanOrEqual(3);
+  expect(before.attachment).toHaveLength(1);
+  expect(before.workspace_file_usage).toHaveLength(1);
 
   // Wipe: every trigger, view, index and table, as a new empty database would be.
   const schema = await readSchema(env.DB);

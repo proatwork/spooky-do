@@ -11,6 +11,8 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 /** data-model.md `notification_event.reason` (research R4). */
 export const NOTIFICATION_REASONS = [
   "mention",
+  // Feature 008 research R7: someone replied to your comment.
+  "reply",
   "assigned",
   "unassigned",
   "comment",
@@ -25,6 +27,7 @@ export type NotificationReason = (typeof NOTIFICATION_REASONS)[number];
 /** Reasons that always notify and merge only with each other (spec FR-005, FR-011). */
 export const DIRECT_REASONS: ReadonlySet<NotificationReason> = new Set([
   "mention",
+  "reply",
   "assigned",
   "unassigned",
 ]);

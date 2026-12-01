@@ -68,8 +68,10 @@ Deployment-wide, so it has no `workspace_id`. The isolation matrix records it as
 ## deployment_settings (altered)
 
 Added columns:
-- `max_file_bytes` integer, default 26,214,400 (25 MB), checked between 1 and 104,857,600;
-- `workspace_quota_bytes` integer, default 5,368,709,120 (5 GB);
+- `max_file_bytes` integer, default 25,000,000 (25 MB), checked between 1 and 100,000,000;
+- `workspace_quota_bytes` integer, default 5,000,000,000 (5 GB).
+
+Sizes use decimal units, as `formatBytes` shows them.
 - `storage_location_id` text null → storage_location.
 
 ## comment (altered by ALTER TABLE)
@@ -93,7 +95,8 @@ Primary key `(comment_id, user_id, emoji)`.
 
 - `notification_event.reason` adds `reply`.
 - `audit_log_entry.action` adds `storage.location_changed` and `storage.limits_changed`, with
-  target type `deployment`.
+  target type `deployment`. This is migration `0015_storage_audit.sql`, written with the storage
+  routes (US8), so the audit coverage test holds at every phase.
 
 ## Shared constants (`packages/shared/src/attachments.ts`)
 

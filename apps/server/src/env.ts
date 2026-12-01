@@ -50,6 +50,23 @@ export function readConfig(env: Record<string, unknown>): AppConfig {
   };
 }
 
+/**
+ * Feature 008 T001: R2 buckets the Worker can't run without. Checked once at startup, apart from
+ * `readConfig`, which runs on every request with only the secrets and vars.
+ */
+export const REQUIRED_BUCKETS = ["ATTACHMENTS"] as const;
+
+export function checkBindings(env: Record<string, unknown>): void {
+  for (const name of REQUIRED_BUCKETS) {
+    const bucket = env[name] as { put?: unknown; get?: unknown } | undefined;
+    if (typeof bucket?.put !== "function" || typeof bucket.get !== "function") {
+      throw new ConfigError(
+        `Missing required R2 bucket binding ${name}. Add it under "r2_buckets" in wrangler.jsonc.`,
+      );
+    }
+  }
+}
+
 function readAppName(value: unknown): string {
   if (value === undefined) return DEFAULT_APP_NAME;
   const name = typeof value === "string" ? value.trim() : "";

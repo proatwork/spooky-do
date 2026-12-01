@@ -149,7 +149,9 @@ describe("the Email digest column (FR-011)", () => {
         }),
     });
     expect(await screen.findByRole("columnheader", { name: "Email digest" })).toBeTruthy();
-    const mentions = screen.getByRole("switch", { name: "Mentions in the email digest" });
+    const mentions = screen.getByRole("switch", {
+      name: "Mentions and replies in the email digest",
+    });
     fireEvent.click(mentions);
     await waitFor(() =>
       expect(callsTo(calls, "PUT", "/api/me/notification-settings")[0]?.body).toEqual({

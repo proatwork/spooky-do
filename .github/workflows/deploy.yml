@@ -41,7 +41,7 @@ jobs:
         working-directory: apps/server
         run: |
           existing="$(pnpm exec wrangler r2 bucket list)"
-          for bucket in ppm-avatars ppm-backups; do
+          for bucket in ppm-avatars ppm-backups ppm-attachments; do
             if ! grep -qE "(^|[^[:alnum:]_-])${bucket}([^[:alnum:]_-]|$)" <<<"$existing"; then
               pnpm exec wrangler r2 bucket create "$bucket"
             fi

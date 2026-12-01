@@ -1,4 +1,5 @@
 export * from "./appearance";
+export * from "./attachments";
 export * from "./comments";
 export * from "./cron";
 export * from "./digest-schedule";
@@ -17,4 +18,5 @@ export * from "./schemas";
 export * from "./search";
 export * from "./sentences";
 export * from "./sharing";
+export * from "./task-refs";
 export * from "./workflows";

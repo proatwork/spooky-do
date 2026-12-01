@@ -1262,7 +1262,7 @@ plugins.
 | Scope | Operations |
 |---|---|
 | `projects:read` | `GET /api/workspaces/{id}/projects`<br>`GET /api/workspaces/{id}/projects/{key}` |
-| `tasks:read` | `GET /api/search`<br>`GET /api/workspaces/{id}/projects/{key}/archive`<br>`GET /api/workspaces/{id}/projects/{key}/columns/{columnId}/tasks`<br>`GET /api/workspaces/{id}/projects/{key}/tasks`<br>`GET /api/workspaces/{id}/tasks/{ref}` |
+| `tasks:read` | `GET /api/search`<br>`GET /api/workspaces/{id}/projects/{key}/archive`<br>`GET /api/workspaces/{id}/projects/{key}/columns/{columnId}/tasks`<br>`GET /api/workspaces/{id}/projects/{key}/tasks`<br>`GET /api/workspaces/{id}/tasks/{ref}`<br>`GET /api/workspaces/{id}/tasks/{ref}/attachments` |
 | `tasks:write` | `PATCH /api/workspaces/{id}/tasks/{ref}`<br>`POST /api/workspaces/{id}/projects/{key}/tasks`<br>`POST /api/workspaces/{id}/tasks/{ref}/archive`<br>`POST /api/workspaces/{id}/tasks/{ref}/move`<br>`POST /api/workspaces/{id}/tasks/{ref}/reparent`<br>`POST /api/workspaces/{id}/tasks/{ref}/restore`<br>`PUT /api/workspaces/{id}/tasks/{ref}/assignees` |
 | `comments:read` | `GET /api/workspaces/{id}/projects/{key}/activity`<br>`GET /api/workspaces/{id}/tasks/{ref}/timeline` |
 | `comments:write` | `DELETE /api/workspaces/{id}/comments/{commentId}`<br>`PATCH /api/workspaces/{id}/comments/{commentId}`<br>`POST /api/workspaces/{id}/tasks/{ref}/comments` |

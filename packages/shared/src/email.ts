@@ -36,6 +36,9 @@ export function emailTypeFor(reason: NotificationReason): EmailSettingType {
       return "assignment";
     case "restored":
       return "archived";
+    // Feature 008 research R7: replies go with mentions, as "someone spoke to me".
+    case "reply":
+      return "mention";
     default:
       return reason;
   }
@@ -48,6 +51,8 @@ export function reasonsFor(type: EmailSettingType): NotificationReason[] {
       return ["assigned", "unassigned"];
     case "archived":
       return ["archived", "restored"];
+    case "mention":
+      return ["mention", "reply"];
     default:
       return [type];
   }

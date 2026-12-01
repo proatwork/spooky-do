@@ -77,3 +77,37 @@ export function r2BackupStore(bucket: R2Bucket): BackupStore {
     },
   };
 }
+
+/** Storage port for attachments (feature 008 research R1): built-in R2 or a connected bucket. */
+export interface AttachmentStore {
+  /** Writes a file whose length is known up front. */
+  put(key: string, body: ReadableStream | Uint8Array, size: number): Promise<void>;
+  /** The stored size, or null when the object isn't there. */
+  head(key: string): Promise<{ size: number } | null>;
+  /** The content, or the bytes in `range`, as a stream; null when the object isn't there. */
+  read(key: string, range?: { offset: number; length: number }): Promise<ReadableStream | null>;
+  delete(key: string): Promise<void>;
+}
+
+export function r2AttachmentStore(bucket: R2Bucket): AttachmentStore {
+  return {
+    async put(key, body, size) {
+      const sized =
+        body instanceof Uint8Array ? body : body.pipeThrough(new FixedLengthStream(size));
+      await bucket.put(key, sized, {
+        httpMetadata: { contentType: "application/octet-stream" },
+      });
+    },
+    async head(key) {
+      const object = await bucket.head(key);
+      return object ? { size: object.size } : null;
+    },
+    async read(key, range) {
+      const object = await bucket.get(key, range ? { range } : {});
+      return object && "body" in object ? (object as R2ObjectBody).body : null;
+    },
+    async delete(key) {
+      await bucket.delete(key);
+    },
+  };
+}

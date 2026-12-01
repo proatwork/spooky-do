@@ -46,6 +46,12 @@ export const CHANGE_ACTIONS = [
   "label.attached",
   "label.detached",
   "project.workflow_changed",
+  // Feature 008 research R10: files on a task and its comments (listed), and resolving a thread
+  // (not listed: the thread itself shows it).
+  "attachment.added",
+  "attachment.removed",
+  "comment.resolved",
+  "comment.reopened",
 ] as const;
 export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
 
