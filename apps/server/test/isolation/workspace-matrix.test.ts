@@ -116,6 +116,14 @@ const CLASSIFICATION: Record<string, Kind> = {
   "PUT /api/me/digest": "self",
   "GET /api/unsubscribe/{token}": "public",
   "POST /api/unsubscribe/{token}": "public",
+  // Feature 014: a project's public link; the public reads carry their own secret token.
+  "GET /api/workspaces/{id}/projects/{key}/public-link": "workspace",
+  "PUT /api/workspaces/{id}/projects/{key}/public-link": "workspace",
+  "DELETE /api/workspaces/{id}/projects/{key}/public-link": "workspace",
+  "POST /api/workspaces/{id}/projects/{key}/public-link/replace": "workspace",
+  "GET /api/share/{token}": "public",
+  "GET /api/share/{token}/columns/{columnId}/tasks": "public",
+  "GET /api/share/{token}/tasks/{ref}": "public",
   // Feature 009: labels belong to one workspace (FR-024).
   "GET /api/workspaces/{id}/labels": "workspace",
   "POST /api/workspaces/{id}/labels": "workspace",

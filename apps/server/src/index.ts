@@ -22,8 +22,8 @@ import { afterCommit } from "./http/after-commit";
 import { isPublicAuthRoute } from "./http/auth-routes";
 import { type AppEnv, ensureAuth } from "./http/context";
 import { AppError, onError, validationHook } from "./http/errors";
-import { servePage } from "./http/page";
-import { authRateLimit, sensitiveRateLimit } from "./http/rate-limit";
+import { PUBLIC_PAGE_HEADERS, servePage } from "./http/page";
+import { authRateLimit, sensitiveRateLimit, shareRateLimit } from "./http/rate-limit";
 import { type QueueMessage, queue, scheduled } from "./jobs/handlers";
 import { adminAuditRoutes } from "./routes/admin/audit";
 import { adminDomainRoutes } from "./routes/admin/domains";
@@ -41,8 +41,10 @@ import { notificationRoutes } from "./routes/notifications";
 import { onboardingRoutes } from "./routes/onboarding";
 import { pluginRoutes } from "./routes/plugins";
 import { projectRoutes } from "./routes/projects";
+import { publicLinkRoutes } from "./routes/public-link";
 import { searchRoutes } from "./routes/search";
 import { setupRoutes } from "./routes/setup";
+import { shareRoutes } from "./routes/share";
 import { taskRoutes } from "./routes/tasks";
 import { templateRouteSet } from "./routes/templates";
 import { unsubscribeRoutes } from "./routes/unsubscribe";
@@ -81,6 +83,14 @@ app.post("/api/me/password", sensitiveRateLimit);
 app.post("/api/invitations/:id/accept", authRateLimit);
 app.post("/api/invitations/:id/accept/social", authRateLimit);
 app.on(["GET", "POST"], `${UNSUBSCRIBE_PREFIX}*`, authRateLimit);
+// Feature 014 research R7: public links aren't cached, indexed or passed on as a referrer, and are
+// rate limited per IP. The headers go on errors too.
+app.use("/api/share/*", async (c, next) => {
+  for (const [name, value] of Object.entries(PUBLIC_PAGE_HEADERS)) c.header(name, value);
+  await next();
+  for (const [name, value] of Object.entries(PUBLIC_PAGE_HEADERS)) c.res.headers.set(name, value);
+});
+app.use("/api/share/*", shareRateLimit);
 
 app.on(["GET", "POST"], "/api/auth/*", authRateLimit, testCallbackInterceptor, async (c) => {
   if (!isPublicAuthRoute(c.req.path)) throw new AppError("NOT_FOUND");
@@ -115,13 +125,15 @@ const routes = app
   .route("/", adminAuditRoutes)
   .route("/", adminEmailRoutes)
   .route("/", projectRoutes)
+  .route("/", publicLinkRoutes)
   .route("/", taskRoutes)
   .route("/", commentRoutes)
   .route("/", labelRoutes)
   .route("/", templateRouteSet)
   .route("/", searchRoutes)
   .route("/", pluginRoutes)
-  .route("/", unsubscribeRoutes);
+  .route("/", unsubscribeRoutes)
+  .route("/", shareRoutes);
 
 app.all("/api/*", () => {
   throw new AppError("NOT_FOUND");

@@ -74,6 +74,16 @@ describe("page responses", () => {
     expect(html).not.toContain("<b>");
   });
 
+  it("marks public-link pages no-store, noindex and no-referrer (feature 014 R7)", async () => {
+    const { res } = await page("/share/abc/t/ONB-1", "Acme");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(await res.text()).toContain("<title>Acme</title>");
+    const other = (await page("/workspace/x", "Acme")).res;
+    expect(other.headers.get("x-robots-tag")).toBeNull();
+  });
+
   it("gives a deep link the single-page app, rewritten, keeping its caching policy", async () => {
     const { res, seen } = await page("/workspace/x/members", "Acme");
     expect(seen).toEqual(["/workspace/x/members"]);

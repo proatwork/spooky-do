@@ -6,6 +6,7 @@
 import type { PluginManifest } from "@ppm/plugin-kit";
 import { checkOutboundUrl, GENERATED_SECRET_BYTES, GENERATED_SECRET_PREFIX } from "@ppm/shared";
 import { AppError } from "../http/errors";
+import { randomBase64Url } from "../lib/random";
 import { decryptSecret, encryptSecret } from "../ports/secrets";
 
 export type SettingValue = string | boolean;
@@ -53,11 +54,7 @@ const isEmpty = (v: SettingValue | null | undefined) => v === null || v === unde
 
 /** A new value for a generated secret field (012 R6): `whsec_` and base64url random bytes. */
 export function generateSecret(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(GENERATED_SECRET_BYTES));
-  const base64 = btoa(String.fromCharCode(...bytes));
-  return (
-    GENERATED_SECRET_PREFIX + base64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")
-  );
+  return GENERATED_SECRET_PREFIX + randomBase64Url(GENERATED_SECRET_BYTES);
 }
 
 /** The manifest's generated fields, each with a new value. */

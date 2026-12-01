@@ -252,6 +252,25 @@ describe("audit completeness (SC-007)", () => {
       call(req(`/api/workspaces/${w}/labels/${labelId}`, { method: "DELETE", cookie: da.cookie })),
     );
 
+    // Feature 014: a project's public link turned on, replaced and turned off.
+    await call(
+      req(`/api/workspaces/${w}/projects`, {
+        method: "POST",
+        cookie: da.cookie,
+        body: { name: "Shared", key: "SHR" },
+      }),
+    );
+    const linkPath = `/api/workspaces/${w}/projects/SHR/public-link`;
+    await expectOne("project.public_link_enabled", () =>
+      call(req(linkPath, { method: "PUT", cookie: da.cookie })),
+    );
+    await expectOne("project.public_link_replaced", () =>
+      call(req(`${linkPath}/replace`, { method: "POST", cookie: da.cookie })),
+    );
+    await expectOne("project.public_link_disabled", () =>
+      call(req(linkPath, { method: "DELETE", cookie: da.cookie })),
+    );
+
     // Feature 009: a workspace template's life, and the workspace's workflow settings.
     const tpl = await expectOne("template.created", () =>
       call(

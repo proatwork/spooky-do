@@ -22,6 +22,8 @@ export const ProjectSchema = z
     updatedAt: z.number(),
     archivedAt: z.number().nullable(),
     archivedBy: z.string().nullable(),
+    /** Feature 014: the project's public link is on. */
+    publicLink: z.boolean(),
   })
   .openapi("Project");
 

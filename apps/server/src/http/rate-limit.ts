@@ -14,11 +14,14 @@ const SECONDS_PER_MINUTE = 60;
 /** Reading the session happens on every page load; it isn't a credential-guessing surface. */
 const UNLIMITED_PATHS = new Set(["/api/auth/get-session", "/api/auth/ok"]);
 
-function limiter(pick: (env: AppEnv["Bindings"]) => RateLimit) {
+/** By default a limit counts per IP and path. */
+const byIpAndPath = (ip: string, path: string) => `${ip}:${path}`;
+
+function limiter(pick: (env: AppEnv["Bindings"]) => RateLimit, keyOf = byIpAndPath) {
   return createMiddleware<AppEnv>(async (c, next) => {
     if (UNLIMITED_PATHS.has(c.req.path)) return next();
     const ip = c.req.header("cf-connecting-ip") ?? "unknown";
-    const { success } = await pick(c.env).limit({ key: `${ip}:${c.req.path}` });
+    const { success } = await pick(c.env).limit({ key: keyOf(ip, c.req.path) });
     if (!success) {
       throw new AppError(
         "RATE_LIMITED",
@@ -34,3 +37,11 @@ function limiter(pick: (env: AppEnv["Bindings"]) => RateLimit) {
 export const authRateLimit = limiter((env) => env.AUTH_RATE_LIMITER);
 /** Tight limit on the setup code and current-password checks. */
 export const sensitiveRateLimit = limiter((env) => env.SENSITIVE_RATE_LIMITER);
+/**
+ * Public links (feature 014 research R7): per IP only, since every token is its own path and a
+ * per-path key wouldn't slow anyone down.
+ */
+export const shareRateLimit = limiter(
+  (env) => env.SHARE_RATE_LIMITER,
+  (ip) => ip,
+);

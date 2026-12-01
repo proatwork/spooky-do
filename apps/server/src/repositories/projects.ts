@@ -24,6 +24,8 @@ export interface Project {
   updatedAt: number;
   archivedAt: number | null;
   archivedBy: string | null;
+  /** Feature 014: whether the project's public link is on. */
+  publicLink: boolean;
 }
 
 export interface Column {
@@ -67,7 +69,10 @@ type ProjectDbRow = {
   archived_by: string | null;
 };
 
-export function toProject(row: ProjectDbRow): Project {
+/** A row as read by `projectQuery`, which adds `public_link` (feature 014 research R8). */
+type ProjectReadRow = ProjectDbRow & { public_link?: number };
+
+export function toProject(row: ProjectReadRow): Project {
   return {
     id: row.id,
     key: row.key,
@@ -81,14 +86,19 @@ export function toProject(row: ProjectDbRow): Project {
     updatedAt: row.updated_at,
     archivedAt: row.archived_at,
     archivedBy: row.archived_by,
+    publicLink: row.public_link === 1,
   };
 }
 
 export function projectQuery(d1: D1Database, scope: WorkspaceScope) {
-  return getDb(d1)
-    .k.selectFrom("project")
-    .select(PROJECT_COLUMNS)
-    .where("workspace_id", "=", scope.workspaceId);
+  return (
+    getDb(d1)
+      .k.selectFrom("project")
+      .select(PROJECT_COLUMNS)
+      // Feature 014 research R8: the header's "Public" badge, at no extra query.
+      .select(sql<number>`public_token_hash is not null`.as("public_link"))
+      .where("workspace_id", "=", scope.workspaceId)
+  );
 }
 
 /** The project with this key in the scope's workspace, archived or not, or NOT_FOUND. */
