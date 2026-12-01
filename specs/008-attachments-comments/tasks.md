@@ -198,6 +198,9 @@ owner approved on 2026-12-01.
     reactions for the page (budget 5).
   - The reply's link uses the parent's sequence as `through` (R6) in notification links.
   - The fan-out gives `reply` to the parent's author (R7).
+  - SQLite can't add table checks through `ALTER TABLE`, so the repository enforces them (US1
+    review): a parent is a live top-level comment of the same task and never the comment
+    itself.
   - A deleted top-level comment keeps its placeholder at the head of its thread, with its
     replies (FR-018). Deleting a comment deletes its reactions.
 
@@ -287,7 +290,8 @@ owner approved on 2026-12-01.
 ## Phase 10: US6 Resolve a thread (P3)
 
 - [ ] T028 [US6] `PUT`/`DELETE …/comments/{id}/resolved` (`comment.resolved_at`/`resolved_by`)
-  refuses replies, writes the hidden change events and sends the live message. Tests check that
+  refuses replies, writes the hidden change events and sends the live message. It sets `resolved_at` and `resolved_by`
+  together and clears them together (no table check can, see T016). Tests check that
   a reply reopens the thread, and the budgets.
 - [ ] T029 [US6] Web: the folded line "{actor} resolved a thread by {author}" with the reply
   count, and "Show" and "Reopen". jsdom tests.
