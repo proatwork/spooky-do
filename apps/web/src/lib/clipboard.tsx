@@ -36,9 +36,10 @@ export function useCopy(): {
     timer.current = setTimeout(() => setMessage(null), COPY_STATUS_MS);
   }
 
-  // Always mounted, so screen readers announce the text when it changes; empty in between.
+  // Always in the accessibility tree, so screen readers announce the text when it changes; out of
+  // the layout while empty (sr-only, not display:none, which would drop it from the tree).
   const status = (
-    <span role="status" className="text-xs text-muted empty:hidden">
+    <span role="status" className={message ? "text-xs text-muted" : "sr-only"}>
       {message}
     </span>
   );

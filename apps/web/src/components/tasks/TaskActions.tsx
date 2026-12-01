@@ -103,8 +103,9 @@ export function TaskActions({
           {t("tasks.copyLink")}
         </MenuItem>
         <MenuItem
-          // The Markdown needs the description and label names, so it waits for both.
-          disabled={loading || !labels.isSuccess}
+          // The Markdown needs the description and label names, so it waits for both; if the
+          // labels can't load, it copies without them.
+          disabled={loading || labels.isPending}
           onClick={() => void copy(markdown(), t("copy.markdownCopied"))}
         >
           {t("tasks.copyMarkdown")}

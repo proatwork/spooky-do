@@ -107,8 +107,11 @@
   failing.
 - **Someone outside the workspace** asking for a project's link gets `NOT_FOUND`, like every
   workspace route, not `FORBIDDEN`.
-- **Public answers skip the CSRF check and get the public headers first**, so even a refused
-  cross-site request carries `no-store`, `noindex` and `no-referrer`.
+- **The public headers and rate limit run before the CSRF check**, so even a refused cross-site
+  request to `/api/share/` carries `no-store`, `noindex` and `no-referrer`. The routes are GET
+  only, so the check itself never refuses a real visitor.
+- **"Copy as Markdown" without label names**: if the workspace's labels can't load, it copies
+  without them rather than staying disabled.
 
 ## User Scenarios & Testing *(mandatory)*
 
