@@ -15,6 +15,7 @@ import {
   beginBackup,
   runBackupStep,
 } from "../../src/jobs/backups";
+import { RETENTION_CRON, scheduled } from "../../src/jobs/handlers";
 import { BACKUP_MARKER, recordedRowCounts } from "../../src/lib/sql-dump";
 import { advanceBackup, type Backup, getBackup } from "../../src/repositories/backups";
 import { purgeExpiredAuth } from "../../src/repositories/sessions";
@@ -161,6 +162,29 @@ describe("a backup", () => {
     expect(to).not.toContain(banned.email);
     expect(email.sent[0]?.subject).toMatch(/backup failed$/);
     expect(email.sent[0]?.text).toContain("didn't finish: R2 is down");
+  });
+});
+
+describe("the nightly run", () => {
+  it("starts the backup even when a cleanup fails, then reports the failure", async () => {
+    await clearBackups();
+    const broken = {
+      ...env.BACKUPS,
+      list: async () => Promise.reject(new Error("R2 list failed")),
+    };
+    const { env: e, sent } = quietEnv({ BACKUPS: broken });
+    await env.DB.prepare(
+      "insert into backup (id, status, \"trigger\", started_at, updated_at, finished_at) values ('ancient', 'failed', 'schedule', 0, 0, 0)",
+    ).run();
+    const controller = { cron: RETENTION_CRON, scheduledTime: Date.now(), noRetry() {} };
+    await expect(scheduled(controller as ScheduledController, e)).rejects.toThrow("R2 list failed");
+    expect(sent).toHaveLength(1);
+    const running = await env.DB.prepare(
+      "select count(*) as n from backup where status = 'running'",
+    ).first<{
+      n: number;
+    }>();
+    expect(running?.n).toBe(1);
   });
 });
 

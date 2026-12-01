@@ -167,6 +167,8 @@ export default interface Resources {
       "adminRevoked": "{{actor}} removed deployment admin rights from {{target}}",
       "autoJoinOff": "{{actor}} turned off automatic joining for {{target}}",
       "autoJoinOn": "{{actor}} turned on automatic joining for {{target}}, as {{role}}",
+      "backupDownloaded": "{{actor}} downloaded a backup",
+      "backupStarted": "{{actor}} started a backup",
       "columnAdded": "{{actor}} added the column {{column}} to the workflow {{target}}",
       "columnChanged": "{{actor}} changed the column {{column}} in the workflow {{target}}",
       "columnMoved": "{{actor}} moved the column {{column}} in the workflow {{target}}",

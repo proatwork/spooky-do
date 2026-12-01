@@ -105,10 +105,15 @@ async function emailBatch(batch: MessageBatch<EmailJob>, workerEnv: Env): Promis
 
 export async function scheduled(controller: ScheduledController, workerEnv: Env): Promise<void> {
   if (controller.cron === RETENTION_CRON) {
-    await runRetention(workerEnv);
-    // Feature 015 FR-001, FR-005: then the backups' own retention, then tonight's backup.
-    await backupRetention(workerEnv, clock().now());
+    // Feature 015 FR-001, FR-005: retention, the backups' own retention, then tonight's backup.
+    // A failing cleanup mustn't stop the backup (it would go unnoticed for two days).
+    const cleanups = await Promise.allSettled([
+      runRetention(workerEnv),
+      backupRetention(workerEnv, clock().now()),
+    ]);
     await beginBackup(workerEnv, "schedule");
+    const failed = cleanups.find((r) => r.status === "rejected");
+    if (failed) throw failed.reason;
     return;
   }
   // Cron only enqueues work (constitution I, IV).

@@ -187,6 +187,9 @@ function sentences(t: TFunction): Record<string, Sentence> {
     "project.public_link_enabled": (_, v) => t("audit.publicLinkEnabled", v),
     "project.public_link_disabled": (_, v) => t("audit.publicLinkDisabled", v),
     "project.public_link_replaced": (_, v) => t("audit.publicLinkReplaced", v),
+    // Feature 015: backups.
+    "backup.started": (_, v) => t("audit.backupStarted", v),
+    "backup.downloaded": (_, v) => t("audit.backupDownloaded", v),
   };
 }
 

@@ -31,7 +31,8 @@
   (FTS5 included).
 - **Storage:**
   - D1: migration `0012_backups.sql` adds the `backup` table and rebuilds `audit_log_entry`
-    with `backup.started` and `backup.downloaded`;
+    with `backup.started` and `backup.downloaded`; `0013_backup_pieces.sql` adds the pieces'
+    keys (review fix);
   - R2: a new bucket, `ppm-backups`, behind a `BackupStore` port.
 - **Platform:**
   - the `BACKUP_QUEUE` producer and the `ppm-backups` consumer, with a DLQ;

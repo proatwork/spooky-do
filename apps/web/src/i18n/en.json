@@ -478,7 +478,9 @@
     "labelDeleted": "{{actor}} deleted the label {{target}} in {{workspace}}",
     "publicLinkEnabled": "{{actor}} turned on the public link of {{target}}",
     "publicLinkDisabled": "{{actor}} turned off the public link of {{target}}",
-    "publicLinkReplaced": "{{actor}} created a new public link for {{target}}"
+    "publicLinkReplaced": "{{actor}} created a new public link for {{target}}",
+    "backupStarted": "{{actor}} started a backup",
+    "backupDownloaded": "{{actor}} downloaded a backup"
   },
   "appearance": {
     "title": "Appearance",

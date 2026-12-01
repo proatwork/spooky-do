@@ -272,6 +272,24 @@ describe("audit sentences", () => {
       }),
       "Ada deleted the label Bug in HR",
     ],
+    [
+      "a turned-on public link",
+      entry({
+        action: "project.public_link_enabled",
+        target: { type: "project", id: "p1", snapshot: { name: "Website", key: "WEB" } },
+      }),
+      "Ada turned on the public link of Website",
+    ],
+    [
+      "a started backup",
+      entry({ action: "backup.started", target: { type: "backup", id: "b1", snapshot: {} } }),
+      "Ada started a backup",
+    ],
+    [
+      "a downloaded backup",
+      entry({ action: "backup.downloaded", target: { type: "backup", id: "b1", snapshot: {} } }),
+      "Ada downloaded a backup",
+    ],
   ];
 
   it.each(cases)("reads %s as a sentence", (_, e, sentence) => {

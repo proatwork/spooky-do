@@ -299,6 +299,7 @@ Defined size: a 2 GB database (about 4 million rows).
 | Restore help | Deployment admins | Backups page | "To restore, follow “Restore a backup” in the self-hosting guide." |
 | Failed | Deployment admins | Email (subject) | "The {appName} backup failed" |
 | Failed | Deployment admins | Email (body) | "A backup started at {time} didn't finish: {reason}" and "Open Backups" |
+| Audit | Deployment admins | Audit log | "{actor} started a backup", "{actor} downloaded a backup" |
 | Verify | Operators | `backup:verify` output | `Backup is valid.` (CLI text, English only, not in a catalogue) |
 
 All other wording follows `GLOSSARY.md`. New term: Backup.
