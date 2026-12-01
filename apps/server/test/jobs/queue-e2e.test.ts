@@ -35,7 +35,16 @@ describe("the outbox Queue", () => {
       { binding: "EMAIL_QUEUE", queue: "ppm-email" },
       { binding: "WORKFLOW_QUEUE", queue: "ppm-workflow" },
       { binding: "PLUGIN_QUEUE", queue: "ppm-plugins" },
+      { binding: "BACKUP_QUEUE", queue: "ppm-backups" },
     ]);
+    // Feature 015 research R3: one backup step at a time; the job records the last attempt itself.
+    expect(config.queues.consumers[4]).toMatchObject({
+      queue: "ppm-backups",
+      max_batch_size: 1,
+      max_retries: 5,
+      max_concurrency: 1,
+      dead_letter_queue: "ppm-backups-dlq",
+    });
     // Feature 011 research R7: wake-ups only; retries live on the delivery rows.
     expect(config.queues.consumers[3]).toMatchObject({
       queue: "ppm-plugins",

@@ -22,6 +22,7 @@ const ADMIN_PAGES = [
   "Users",
   "Sign-in methods",
   "Email",
+  "Backups",
   "Company domains",
   "Audit log",
 ];
@@ -163,7 +164,7 @@ describe("workspace sidebar", () => {
 });
 
 describe("admin view (FR-004)", () => {
-  it("lists only the 7 admin pages, after Back to the last workspace", async () => {
+  it("lists only the 8 admin pages, after Back to the last workspace", async () => {
     shell("/admin/users", { isDeploymentAdmin: true, lastWorkspaceId: "hr" });
     const nav = await main();
     await vi.waitFor(() => expect(linkNames(nav)).toEqual(["Back to HR", ...ADMIN_PAGES]));
