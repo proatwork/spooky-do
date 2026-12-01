@@ -20,7 +20,10 @@ import {
 import { gateUserCreate } from "./gate";
 import { lockoutAfter, lockoutBefore } from "./lockout";
 import {
+  AUTH_BASE_PATH,
   adminPlugin,
+  jwtPlugin,
+  oauthProviderPlugin,
   organizationPlugin,
   RESET_PASSWORD_EXPIRES_IN_SECONDS,
   SESSION_EXPIRES_IN_SECONDS,
@@ -38,6 +41,11 @@ import {
 
 /** Research R3: isolates re-read config_version at most this often. */
 export const CONFIG_RECHECK_MS = 30_000;
+/**
+ * The origin of an instance built outside a request (tests, the OpenAPI document). Requests
+ * always pass their own origin; it only names the issuer of AI clients' tokens.
+ */
+const INTERNAL_ORIGIN = "http://localhost";
 /** Research R2: the client IP comes from Cloudflare's header (constitution VII rate limiting). */
 const IP_HEADERS = ["cf-connecting-ip"];
 
@@ -45,6 +53,7 @@ function createAuth(
   d1: D1Database,
   config: AppConfig,
   socialProviders: Awaited<ReturnType<typeof buildSocialProviders>>,
+  origin: string,
 ) {
   const resolvers = [enforcementGuard(d1), invitationResolver(d1), autoJoinResolver(d1)];
   return betterAuth({
@@ -100,7 +109,14 @@ function createAuth(
       },
       session: { create: { before: async (session) => enforceOnSessionCreate(d1, session) } },
     },
-    plugins: [organizationPlugin(), adminPlugin(), openAPI({ disableDefaultReference: true })],
+    plugins: [
+      organizationPlugin(),
+      adminPlugin(),
+      // Feature 013 research R6: one instance per origin, so tokens name the origin reached.
+      jwtPlugin(`${origin}${AUTH_BASE_PATH}`),
+      oauthProviderPlugin(),
+      openAPI({ disableDefaultReference: true }),
+    ],
   });
 }
 
@@ -114,8 +130,8 @@ export type Auth = ReturnType<typeof createAuth>;
  * instance is cached, means a cancelled build is never cached and later requests only ever see
  * a settled promise.
  */
-async function buildAuth(d1: D1Database, config: AppConfig): Promise<Auth> {
-  const auth = createAuth(d1, config, await buildSocialProviders(d1, config.secretsKey));
+async function buildAuth(d1: D1Database, config: AppConfig, origin: string): Promise<Auth> {
+  const auth = createAuth(d1, config, await buildSocialProviders(d1, config.secretsKey), origin);
   await auth.$context;
   return auth;
 }
@@ -130,7 +146,17 @@ interface CachedAuth {
 /** Bumped by invalidateAuth(): every cached instance from an older generation is rebuilt. */
 let generation = 0;
 
-const cache = new WeakMap<D1Database, CachedAuth>();
+/** Per D1 binding, one instance per origin the deployment was reached at (feature 013 R6). */
+const cache = new WeakMap<D1Database, Map<string, CachedAuth>>();
+
+function cacheFor(d1: D1Database): Map<string, CachedAuth> {
+  let byOrigin = cache.get(d1);
+  if (!byOrigin) {
+    byOrigin = new Map();
+    cache.set(d1, byOrigin);
+  }
+  return byOrigin;
+}
 
 /**
  * Returns the cached instance without touching D1 on the request path. A cold isolate reads
@@ -138,28 +164,38 @@ const cache = new WeakMap<D1Database, CachedAuth>();
  * change takes effect within one recheck interval (research R3). A failed recheck keeps the
  * cached instance.
  */
-export async function getAuth(d1: D1Database, config: AppConfig): Promise<Auth> {
+export async function getAuth(
+  d1: D1Database,
+  config: AppConfig,
+  origin: string = INTERNAL_ORIGIN,
+): Promise<Auth> {
   const now = clock().now();
-  const cached = cache.get(d1);
+  const byOrigin = cacheFor(d1);
+  const cached = byOrigin.get(origin);
   if (!cached || cached.generation !== generation) {
     const version = await getConfigVersion(d1);
-    const auth = await buildAuth(d1, config);
-    cache.set(d1, { auth, version, checkedAt: now, generation });
+    const auth = await buildAuth(d1, config, origin);
+    byOrigin.set(origin, { auth, version, checkedAt: now, generation });
     return auth;
   }
   if (Math.abs(now - cached.checkedAt) >= CONFIG_RECHECK_MS) {
     cached.checkedAt = now;
-    waitUntil(refresh(d1, config, cached));
+    waitUntil(refresh(d1, config, origin, cached));
   }
   return cached.auth;
 }
 
-async function refresh(d1: D1Database, config: AppConfig, cached: CachedAuth): Promise<void> {
+async function refresh(
+  d1: D1Database,
+  config: AppConfig,
+  origin: string,
+  cached: CachedAuth,
+): Promise<void> {
   try {
     const version = await getConfigVersion(d1);
     if (version !== cached.version) {
-      cache.set(d1, {
-        auth: await buildAuth(d1, config),
+      cacheFor(d1).set(origin, {
+        auth: await buildAuth(d1, config, origin),
         version,
         checkedAt: clock().now(),
         generation,

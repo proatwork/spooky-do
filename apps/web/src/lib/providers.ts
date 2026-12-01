@@ -43,7 +43,12 @@ const PROVIDER_ERROR_PATH = "/sign-in";
  * Starts a provider sign-in from the sign-in page and leaves for the provider. New accounts are
  * only created through the server's gate (an invitation or auto-join), whatever the flags say.
  */
-export async function signInWithProvider(provider: ProviderId, next: string | null) {
+export async function signInWithProvider(
+  provider: ProviderId,
+  next: string | null,
+  /** Feature 013: the provider's signed query when this sign-in is for an AI client. */
+  oauthQuery: string | null = null,
+) {
   const { url } = await unwrap<{ url: string }>(
     fetch("/api/auth/sign-in/social", {
       method: "POST",
@@ -55,6 +60,7 @@ export async function signInWithProvider(provider: ProviderId, next: string | nu
         errorCallbackURL: PROVIDER_ERROR_PATH,
         requestSignUp: true,
         disableRedirect: true,
+        ...(oauthQuery ? { oauth_query: oauthQuery } : {}),
       }),
     }),
   );

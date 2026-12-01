@@ -45,6 +45,8 @@ export const WorkspaceSchema = z
 const listRoute = createRoute({
   method: "get",
   path: "/api/workspaces",
+  description:
+    'List the workspaces you belong to, with your role in each. Start here: the other tools need a workspaceId from this list. Set archived to "true" to list archived workspaces instead.',
   middleware: [requireSession] as const,
   request: { query: z.object({ archived: z.enum(["true", "false"]).optional() }) },
   responses: {
@@ -154,6 +156,7 @@ const MemberSchema = z
 const getRoute = createRoute({
   method: "get",
   path: "/api/workspaces/{id}",
+  description: "Get one workspace: its name, whether it's archived, and its settings.",
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: { params: IdParam },
   responses: {
@@ -165,6 +168,8 @@ const getRoute = createRoute({
 const membersRoute = createRoute({
   method: "get",
   path: "/api/workspaces/{id}/members",
+  description:
+    "List the people in a workspace with their user IDs and roles. Use the IDs to assign tasks (set_assignees, or assigneeIds in create_task).",
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: { params: IdParam },
   responses: { 200: jsonContent(z.array(MemberSchema)), ...errorResponses(401, 404) },

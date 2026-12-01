@@ -619,6 +619,17 @@ export default interface Resources {
       "saveFailed": "We couldn't save that. Check your connection and try again.",
       "unassigned": "{{person}} unassigned you"
     },
+    "oauthConsent": {
+      "allow": "Allow",
+      "cancel": "Cancel",
+      "loadingTitle": "Connect an AI client",
+      "noWorkspaceTitle": "Nothing to connect to yet",
+      "returnsTo": "It will return to {{host}}.",
+      "scope": "It will see what you see and can change tasks and comments as you. It can't archive, delete or change settings.",
+      "title": "{{client}} wants to use {{appName}} as you",
+      "unknown": "The app that sent you here isn't known. Start connecting again from the app.",
+      "unknownTitle": "This link doesn't work"
+    },
     "onboarding": {
       "create": "Create workspace",
       "done": "You're all set.",
@@ -793,6 +804,14 @@ export default interface Resources {
       "accountPassword": "Email and password",
       "accountsIntro": "You can sign in with any of these.",
       "accountsTitle": "Connected accounts",
+      "appConnected": "Connected {{date}}",
+      "appDisconnect": "Disconnect",
+      "appDisconnectConfirm": "{{client}} will lose access at once.",
+      "appDisconnectLabel": "Disconnect {{client}}",
+      "appDisconnectTitle": "Disconnect {{client}}?",
+      "appsEmpty": "No AI clients are connected.",
+      "appsIntro": "AI clients you allowed to use {{appName}} as you.",
+      "appsTitle": "Connected apps",
       "avatarLabel": "Choose a new avatar",
       "avatarTitle": "Avatar",
       "connect": "Connect {{provider}}",

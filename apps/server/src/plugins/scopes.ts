@@ -157,6 +157,10 @@ export const PLUGIN_ROUTE_SCOPES: Record<string, PluginScope | null> = {
   "GET /api/workspaces/{id}/projects/{key}/workflow/preview": null,
   "POST /api/workspaces/{id}/projects/{key}/workflow": null,
   "GET /api/search": "tasks:read",
+  // Feature 013: Connected apps and the consent page are the person's, in the app.
+  "GET /api/me/mcp-clients": null,
+  "DELETE /api/me/mcp-clients/{clientId}": null,
+  "GET /api/me/oauth/consent": null,
   "GET /api/workspaces/{id}/plugins": null,
   "POST /api/workspaces/{id}/plugins/{pluginId}": null,
   "PATCH /api/workspaces/{id}/installations/{installationId}": null,

@@ -29,6 +29,8 @@ const taskLabelParams = taskParams.extend({ labelId: z.string() });
 const listRoute = createRoute({
   method: "get",
   path: "/api/workspaces/{id}/labels",
+  description:
+    "List a workspace's labels with their IDs and colors. Use the IDs with add_label_to_task and remove_label_from_task.",
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: { params: workspaceParams },
   responses: {
@@ -76,10 +78,16 @@ const deleteLabelRoute = createRoute({
   },
 });
 
+const TASK_LABEL_DESCRIPTIONS = {
+  put: "Put a label on a task (labelId from list_labels).",
+  delete: "Take a label off a task.",
+} as const;
+
 const taskLabelRoute = (method: "put" | "delete") =>
   createRoute({
     method,
     path: "/api/workspaces/{id}/tasks/{ref}/labels/{labelId}",
+    description: TASK_LABEL_DESCRIPTIONS[method],
     middleware: [requireSession, workspaceAccess("member", { write: true })] as const,
     request: { params: taskLabelParams },
     responses: {

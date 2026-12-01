@@ -15,12 +15,30 @@ import {
 } from "@ppm/shared";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
+import { mcpMayCall } from "../mcp/access";
+import { bearerToken, MCP_RESOURCE_METADATA_PATH, verifyMcpToken } from "../mcp/token";
 import { DEPLOYMENT_ADMIN_ROLE } from "../permissions/roles";
 import { pluginBearer, pluginPrincipal } from "../plugins/principal";
 import { scopeForRoute } from "../plugins/scopes";
+import { findMcpConsent } from "../repositories/mcp";
 import { type AppEnv, ensureAuth, type Principal } from "./context";
 import { AppError } from "./errors";
 import { assertPasswordChangeNotRequired } from "./must-change-password";
+
+/** The user fields a principal is built from, as the session lookup and the MCP query read them. */
+interface PrincipalUser {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+  role?: string | null;
+  position?: string | null;
+  mustChangePassword?: boolean | number | null;
+  theme?: string | null;
+  accent?: string | null;
+  digestFrequency?: string | null;
+  timeZone?: string | null;
+}
 
 /**
  * The signed-in person, from the session cookie. Plugin tokens are never read here: only
@@ -30,17 +48,12 @@ export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | 
   const auth = await ensureAuth(c);
   const result = await auth.api.getSession({ headers: c.req.raw.headers });
   if (!result) return null;
-  const user = result.user as typeof result.user & {
-    role?: string | null;
-    banned?: boolean | null;
-    position?: string | null;
-    mustChangePassword?: boolean | null;
-    theme?: string | null;
-    accent?: string | null;
-    digestFrequency?: string | null;
-    timeZone?: string | null;
-  };
+  const user = result.user as typeof result.user & PrincipalUser & { banned?: boolean | null };
   if (user.banned) throw new AppError("ACCOUNT_DEACTIVATED");
+  return principalFromUser(user, result.session.id);
+}
+
+function principalFromUser(user: PrincipalUser, sessionId: string): Principal {
   return {
     userId: user.id,
     name: user.name,
@@ -61,8 +74,70 @@ export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | 
         : DEFAULT_DIGEST_FREQUENCY,
       timeZone: user.timeZone ?? null,
     },
-    sessionId: result.session.id,
+    sessionId,
   };
+}
+
+/** Feature 013 research R3: an AI client's live updates come from this "session". */
+const MCP_SESSION_PREFIX = "mcp:";
+
+/**
+ * Feature 013 research R3: the person an AI client acts for. The token check, then one query
+ * for the person's consent to this client and the person. No consent (disconnected) or a
+ * deactivated person gives null. Through MCP a deployment admin is an ordinary member (FR-003).
+ */
+export async function resolveMcpPrincipal(c: Context<AppEnv>): Promise<Principal | null> {
+  const token = bearerToken(c.req.raw);
+  if (!token || pluginBearer(c.req.raw)) return null;
+  const claims = await verifyMcpToken(await ensureAuth(c), token, new URL(c.req.url).origin);
+  if (!claims) return null;
+  const row = await findMcpConsent(c.env.DB, claims.userId, claims.clientId);
+  // A person who must set a new password does nothing else first (feature 001), through a client
+  // either: the client is refused until they have.
+  if (!row || row.banned || row.mustChangePassword) return null;
+  return {
+    ...principalFromUser(row, `${MCP_SESSION_PREFIX}${row.consentId}`),
+    isDeploymentAdmin: false,
+    mcp: { clientId: claims.clientId },
+  };
+}
+
+/**
+ * Feature 013 research R8: the principal a tool call hands to the API route it runs in process.
+ * Keyed by the inner `Request` object, so no header carries it and a client can't forge it.
+ */
+const handoff = new WeakMap<Request, Principal>();
+
+export function handOff(request: Request, principal: Principal): void {
+  handoff.set(request, principal);
+}
+
+/** Whether this request came from a tool call (CSRF can't apply: no page made it). */
+export function isHandedOff(request: Request): boolean {
+  return handoff.has(request);
+}
+
+/**
+ * Feature 013 research R6: requires an AI client's valid token at the MCP endpoint. Without one
+ * the answer is 401 with the challenge that sends the client to sign in; MCP clients start the
+ * OAuth flow only from a 401.
+ */
+export const mcpAuth = createMiddleware<AppEnv>(async (c, next) => {
+  const principal = await resolveMcpPrincipal(c);
+  if (!principal) return mcpChallenge(new URL(c.req.url).origin);
+  c.set("principal", principal);
+  await next();
+});
+
+/** RFC 9728 §5.1: where the client finds out how to sign in. */
+export function mcpChallenge(origin: string): Response {
+  return new Response(null, {
+    status: 401,
+    headers: {
+      "www-authenticate": `Bearer resource_metadata="${origin}${MCP_RESOURCE_METADATA_PATH}"`,
+      "access-control-expose-headers": "WWW-Authenticate",
+    },
+  });
 }
 
 /**
@@ -70,6 +145,14 @@ export async function resolvePrincipal(c: Context<AppEnv>): Promise<Principal | 
  * its scopes open. Deny by default: a route closed to plugins, or unclassified, is refused.
  */
 export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
+  const handed = handoff.get(c.req.raw);
+  if (handed) {
+    if (!mcpMayCall(c.req.method, c.req.routePath)) throw new AppError("MCP_NOT_AVAILABLE");
+    c.set("principal", handed);
+    return next();
+  }
+  // Feature 013 research R3: an MCP token works only at /mcp; any other bearer is refused.
+  if (bearerToken(c.req.raw) && !pluginBearer(c.req.raw)) throw new AppError("UNAUTHENTICATED");
   const token = pluginBearer(c.req.raw);
   if (token) {
     const scope = scopeForRoute(c.req.method, c.req.routePath);

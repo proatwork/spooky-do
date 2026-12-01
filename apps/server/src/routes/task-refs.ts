@@ -24,6 +24,8 @@ export const TaskRefSchema = z
 const taskRefsRoute = createRoute({
   method: "get",
   path: "/api/workspaces/{id}/task-refs",
+  description:
+    "Look up several task references at once (refs: comma-separated, such as ONB-12,ONB-14): the title and status of each live task.",
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: {
     params: z.object({ id: z.string() }),

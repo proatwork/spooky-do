@@ -19,12 +19,16 @@ const UNSUBSCRIBE_PREFIX = "/api/unsubscribe/";
 
 import { checkBindings, readConfig } from "./env";
 import { afterCommit } from "./http/after-commit";
-import { isPublicAuthRoute } from "./http/auth-routes";
+import { isOAuthProtocolRoute, isPublicAuthRoute } from "./http/auth-routes";
 import { type AppEnv, ensureAuth } from "./http/context";
 import { AppError, onError, validationHook } from "./http/errors";
 import { PUBLIC_PAGE_HEADERS, servePage } from "./http/page";
 import { authRateLimit, sensitiveRateLimit, shareRateLimit } from "./http/rate-limit";
+import { isHandedOff, requireSession } from "./http/session";
 import { type QueueMessage, queue, scheduled } from "./jobs/handlers";
+import { mcpRoutes } from "./mcp/handler";
+import { ensureMcpResource, needsMcpResource } from "./mcp/resource";
+import { wellKnownRoutes } from "./mcp/well-known";
 import { adminAuditRoutes } from "./routes/admin/audit";
 import { adminBackupRoutes } from "./routes/admin/backups";
 import { adminDomainRoutes } from "./routes/admin/domains";
@@ -40,6 +44,7 @@ import { healthRoutes } from "./routes/health";
 import { invitationRoutes } from "./routes/invitations";
 import { labelRoutes } from "./routes/labels";
 import { meRoutes } from "./routes/me";
+import { meMcpRoutes, requireWorkspaceToConsent } from "./routes/me-mcp";
 import { notificationRoutes } from "./routes/notifications";
 import { onboardingRoutes } from "./routes/onboarding";
 import { pluginRoutes } from "./routes/plugins";
@@ -86,6 +91,8 @@ app.use("/api/*", async (c, next) => {
   if (c.req.path.startsWith(UNSUBSCRIBE_PREFIX)) return next();
   // Feature 011 research R4: a plugin's bearer token, with no cookie, can't be forged by a page.
   if (pluginBearer(c.req.raw) && !c.req.header("cookie")) return next();
+  // Feature 013 research R8: a tool call's in-process request; no page can create one.
+  if (isHandedOff(c.req.raw)) return next();
   return csrf()(c, next);
 });
 
@@ -94,13 +101,17 @@ app.use("/api/workspaces/*", afterCommit);
 
 app.post("/api/setup/claim", sensitiveRateLimit);
 app.post("/api/me/password", sensitiveRateLimit);
+// Feature 013 US1 scenario 3: only a member of some workspace can allow an AI client.
+app.post("/api/auth/oauth2/consent", requireSession, requireWorkspaceToConsent);
 app.post("/api/invitations/:id/accept", authRateLimit);
 app.post("/api/invitations/:id/accept/social", authRateLimit);
 app.on(["GET", "POST"], `${UNSUBSCRIBE_PREFIX}*`, authRateLimit);
 
 app.on(["GET", "POST"], "/api/auth/*", authRateLimit, testCallbackInterceptor, async (c) => {
   if (!isPublicAuthRoute(c.req.path)) throw new AppError("NOT_FOUND");
+  if (needsMcpResource(c.req.path)) await ensureMcpResource(c.env.DB, new URL(c.req.url).origin);
   const res = await (await ensureAuth(c)).handler(c.req.raw);
+  if (isOAuthProtocolRoute(c.req.path)) return res;
   const provider = c.req.path.startsWith(CALLBACK_PREFIX)
     ? c.req.path.slice(CALLBACK_PREFIX.length)
     : undefined;
@@ -115,11 +126,19 @@ app.on(["GET", "POST"], "/api/auth/*", authRateLimit, testCallbackInterceptor, a
 
 app.route("/", wsRoutes);
 
+// Feature 013: discovery documents and the MCP endpoint. Tool calls re-enter the app in process.
+app.route("/", wellKnownRoutes);
+app.route(
+  "/",
+  mcpRoutes((request, bindings, ctx) => app.fetch(request, bindings, ctx)),
+);
+
 /** Every route module, chained so `AppType` carries their schemas for the typed client. */
 const routes = app
   .route("/", healthRoutes)
   .route("/", setupRoutes)
   .route("/", meRoutes)
+  .route("/", meMcpRoutes)
   .route("/", notificationRoutes)
   .route("/", avatarRoutes)
   .route("/", workspaceRoutes)

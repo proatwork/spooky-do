@@ -284,7 +284,15 @@
     "accountPassword": "Email and password",
     "connected": "Connected",
     "connect": "Connect {{provider}}",
-    "detailsTitle": "Your details"
+    "detailsTitle": "Your details",
+    "appsTitle": "Connected apps",
+    "appsIntro": "AI clients you allowed to use {{appName}} as you.",
+    "appsEmpty": "No AI clients are connected.",
+    "appConnected": "Connected {{date}}",
+    "appDisconnect": "Disconnect",
+    "appDisconnectTitle": "Disconnect {{client}}?",
+    "appDisconnectConfirm": "{{client}} will lose access at once.",
+    "appDisconnectLabel": "Disconnect {{client}}"
   },
   "admin": {
     "title": "Administration",
@@ -1386,5 +1394,16 @@
     "limitsInvalid": "The largest file can be 1 byte to 100 MB, and each workspace needs some storage.",
     "saveLimits": "Save limits",
     "testFirst": "Test the connection to save."
+  },
+  "oauthConsent": {
+    "title": "{{client}} wants to use {{appName}} as you",
+    "returnsTo": "It will return to {{host}}.",
+    "scope": "It will see what you see and can change tasks and comments as you. It can't archive, delete or change settings.",
+    "allow": "Allow",
+    "cancel": "Cancel",
+    "noWorkspaceTitle": "Nothing to connect to yet",
+    "unknownTitle": "This link doesn't work",
+    "unknown": "The app that sent you here isn't known. Start connecting again from the app.",
+    "loadingTitle": "Connect an AI client"
   }
 }

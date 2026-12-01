@@ -69,7 +69,7 @@ describe("a backup", () => {
     expect(done).toMatchObject({ status: "complete", pieces: steps, error: null });
     expect(done.finishedAt).not.toBeNull();
     expect(done.bytes).toBeGreaterThan(0);
-    expect(done.migration).toBe("0015_storage_audit.sql");
+    expect(done.migration).toBe("0016_mcp.sql");
     expect(done.rowCounts.task).toBeGreaterThanOrEqual(1);
     expect(done.rows).toBe(Object.values(done.rowCounts).reduce((a, b) => a + b, 0));
 

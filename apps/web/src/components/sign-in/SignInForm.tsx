@@ -11,6 +11,8 @@ import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { ApiError, authApi } from "../../lib/api";
 import { safeNext } from "../../lib/guards";
+import { signedOAuthQuery } from "../../lib/oauth";
+import { goTo } from "../../lib/redirect";
 import { sessionQuery } from "../../lib/session";
 import { Button } from "../ui/button";
 import { ErrorText, Field } from "../ui/field";
@@ -22,7 +24,14 @@ const signInSchema = z.object({ email: emailSchema, password: z.string().min(1) 
 type SignInInput = z.input<typeof signInSchema>;
 type SignInValues = z.output<typeof signInSchema>;
 
-export function SignInForm({ next }: { next: string | undefined }) {
+export function SignInForm({
+  next,
+  oauthQuery = null,
+}: {
+  next: string | undefined;
+  /** Feature 013: the provider's signed query when this sign-in is for an AI client. */
+  oauthQuery?: string | null;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -34,12 +43,18 @@ export function SignInForm({ next }: { next: string | undefined }) {
   } = useForm<SignInInput, unknown, SignInValues>({ resolver: zodResolver(signInSchema) });
 
   async function onSubmit(values: SignInValues) {
+    let answer: { url?: string };
     try {
-      await authApi.signInEmail(values.email, values.password);
+      answer = await authApi.signInEmail(values.email, values.password, oauthQuery);
     } catch (error) {
       setError("root", {
         message: error instanceof ApiError ? error.message : t("common.unexpectedError"),
       });
+      return;
+    }
+    // Feature 013: an AI client's sign-in goes on to the consent page the provider names.
+    if (oauthQuery && answer.url) {
+      goTo(answer.url);
       return;
     }
     // Nothing cached belongs to this person yet, and the route guard reads the session with
@@ -51,7 +66,13 @@ export function SignInForm({ next }: { next: string | undefined }) {
       window.location.assign(safeNext(next) ?? DEFAULT_AFTER_SIGN_IN);
       return;
     }
-    await navigate({ href: safeNext(next) ?? DEFAULT_AFTER_SIGN_IN });
+    const target = safeNext(next) ?? DEFAULT_AFTER_SIGN_IN;
+    // Feature 013: the router would rewrite a signed OAuth query on the way; load it as it is.
+    if (signedOAuthQuery(new URL(target, window.location.origin).search)) {
+      goTo(target);
+      return;
+    }
+    await navigate({ href: target });
   }
 
   return (

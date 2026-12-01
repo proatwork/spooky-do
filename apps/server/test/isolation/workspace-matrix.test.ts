@@ -129,6 +129,10 @@ const CLASSIFICATION: Record<string, Kind> = {
   "GET /api/admin/email/deliveries": "deployment_admin",
   // The caller's own digest settings; unsubscribe links carry their own signed proof.
   "GET /api/me/digest": "self",
+  // Feature 013: Connected apps and the consent page read only the person's own consents.
+  "GET /api/me/mcp-clients": "self",
+  "DELETE /api/me/mcp-clients/{clientId}": "self",
+  "GET /api/me/oauth/consent": "self",
   "PUT /api/me/digest": "self",
   "GET /api/unsubscribe/{token}": "public",
   "POST /api/unsubscribe/{token}": "public",

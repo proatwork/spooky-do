@@ -215,6 +215,8 @@ const uploadRoute = createRoute({
 const listRoute = createRoute({
   method: "get",
   path: "/api/workspaces/{id}/tasks/{ref}/attachments",
+  description:
+    "List a task's files: name, size and type. File contents and downloads aren't available through these tools.",
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: { params: taskParams },
   responses: { 200: jsonContent(TaskFilesSchema), ...errorResponses(401, 404) },
@@ -369,8 +371,9 @@ export const attachmentRoutes = new OpenAPIHono<AppEnv>()
   })
   .openapi(listRoute, async (c) => {
     const files = await listTaskFiles(c.env.DB, c.var.scope, requireRef(c.req.valid("param").ref));
-    // A plugin sees that a Dropbox link is there, never where it points (FR-030).
-    if (requestVia(c) === "plugin") {
+    // A plugin or an AI client sees that a Dropbox link is there, never where it points
+    // (feature 008 FR-030, feature 013 FR-010).
+    if (requestVia(c) !== "app") {
       return c.json({ ...files, files: files.files.map((f) => ({ ...f, url: null })) }, 200);
     }
     return c.json(files, 200);

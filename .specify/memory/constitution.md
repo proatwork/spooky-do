@@ -1,4 +1,15 @@
 <!--
+Sync Impact Report (2026-12-01, feature 013)
+- Version: 2.2.1 → 2.3.0 (MINOR: relaxes Principle IX; nothing built depends on the removed rules)
+- Modified: IX "AI Through MCP, Not Inside the Product": the MCP server is a lean, Kaneo-style
+  one (owner, 2026-12-01). Tools cover day-to-day work, not administration or destructive
+  actions. Changes read "via MCP". Admin-written server instructions (guidelines),
+  `get_workspace_guidelines` and prompt templates are removed from v1.
+- Added / removed sections: none
+- Templates: plan, spec and tasks templates need no change
+- Follow-up: none
+-->
+<!--
 Sync Impact Report (2026-12-01)
 - Version: 2.2.0 → 2.2.1 (PATCH: clarifies where attachments may be stored; Principle I's port
   table already allowed S3-compatible storage)
@@ -274,21 +285,14 @@ integer ordering are the examples to avoid.
 
 - In v1, AI means the MCP server. The product itself MUST NOT call any model.
 - **MCP tools:**
-  - The tools MUST cover the whole API, including search, hierarchy and comments.
+  - The tools MUST cover the day-to-day work of the API, including search, hierarchy and
+    comments. Administration and destructive actions (archive, delete, remove) stay in the app.
   - The server keeps no state per connection, and clients authenticate with OAuth 2.1 through
     better-auth.
   - Every action is credited to the user and marked as done through MCP, for example "Ana (via
-    Claude)".
+    MCP)".
   - Tool descriptions are written for models and generated from the API schemas.
-- **Server instructions:**
-  - The server MUST send MCP `instructions` when a client connects. These combine the
-    deployment-wide text, set by the deployment admin, with the text for each workspace the user
-    belongs to, set by that workspace's admin. The total is capped in length.
-  - The instructions are edited in the app, stored in D1, versioned and audit-logged.
-  - A `get_workspace_guidelines` tool returns the same text.
-  - The admin UI MUST state that instructions are guidance the client may ignore. Permissions are
-    enforced only by the API.
-  - Admins MAY publish named prompt templates through MCP `prompts`.
+  - Permissions are enforced only by the API, never by what the client is told.
 - **If AI is added inside the product later,** that requires an amendment, and the feature MUST:
   - be off by default
   - go through a single core gateway (`ai:invoke`) that applies the provider mode, spend caps
@@ -612,4 +616,4 @@ modules carry fewer bugs and free effort for the product itself.
   `cloudflare-platform-facts.md`. The platform limits cited here MUST be re-verified against
   Cloudflare's docs before any plan relies on a specific number.
 
-**Version**: 2.2.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-01
+**Version**: 2.3.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-01

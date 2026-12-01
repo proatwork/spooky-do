@@ -6,11 +6,17 @@
  */
 import { betterAuth } from "better-auth";
 import Database from "better-sqlite3";
-import { adminPlugin, organizationPlugin, schemaOptions } from "./src/auth/options";
+import {
+  adminPlugin,
+  jwtPlugin,
+  oauthProviderPlugin,
+  organizationPlugin,
+  schemaOptions,
+} from "./src/auth/options";
 
 export const auth = betterAuth({
   ...schemaOptions,
   baseURL: "http://localhost",
   database: new Database(":memory:"),
-  plugins: [organizationPlugin(), adminPlugin()],
+  plugins: [organizationPlugin(), adminPlugin(), jwtPlugin(), oauthProviderPlugin()],
 });

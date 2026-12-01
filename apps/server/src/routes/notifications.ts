@@ -102,6 +102,8 @@ const ReadSchema = z.object({
 const listRoute = createRoute({
   method: "get",
   path: "/api/me/notifications",
+  description:
+    'List your notifications, newest first. unread "1" shows unread ones only. Paged: pass nextCursor back as cursor for more.',
   middleware: [requireSession] as const,
   request: {
     query: z.object({ cursor: z.string().optional(), unread: z.enum(["0", "1"]).optional() }),
@@ -112,14 +114,21 @@ const listRoute = createRoute({
 const countRoute = createRoute({
   method: "get",
   path: "/api/me/notifications/unread-count",
+  description: "Count your unread notifications.",
   middleware: [requireSession] as const,
   responses: { 200: jsonContent(z.object({ unreadCount: z.number() })), ...errorResponses(401) },
 });
+
+const READ_DESCRIPTIONS = {
+  read: "Mark one notification as read.",
+  unread: "Mark one notification as unread again.",
+} as const;
 
 const readRoute = (action: "read" | "unread") =>
   createRoute({
     method: "post",
     path: `/api/me/notifications/{id}/${action}`,
+    description: READ_DESCRIPTIONS[action],
     middleware: [requireSession] as const,
     request: { params: idParams },
     responses: { 200: jsonContent(ReadSchema), ...errorResponses(401, 404) },
@@ -128,6 +137,7 @@ const readRoute = (action: "read" | "unread") =>
 const readAllRoute = createRoute({
   method: "post",
   path: "/api/me/notifications/read-all",
+  description: "Mark all your notifications as read.",
   middleware: [requireSession] as const,
   responses: { 200: jsonContent(z.object({ unreadCount: z.literal(0) })), ...errorResponses(401) },
 });

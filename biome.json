@@ -13,6 +13,7 @@
       "!**/worker-configuration.d.ts",
       "!**/src/db/types.ts",
       "!**/routeTree.gen.ts",
+      "!**/src/mcp/tools.gen.ts",
       "!**/openapi.json",
       "!docs/plugins/schemas",
       "!specs",

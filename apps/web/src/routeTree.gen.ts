@@ -20,6 +20,7 @@ import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as InvitationIdRouteImport } from './routes/invitation/$id'
+import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password/$token'
 import { Route as UnsubscribeTokenRouteImport } from './routes/unsubscribe/$token'
@@ -108,6 +109,11 @@ const AppSearchRoute = AppSearchRouteImport.update({
 const InvitationIdRoute = InvitationIdRouteImport.update({
   id: '/invitation/$id',
   path: '/invitation/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordIndexRoute = ResetPasswordIndexRouteImport.update({
@@ -304,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AppProfileRoute
   '/search': typeof AppSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
@@ -349,6 +356,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
   '/search': typeof AppSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/': typeof AppIndexRoute
@@ -396,6 +404,7 @@ export interface FileRoutesById {
   '/_app/profile': typeof AppProfileRoute
   '/_app/search': typeof AppSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/_app/': typeof AppIndexRoute
@@ -446,6 +455,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/search'
     | '/invitation/$id'
+    | '/oauth/consent'
     | '/reset-password/$token'
     | '/unsubscribe/$token'
     | '/reset-password/'
@@ -491,6 +501,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/search'
     | '/invitation/$id'
+    | '/oauth/consent'
     | '/reset-password/$token'
     | '/unsubscribe/$token'
     | '/'
@@ -537,6 +548,7 @@ export interface FileRouteTypes {
     | '/_app/profile'
     | '/_app/search'
     | '/invitation/$id'
+    | '/oauth/consent'
     | '/reset-password/$token'
     | '/unsubscribe/$token'
     | '/_app/'
@@ -580,6 +592,7 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
   InvitationIdRoute: typeof InvitationIdRoute
+  OauthConsentRoute: typeof OauthConsentRoute
   ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
   UnsubscribeTokenRoute: typeof UnsubscribeTokenRoute
   ResetPasswordIndexRoute: typeof ResetPasswordIndexRoute
@@ -664,6 +677,13 @@ declare module '@tanstack/react-router' {
       path: '/invitation/$id'
       fullPath: '/invitation/$id'
       preLoaderRoute: typeof InvitationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password/': {
@@ -1033,6 +1053,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,
   InvitationIdRoute: InvitationIdRoute,
+  OauthConsentRoute: OauthConsentRoute,
   ResetPasswordTokenRoute: ResetPasswordTokenRoute,
   UnsubscribeTokenRoute: UnsubscribeTokenRoute,
   ResetPasswordIndexRoute: ResetPasswordIndexRoute,

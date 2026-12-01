@@ -34,6 +34,8 @@ const publicProject = ({ nextTaskNumber: _next, ...p }: Project) => p;
 const listRoute = createRoute({
   method: "get",
   path: "/api/workspaces/{id}/projects",
+  description:
+    "List a workspace's projects with their keys. A task's reference is its project key and number, such as ONB-12. Set archived to \"true\" for archived projects.",
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: {
     params: workspaceParams,
@@ -75,6 +77,8 @@ const createProjectRoute = createRoute({
 const getRoute = createRoute({
   method: "get",
   path: "/api/workspaces/{id}/projects/{key}",
+  description:
+    "Get a project by key, with its columns (the statuses tasks move through, with their IDs and categories) and its task count. Use column IDs to create or move tasks.",
   middleware: [requireSession, workspaceAccess("viewer")] as const,
   request: { params: projectParams },
   responses: {

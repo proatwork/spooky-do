@@ -17,6 +17,7 @@
     "test": "pnpm -r test",
     "test:e2e": "pnpm --filter @ppm/web test:e2e",
     "openapi:check": "pnpm --filter @ppm/server openapi:check",
+    "mcp:check": "pnpm --filter @ppm/server mcp:check",
     "plugins:docs": "pnpm --filter @ppm/server plugins:docs",
     "plugins:docs:check": "pnpm --filter @ppm/server plugins:docs:check",
     "i18n:check": "node scripts/check-communication.ts && pnpm --filter @ppm/web i18n:check",

@@ -67,8 +67,16 @@ export interface SessionUser {
 }
 
 export const authApi = {
-  signInEmail: (email: string, password: string) =>
-    authPost<{ user: SessionUser }>("sign-in/email", { email, password }),
+  /**
+   * With `oauthQuery` (feature 013), the sign-in resumes an AI client's OAuth flow: the provider
+   * answers `{ redirect, url }` with where the browser goes next.
+   */
+  signInEmail: (email: string, password: string, oauthQuery?: string | null) =>
+    authPost<{ user?: SessionUser; url?: string }>("sign-in/email", {
+      email,
+      password,
+      ...(oauthQuery ? { oauth_query: oauthQuery } : {}),
+    }),
   signOut: () => authPost<unknown>("sign-out", {}),
   /** 409 EMAIL_NOT_CONFIGURED when no email service is set up (spec User Story 7). */
   requestPasswordReset: (email: string, redirectTo: string) =>

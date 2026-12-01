@@ -49,6 +49,7 @@ nothing else: code, packages and the `ppm.appearance` browser key keep the PPM n
 | `pnpm test` | Unit and Worker-runtime tests for every package |
 | `pnpm test:e2e` | Browser tests in Chromium, Firefox and WebKit against `wrangler dev` |
 | `pnpm openapi:check` | Fails if the API's OpenAPI document changed without a snapshot update |
+| `pnpm mcp:check` | Fails if the generated MCP tools (`apps/server/src/mcp/tools.gen.ts`) differ from what the OpenAPI document and the route map produce, or an open route has no tool or description |
 | `pnpm plugins:docs` | Regenerates `docs/plugins/REFERENCE.md` and `docs/plugins/schemas/` from the code |
 | `pnpm plugins:docs:check` | Fails if the plugin reference differs from what the code generates (CI) |
 | `pnpm i18n:check` | Fails on missing translation keys or spec-wording drift |
@@ -66,6 +67,7 @@ Server-only scripts, run with `pnpm --filter @ppm/server <script>`:
 |---|---|
 | `test:coverage` | Server tests with coverage thresholds for `auth/` and `permissions/` |
 | `openapi:update` | Accepts an intended OpenAPI change by updating the snapshot |
+| `mcp:generate` | Regenerates the MCP tools from `openapi.json` and `src/mcp/access.ts`; run it after `openapi:update` when an open route changes |
 
 ## Notifications locally (feature 006)
 
@@ -142,6 +144,23 @@ pnpm --filter @ppm/server exec vitest run test/plugins/webhooks.test.ts    # end
 ```
 
 Receivers verify signatures as `docs/webhooks.md` shows.
+
+## MCP locally (feature 013)
+
+`pnpm dev` serves the MCP endpoint at `http://localhost:8787/mcp`. Connect Claude Code with
+`claude mcp add --transport http ppm http://localhost:8787/mcp`, then `/mcp` → ppm →
+Authenticate; sign in as a workspace member and choose Allow. Hosted clients need a tunnel
+(`cloudflared tunnel --url http://localhost:8787`). See `docs/mcp.md`.
+
+- An API route is open to AI clients only when `apps/server/src/mcp/access.ts` names its tool;
+  every route must be classified there (a test fails otherwise). An open route needs a
+  `description` in its `createRoute`, written for models.
+- After changing an open route: `pnpm --filter @ppm/server openapi:update`, then
+  `pnpm --filter @ppm/server mcp:generate`.
+
+```bash
+pnpm --filter @ppm/server exec vitest run test/mcp/    # OAuth flow, principal, tools, budgets
+```
 
 ## Before the first e2e run
 

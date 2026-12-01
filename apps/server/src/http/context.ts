@@ -22,6 +22,8 @@ export interface Principal extends Actor {
     /** Archived workspaces are read-only for plugins too (spec Edge Cases). */
     workspaceArchived: boolean;
   };
+  /** Feature 013: set when an AI client, through MCP, made the request for this person. */
+  mcp?: { clientId: string };
 }
 
 import type { Context } from "hono";
@@ -42,7 +44,7 @@ export interface AppEnv {
 export async function ensureAuth(c: Context<AppEnv>): Promise<Auth> {
   const existing = c.get("auth");
   if (existing) return existing;
-  const auth = await getAuth(c.env.DB, c.var.config);
+  const auth = await getAuth(c.env.DB, c.var.config, new URL(c.req.url).origin);
   c.set("auth", auth);
   return auth;
 }

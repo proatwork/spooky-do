@@ -7,6 +7,7 @@ import { NotificationSettings } from "../../components/notifications/Notificatio
 import { AppearanceSection } from "../../components/profile/AppearanceSection";
 import { AvatarSection } from "../../components/profile/AvatarSection";
 import { ConnectedAccounts } from "../../components/profile/ConnectedAccounts";
+import { ConnectedApps } from "../../components/profile/ConnectedApps";
 import { PasswordForm } from "../../components/profile/PasswordForm";
 import { ProfileForm } from "../../components/profile/ProfileForm";
 import { PageHeader } from "../../components/ui/page-header";
@@ -70,6 +71,9 @@ function ProfilePage() {
             description={t("profile.accountsIntro")}
           >
             <ConnectedAccounts />
+          </SettingsSection>
+          <SettingsSection title={t("profile.appsTitle")} description={t("profile.appsIntro")}>
+            <ConnectedApps />
           </SettingsSection>
         </div>
       )}

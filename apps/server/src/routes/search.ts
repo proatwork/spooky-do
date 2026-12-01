@@ -49,6 +49,8 @@ const SearchResultSchema = z
 const searchRoute = createRoute({
   method: "get",
   path: "/api/search",
+  description:
+    'Search tasks across your workspaces (and comments too, with comments "1"). q is free text plus filters: assignee:me or assignee:<name>, status:"In review", is:open|done|backlog|todo|in_progress|cancelled|archived, priority:high, label:bug, due:today|tomorrow|overdue|this-week|next-week|none or due:<2026-12-31, created:-7d, parent:ONB-12. Put - before a filter to exclude it (-label:bug). workspace and project narrow it; tz is your IANA time zone for relative dates. Paged: pass nextCursor back as cursor for more.',
   middleware: [requireSession] as const,
   request: {
     query: z.object({

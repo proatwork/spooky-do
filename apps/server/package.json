@@ -14,12 +14,16 @@
     "auth:generate": "auth generate --config auth.cli.config.ts --output migrations/generated-auth.sql --yes",
     "types:client": "wrangler types --include-runtime=false && tsc -p tsconfig.client.json",
     "openapi:update": "vitest run test/openapi.test.ts -u",
+    "mcp:check": "vitest run test/mcp/tools.test.ts",
+    "mcp:generate": "vitest run test/mcp/tools.test.ts -u",
     "plugins:docs": "vitest run test/plugins/reference.test.ts -u",
     "plugins:docs:check": "vitest run test/plugins/reference.test.ts",
     "test:s3": "node --test scripts/s3-floci.check.ts"
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "1.7.26",
     "@hono/zod-openapi": "1.6.3",
+    "@modelcontextprotocol/server": "2.4.0",
     "@ppm/plugin-kit": "workspace:*",
     "@ppm/plugin-sample": "workspace:*",
     "@ppm/plugin-webhooks": "workspace:*",

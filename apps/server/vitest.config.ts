@@ -59,6 +59,8 @@ export default defineConfig(async () => {
           "src/permissions/**": { lines: 90, branches: 80 },
           // Constitution XI: the plugin runtime, the outbox and webhooks (feature 012).
           "src/plugins/**": { lines: 90, branches: 75 },
+          // Feature 013: the MCP principal, route map, generator and tool calls.
+          "src/mcp/**": { lines: 90, branches: 75 },
           "src/jobs/plugins.ts": { lines: 85, branches: 55 },
           "src/jobs/outbox-drain.ts": { lines: 90, branches: 90 },
           "src/repositories/plugin*.ts": { lines: 95, branches: 80 },

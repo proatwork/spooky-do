@@ -4,9 +4,10 @@
  * migration SQL (research R16). It must not import `cloudflare:workers` or repositories.
  */
 
+import { oauthProvider } from "@better-auth/oauth-provider";
 import { DEFAULT_ACCENT, DEFAULT_DIGEST_FREQUENCY, DEFAULT_THEME } from "@ppm/shared";
 import type { BetterAuthOptions } from "better-auth";
-import { admin, organization } from "better-auth/plugins";
+import { admin, jwt, organization } from "better-auth/plugins";
 import {
   DEPLOYMENT_ADMIN_ROLE,
   deploymentAc,
@@ -77,6 +78,55 @@ export function adminPlugin() {
     roles: deploymentRoles,
     defaultRole: "user",
     adminRoles: [DEPLOYMENT_ADMIN_ROLE],
+  });
+}
+
+/** better-auth's routes; with an origin it is the issuer of AI clients' tokens (feature 013 R6). */
+export const AUTH_BASE_PATH = "/api/auth";
+/** Feature 013 research R1: the one scope an AI client asks for, plus refresh tokens. */
+export const MCP_SCOPE = "ppm";
+export const MCP_SCOPES = [MCP_SCOPE, "offline_access"] as const;
+/** Research R1: access tokens last an hour. */
+export const MCP_ACCESS_TOKEN_EXPIRES_IN_SECONDS = 60 * 60;
+/** Spec Clarifications: a client unused for 30 days signs in again (refresh rotates on use). */
+export const MCP_REFRESH_TOKEN_EXPIRES_IN_SECONDS = 30 * 24 * 60 * 60;
+/** The web app's pages the provider sends people to (research R1, R10). */
+export const OAUTH_LOGIN_PAGE = "/sign-in";
+export const OAUTH_CONSENT_PAGE = "/oauth/consent";
+
+/**
+ * Signs the access tokens AI clients get; its `/token` endpoint stays off the whitelist. The
+ * issuer is `{origin}/api/auth` for the origin a client reached (feature 013 research R6, R11):
+ * the OAuth provider takes it from here, so better-auth's base URL can stay unset and keep
+ * trusting only each request's own origin.
+ */
+export function jwtPlugin(issuer?: string) {
+  return jwt({ disableSettingJwtHeader: true, ...(issuer ? { jwt: { issuer } } : {}) });
+}
+
+/**
+ * Feature 013 research R1: the OAuth 2.1 authorization server MCP clients sign in through.
+ * Clients register themselves (no session), always with PKCE, and get only authorization codes
+ * and refresh tokens. Any enabled resource may be requested: the only one is the MCP address
+ * (research R6), registered per origin.
+ */
+export function oauthProviderPlugin() {
+  return oauthProvider({
+    scopes: [...MCP_SCOPES],
+    loginPage: OAUTH_LOGIN_PAGE,
+    consentPage: OAUTH_CONSENT_PAGE,
+    allowDynamicClientRegistration: true,
+    allowUnauthenticatedClientRegistration: true,
+    clientRegistrationDefaultScopes: [...MCP_SCOPES],
+    clientRegistrationAllowedScopes: [...MCP_SCOPES],
+    clientRegistrationRequirePKCE: true,
+    // Native clients that don't say so (Claude Code's loopback callback on any port, Cursor's
+    // custom scheme) register as native; web clients keep the https-only rules.
+    clientRegistrationDefaultApplicationType: "infer",
+    grantTypes: ["authorization_code", "refresh_token"],
+    accessTokenExpiresIn: MCP_ACCESS_TOKEN_EXPIRES_IN_SECONDS,
+    refreshTokenExpiresIn: MCP_REFRESH_TOKEN_EXPIRES_IN_SECONDS,
+    enforcePerClientResources: false,
   });
 }
 

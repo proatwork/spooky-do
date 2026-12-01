@@ -50,6 +50,15 @@ export function safeNext(next: string | null | undefined): string | null {
   }
 }
 
+/**
+ * The query string exactly as the browser has it. The router's `searchStr` is parsed and written
+ * back (`state=1.0` becomes `state=1`), which breaks a signed query such as the OAuth provider's
+ * (feature 013 research R11). The browser's own is used whenever it shows the same page.
+ */
+export function rawSearch(pathname: string, routerSearchStr: string): string {
+  return window.location.pathname === pathname ? window.location.search : routerSearchStr;
+}
+
 export function decideRedirect(input: GuardInput): string | null {
   const { setupState, signedIn, mustChangePassword, path, search = "" } = input;
   if (setupState !== "claimed") return path === "/setup" ? null : "/setup";

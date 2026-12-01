@@ -2,6 +2,7 @@
  * Attachments and rich comments (feature 008 data-model.md "Shared constants", research R2–R13).
  * Shared by the API, which enforces them, and the web app, which explains them.
  */
+import { stripInvisible } from "./text";
 
 /** Decimal units, as the limits are stated ("25 MB") and shown by `formatBytes`. */
 const MB = 1000 * 1000;
@@ -65,12 +66,8 @@ export function formatBytes(bytes: number, language: string): string {
  * extension kept, and "file" when nothing is left (spec Edge Cases).
  */
 export function attachmentName(raw: string): string {
-  const base = (raw.split(/[\\/]/).pop() ?? "")
-    // Control characters, and the invisible and direction-changing ones that can disguise an
-    // extension ("invoice\u202Egpj.exe" shows as "invoiceexe.jpg").
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what we drop.
-    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
-    .trim();
+  // Invisible and direction-changing characters can disguise an extension.
+  const base = stripInvisible(raw.split(/[\\/]/).pop() ?? "").trim();
   const chars = [...base];
   if (chars.length === 0) return UNNAMED_FILE;
   if (chars.length <= MAX_ATTACHMENT_NAME_LENGTH) return base;
