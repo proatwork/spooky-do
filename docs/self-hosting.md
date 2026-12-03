@@ -99,6 +99,7 @@ wrangler queues create ppm-backups                      # once per account
 wrangler queues create ppm-backups-dlq                  # once per account
 wrangler r2 bucket create ppm-avatars                   # once per account
 wrangler r2 bucket create ppm-backups                   # once per account
+wrangler r2 bucket create ppm-attachments               # once per account
 (cd ../../plugins/sample && wrangler deploy)            # every plugin, before the core
 (cd ../../plugins/webhooks && wrangler deploy)
 wrangler d1 migrations apply DB --remote                # always before deploying
@@ -164,6 +165,28 @@ Anyone with the link sees that project's live tasks read-only, without signing i
 - **Audit:** turning a link on or off and creating a new one are in the workspace's audit log.
 
 ## Upgrades
+
+**Upgrading to feature 008 (files):** create the attachments bucket once before deploying. The
+Worker refuses to start without it:
+
+```bash
+cd apps/server
+wrangler r2 bucket create ppm-attachments
+```
+
+Migration `0014` adds the file tables. Migration `0015` rebuilds the audit log to accept the
+Admin → Files actions, copying every row.
+
+**Upgrading to feature 015 (backups):** create the backup queues and bucket once before deploying:
+
+```bash
+cd apps/server
+wrangler queues create ppm-backups
+wrangler queues create ppm-backups-dlq
+wrangler r2 bucket create ppm-backups
+```
+
+Migrations `0012` and `0013` add the backup records. The first backup runs at the next 03:17 UTC.
 
 **Upgrading to feature 012 (webhooks):** deploy the webhooks plugin once before deploying the
 core, which binds it:
