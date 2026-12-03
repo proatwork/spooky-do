@@ -1,4 +1,14 @@
 <!--
+Sync Impact Report (2026-12-03)
+- Version: 2.3.0 → 2.4.0 (MINOR: relaxes the CI gates; nothing built depends on the removed rule)
+- Modified: XI "Tests Are Part of Done" and "CI gates on every PR": browser tests run locally
+  with `pnpm test:e2e`, not in CI (owner, 2026-12-03). Rationale: the serial three-browser run
+  (one worker, one shared database) timed out in GitHub Actions
+- Added / removed sections: none
+- Templates: plan, spec and tasks templates need no change
+- Follow-up: none
+-->
+<!--
 Sync Impact Report (2026-12-01, feature 013)
 - Version: 2.2.1 → 2.3.0 (MINOR: relaxes Principle IX; nothing built depends on the removed rules)
 - Modified: IX "AI Through MCP, Not Inside the Product": the MCP server is a lean, Kaneo-style
@@ -333,7 +343,8 @@ integer ordering are the examples to avoid.
 - Authorization and isolation tests MUST NOT mock the database.
 - Event delivery MUST be tested end to end: change, outbox, Queue, plugin or webhook, then the
   API callback. The tests cover retries, the dead-letter queue and auto-disable.
-- Every user-facing flow MUST have an end-to-end browser test.
+- Every user-facing flow MUST have an end-to-end browser test. Browser tests run locally
+  (`pnpm test:e2e`), not in CI.
 - CI MUST enforce coverage thresholds for auth, permissions, the plugin runtime, the outbox,
   webhooks and search.
 
@@ -594,7 +605,7 @@ modules carry fewer bugs and free effort for the product itself.
   - OpenAPI drift check
   - plugin reference drift check
   - translation-key check
-  - runtime tests and browser tests
+  - runtime tests
   - coverage thresholds
   - the upgrade-from-previous-release test
 - **Commits:** conventional commits, with the pre-commit hooks mirroring the CI lint gate.
@@ -616,4 +627,4 @@ modules carry fewer bugs and free effort for the product itself.
   `cloudflare-platform-facts.md`. The platform limits cited here MUST be re-verified against
   Cloudflare's docs before any plan relies on a specific number.
 
-**Version**: 2.3.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-01
+**Version**: 2.4.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-03
