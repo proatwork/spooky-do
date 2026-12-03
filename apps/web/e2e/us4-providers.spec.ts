@@ -64,7 +64,7 @@ test("Google sign-in: write-only secret, test before enable, button, disable", a
   try {
     // Firefox aborts a goto that overlaps the app's own client-side navigation.
     await page.waitForLoadState("networkidle");
-    await page.goto("/admin/sign-in");
+    await page.goto("/settings/deployment/sign-in");
     const google = page.locator("section").filter({
       has: page.getByRole("heading", { name: "Google", level: 2 }),
     });

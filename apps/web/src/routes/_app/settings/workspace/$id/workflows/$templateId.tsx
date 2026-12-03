@@ -2,27 +2,27 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackIcon } from "../../../../../components/icons";
-import { Button } from "../../../../../components/ui/button";
-import { ErrorState, Skeleton } from "../../../../../components/ui/states";
-import { NewTemplateDialog } from "../../../../../components/workflows/NewTemplateDialog";
-import { TemplateEditor } from "../../../../../components/workflows/TemplateEditor";
-import { ApiError } from "../../../../../lib/api";
-import { useProjectAccess } from "../../../../../lib/me";
+import { BackIcon } from "../../../../../../components/icons";
+import { Button } from "../../../../../../components/ui/button";
+import { ErrorState, Skeleton } from "../../../../../../components/ui/states";
+import { NewTemplateDialog } from "../../../../../../components/workflows/NewTemplateDialog";
+import { TemplateEditor } from "../../../../../../components/workflows/TemplateEditor";
+import { ApiError } from "../../../../../../lib/api";
+import { useProjectAccess } from "../../../../../../lib/me";
 import {
   type Template,
   templateQuery,
   templatesQuery,
   useCreateTemplate,
   type WorkflowView,
-} from "../../../../../lib/workflows";
+} from "../../../../../../lib/workflows";
 
 /**
  * One template, seen from a workspace (contracts/ui-contract.md "Template editor"). Its Admins
  * edit the workspace's own templates; Members, archived workspaces and company templates get it
  * read-only, company ones with the notice and, for Admins, "Copy to this workspace".
  */
-export const Route = createFileRoute("/_app/workspace/$id/workflows/$templateId")({
+export const Route = createFileRoute("/_app/settings/workspace/$id/workflows/$templateId")({
   component: WorkspaceTemplatePage,
 });
 
@@ -37,7 +37,7 @@ function WorkspaceTemplatePage() {
 
   const back = (
     <Link
-      to="/workspace/$id/workflows"
+      to="/settings/workspace/$id/workflows"
       params={{ id }}
       className="inline-flex items-center gap-1 self-start text-sm text-muted hover:text-ink"
     >
@@ -74,7 +74,7 @@ function WorkspaceTemplatePage() {
         notice={
           isCompany ? <CompanyNotice view={view} template={template} canCopy={isAdmin} /> : null
         }
-        onDeleted={() => void navigate({ to: "/workspace/$id/workflows", params: { id } })}
+        onDeleted={() => void navigate({ to: "/settings/workspace/$id/workflows", params: { id } })}
       />
     </div>
   );
@@ -112,7 +112,7 @@ function CompanyNotice({
             onCreate={async (body) => {
               const created = await create(body);
               void navigate({
-                to: "/workspace/$id/workflows/$templateId",
+                to: "/settings/workspace/$id/workflows/$templateId",
                 params: { id: view.workspaceId, templateId: created.id },
               });
             }}

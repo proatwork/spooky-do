@@ -60,7 +60,7 @@ function UnsubscribePage() {
           <p role="status" className="text-sm text-ink">
             {t("unsubscribe.done")}
           </p>
-          <Link to="/profile" className="self-start text-sm text-accent underline">
+          <Link to="/settings/account" className="self-start text-sm text-accent underline">
             {t("unsubscribe.toProfile")}
           </Link>
         </>

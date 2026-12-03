@@ -92,7 +92,7 @@ cd apps/server && npx wrangler dev --test-scheduled --var EMAIL_API_BASE_URL:htt
 curl "http://localhost:8799/captured?to=you@example.com"      # what was sent to you
 ```
 
-Set up email in Admin → Email with provider Resend and any key. A digest scan runs on the minute
+Set up email in Settings → Deployment → Email with provider Resend and any key. A digest scan runs on the minute
 cron's every fifth minute; `time` is in milliseconds, so this runs one now:
 
 ```bash
@@ -117,7 +117,7 @@ cd apps/server && npx wrangler d1 execute DB --local --command "select * from co
 
 `pnpm dev` runs the core and every plugin Worker in one `wrangler dev` (`-c wrangler.jsonc -c
 ../../plugins/sample/wrangler.jsonc`), so the core's service bindings reach them and the
-`ppm-plugins` queue runs locally. Install the sample plugin from Workspace → Plugins, complete a
+`ppm-plugins` queue runs locally. Install the sample plugin from Settings → Workspace → Plugins, complete a
 task, and its delivery log shows the delivery. Retries and scheduled runs are woken by the minute
 cron; the sample's daily run is at 06:00 UTC:
 
@@ -132,7 +132,7 @@ harness). To write a plugin, start from `plugins/sample/README.md` and `docs/plu
 
 ## Webhooks locally (feature 012)
 
-`pnpm dev` also runs the webhooks plugin. Add a webhook in Workspace → Plugins → Webhooks. The
+`pnpm dev` also runs the webhooks plugin. Add a webhook in Settings → Workspace → Plugins → Webhooks. The
 address must be public `https`: localhost and private addresses are refused. To receive on your
 machine, run a Cloudflare Tunnel (`cloudflared tunnel --url http://localhost:3000`) and use the
 `https://….trycloudflare.com` address it prints. "Send test event" answers at once. Real events
@@ -179,8 +179,14 @@ it doesn't need `.dev.vars`.
 
 ## Before committing
 
-The pre-commit hook (`.githooks/`, set up by `pnpm install`) runs only `pnpm check`. CI runs the
-rest, so run it yourself first:
+Husky (`.husky/`, set up by `pnpm install`) runs two hooks:
+
+- **pre-commit:** `pnpm check`, `pnpm typecheck` and `pnpm i18n:check`.
+- **pre-push:** the Kysely types, OpenAPI and plugin reference drift checks, then `pnpm test`
+  (about 2 minutes).
+
+The hooks run with the `node` and `pnpm` on your shell's `PATH`, which must be Node 24 or later.
+CI runs the same checks again, with coverage thresholds. To run them yourself:
 
 ```bash
 pnpm check && pnpm typecheck && pnpm i18n:check && pnpm openapi:check && pnpm test

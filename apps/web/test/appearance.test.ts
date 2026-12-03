@@ -83,7 +83,7 @@ describe("applying an appearance", () => {
       user: { appearance: { theme: "auto", accent: "blue" } },
       workspaces: [],
     } as never);
-    await setAppearance({ theme: "light" }, { queryClient, source: "menu" });
+    await setAppearance({ theme: "light" }, { queryClient, source: "sidebar" });
     expect(
       (queryClient.getQueryData(meQuery.queryKey) as { user: { appearance: unknown } }).user
         .appearance,
@@ -105,11 +105,11 @@ describe("a failed save (FR-018)", () => {
 
   it("clears the error on the next successful change", async () => {
     mockFetch({ "PATCH /api/me": () => json({ code: "INTERNAL_ERROR", message: "x" }, 500) });
-    await setAppearance({ accent: "rose" }, { queryClient: newQueryClient(), source: "menu" });
-    expect(getAppearanceState().failed).toBe("menu");
+    await setAppearance({ accent: "rose" }, { queryClient: newQueryClient(), source: "sidebar" });
+    expect(getAppearanceState().failed).toBe("sidebar");
 
     mockFetch({ "PATCH /api/me": (body) => json({ user: { appearance: ok(body) } }) });
-    await setAppearance({ accent: "teal" }, { queryClient: newQueryClient(), source: "menu" });
+    await setAppearance({ accent: "teal" }, { queryClient: newQueryClient(), source: "sidebar" });
     expect(getAppearanceState().failed).toBeNull();
   });
 
@@ -143,7 +143,7 @@ describe("answers arriving out of order", () => {
       "PATCH /api/me": (body) => ("theme" in (body as object) ? dark.promise : rose.promise),
     });
     const queryClient = newQueryClient();
-    const first = setAppearance({ theme: "dark" }, { queryClient, source: "menu" });
+    const first = setAppearance({ theme: "dark" }, { queryClient, source: "sidebar" });
     const second = setAppearance({ accent: "rose" }, { queryClient, source: "profile" });
 
     rose.release(json({ code: "INTERNAL_ERROR", message: "x" }, 500));

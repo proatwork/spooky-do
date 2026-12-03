@@ -2,14 +2,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../../components/ui/button";
-import { ErrorText, Field } from "../../../components/ui/field";
-import { PageHeader } from "../../../components/ui/page-header";
-import { RadioCards } from "../../../components/ui/radio-cards";
-import { SettingsSection } from "../../../components/ui/settings-section";
-import { ErrorState, Skeleton } from "../../../components/ui/states";
-import { ApiError } from "../../../lib/api";
-import { formatBytes, formatDateTime } from "../../../lib/format";
+import { Button } from "../../../../components/ui/button";
+import { ErrorText, Field } from "../../../../components/ui/field";
+import { PageHeader } from "../../../../components/ui/page-header";
+import { RadioCards } from "../../../../components/ui/radio-cards";
+import { SettingsSection } from "../../../../components/ui/settings-section";
+import { ErrorState, Skeleton } from "../../../../components/ui/states";
+import { ApiError } from "../../../../lib/api";
+import { formatBytes, formatDateTime } from "../../../../lib/format";
 import {
   type BucketFields,
   GB,
@@ -19,13 +19,13 @@ import {
   saveStorage,
   storageSettingsQuery,
   testStorage,
-} from "../../../lib/storage";
+} from "../../../../lib/storage";
 
 /**
- * /admin/files: where new files go, a bucket's "Test connection", replaced buckets, and the
+ * /settings/deployment/files: where new files go, a bucket's "Test connection", replaced buckets, and the
  * built-in limits (feature 008 User Story 8, FR-025, FR-026). Deployment admins only.
  */
-export const Route = createFileRoute("/_app/admin/files")({
+export const Route = createFileRoute("/_app/settings/deployment/files")({
   component: AdminFilesPage,
 });
 

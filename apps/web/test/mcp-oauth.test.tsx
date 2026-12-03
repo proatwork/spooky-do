@@ -249,7 +249,7 @@ describe("Profile → Connected apps", () => {
         },
       }),
     );
-    renderApp("/profile");
+    renderApp("/settings/account");
     return calls;
   }
 

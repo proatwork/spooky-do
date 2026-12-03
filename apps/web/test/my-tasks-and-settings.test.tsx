@@ -80,7 +80,7 @@ describe("notification settings", () => {
         },
       }),
     );
-    renderApp("/profile");
+    renderApp("/settings/account");
     const status = await screen.findByRole("switch", { name: "Status changes" });
     expect(screen.getAllByText("Always on")).toHaveLength(2);
     fireEvent.click(status);

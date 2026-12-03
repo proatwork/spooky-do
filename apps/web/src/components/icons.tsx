@@ -47,6 +47,7 @@ import {
   Pause,
   Plus,
   Rocket,
+  Search,
   Settings,
   SignalHigh,
   SignalLow,
@@ -94,6 +95,7 @@ export const ListIcon = icon(List);
 export const SubtasksIcon = icon(ListChecks);
 export const ActivityIcon = icon(Activity);
 export const ArchiveIcon = icon(Archive);
+export const SearchIcon = icon(Search);
 export const SettingsIcon = icon(Settings);
 export const UserIcon = icon(User);
 // Feature 006: the bell and following.

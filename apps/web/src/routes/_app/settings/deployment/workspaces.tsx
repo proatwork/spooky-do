@@ -2,18 +2,18 @@ import { type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-q
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AddMemberDialog } from "../../../components/admin/AddMemberDialog";
-import { WorkspaceNameDialog } from "../../../components/admin/WorkspaceNameDialog";
-import { Button } from "../../../components/ui/button";
-import { ConfirmDialog } from "../../../components/ui/confirm-dialog";
-import { PageHeader, SectionHeading } from "../../../components/ui/page-header";
-import { EmptyState, ErrorState, Skeleton } from "../../../components/ui/states";
-import { ApiError, api, unwrap } from "../../../lib/api";
-import { meQuery } from "../../../lib/me";
-import { type WorkspaceListItem, workspaceKeys, workspacesQuery } from "../../../lib/workspaces";
+import { AddMemberDialog } from "../../../../components/admin/AddMemberDialog";
+import { WorkspaceNameDialog } from "../../../../components/admin/WorkspaceNameDialog";
+import { Button } from "../../../../components/ui/button";
+import { ConfirmDialog } from "../../../../components/ui/confirm-dialog";
+import { PageHeader, SectionHeading } from "../../../../components/ui/page-header";
+import { EmptyState, ErrorState, Skeleton } from "../../../../components/ui/states";
+import { ApiError, api, unwrap } from "../../../../lib/api";
+import { meQuery } from "../../../../lib/me";
+import { type WorkspaceListItem, workspaceKeys, workspacesQuery } from "../../../../lib/workspaces";
 
-/** /admin/workspaces: create, rename, archive, restore and add members (FR-009). */
-export const Route = createFileRoute("/_app/admin/workspaces")({
+/** /settings/deployment/workspaces: create, rename, archive, restore and add members (FR-009). */
+export const Route = createFileRoute("/_app/settings/deployment/workspaces")({
   component: AdminWorkspacesPage,
 });
 

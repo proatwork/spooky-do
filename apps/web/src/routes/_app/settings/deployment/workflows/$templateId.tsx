@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { BackIcon } from "../../../../components/icons";
-import { ErrorState, Skeleton } from "../../../../components/ui/states";
-import { TemplateEditor } from "../../../../components/workflows/TemplateEditor";
-import { ApiError } from "../../../../lib/api";
-import { templateQuery, type WorkflowView } from "../../../../lib/workflows";
+import { BackIcon } from "../../../../../components/icons";
+import { ErrorState, Skeleton } from "../../../../../components/ui/states";
+import { TemplateEditor } from "../../../../../components/workflows/TemplateEditor";
+import { ApiError } from "../../../../../lib/api";
+import { templateQuery, type WorkflowView } from "../../../../../lib/workflows";
 
 /** A company template in Admin, edited with the workspaces' editor (spec US5 #1, FR-009). */
-export const Route = createFileRoute("/_app/admin/workflows/$templateId")({
+export const Route = createFileRoute("/_app/settings/deployment/workflows/$templateId")({
   component: AdminTemplatePage,
 });
 
@@ -23,7 +23,7 @@ function AdminTemplatePage() {
 
   const back = (
     <Link
-      to="/admin/workflows"
+      to="/settings/deployment/workflows"
       className="inline-flex items-center gap-1 self-start text-sm text-muted hover:text-ink"
     >
       <BackIcon />
@@ -54,7 +54,7 @@ function AdminTemplatePage() {
         template={template}
         editable
         headingLevel={1}
-        onDeleted={() => void navigate({ to: "/admin/workflows" })}
+        onDeleted={() => void navigate({ to: "/settings/deployment/workflows" })}
       />
     </div>
   );

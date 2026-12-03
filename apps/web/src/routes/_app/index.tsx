@@ -29,7 +29,7 @@ function NoWorkspace() {
       <EmptyState
         action={
           isAdmin ? (
-            <Link to="/admin/workspaces" className={buttonClass("primary")}>
+            <Link to="/settings/deployment/workspaces" className={buttonClass("primary")}>
               {t("landing.openAdmin")}
             </Link>
           ) : null

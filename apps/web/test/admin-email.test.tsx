@@ -6,7 +6,7 @@ import "../src/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Delivery, EmailSetup } from "../src/lib/email";
-import { Route as AdminEmailRoute } from "../src/routes/_app/admin/email";
+import { Route as AdminEmailRoute } from "../src/routes/_app/settings/deployment/email";
 import { callsTo, type Handlers, json, mockFetch, renderRoutes } from "./helpers";
 
 const NOT_SET_UP: EmailSetup = {

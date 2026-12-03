@@ -43,7 +43,7 @@ test("domains, auto-join and enforcement with its preview", async ({ page, brows
     await outsider.context.close();
 
     // The company domain.
-    await page.goto("/admin/domains");
+    await page.goto("/settings/deployment/domains");
     await page.getByRole("textbox", { name: "Company domains" }).fill(COMPANY_DOMAIN);
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
@@ -51,14 +51,15 @@ test("domains, auto-join and enforcement with its preview", async ({ page, brows
     // Auto-join for the workspace, with the no-email notice.
     await settledReload(page);
     await openWorkspace(page, outsider.workspaceName);
-    await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+    // Feature 016: an Admin's Settings link opens the workspace's General page.
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
     await page.getByLabel(/join this workspace automatically/).check();
     await page.getByLabel("Their role").selectOption("viewer");
     await page.getByRole("button", { name: "Save automatic joining" }).click();
     await expect(page.getByText(NO_EMAIL_AUTO_JOIN)).toBeVisible();
 
     // Enforcement: first the list of who gets blocked, and nothing changes until confirmed.
-    await page.goto("/admin/domains");
+    await page.goto("/settings/deployment/domains");
     await page.getByLabel(/Require company email domains/).check();
     await page.getByRole("button", { name: "Save" }).click();
     const dialog = page.getByRole("dialog");

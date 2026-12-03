@@ -25,7 +25,7 @@ const askForNew = (workspace: string) => `Ask ${ADMIN.name} or a ${workspace} ad
 
 /** Creates a workspace from the admin page and opens it. */
 async function createWorkspace(page: Page, name: string): Promise<string> {
-  await page.goto("/admin/workspaces");
+  await page.goto("/settings/deployment/workspaces");
   await page.getByRole("button", { name: "Create workspace" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Workspace name").fill(name);

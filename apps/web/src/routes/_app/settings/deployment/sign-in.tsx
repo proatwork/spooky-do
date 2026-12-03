@@ -1,15 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ProviderCard } from "../../../components/admin/ProviderCard";
-import { useProviderTest } from "../../../components/admin/useProviderTest";
-import { ErrorText } from "../../../components/ui/field";
-import { PageHeader } from "../../../components/ui/page-header";
-import { ErrorState, Skeleton } from "../../../components/ui/states";
-import { adminProvidersQuery } from "../../../lib/providers";
+import { ProviderCard } from "../../../../components/admin/ProviderCard";
+import { useProviderTest } from "../../../../components/admin/useProviderTest";
+import { ErrorText } from "../../../../components/ui/field";
+import { PageHeader } from "../../../../components/ui/page-header";
+import { ErrorState, Skeleton } from "../../../../components/ui/states";
+import { adminProvidersQuery } from "../../../../lib/providers";
 
-/** /admin/sign-in: Google and Microsoft sign-in settings (spec User Story 4, FR-017, FR-018). */
-export const Route = createFileRoute("/_app/admin/sign-in")({
+/** /settings/deployment/sign-in: Google and Microsoft sign-in settings (spec User Story 4, FR-017, FR-018). */
+export const Route = createFileRoute("/_app/settings/deployment/sign-in")({
   component: AdminSignInPage,
 });
 

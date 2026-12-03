@@ -4,6 +4,7 @@
  * A plain-text part and an HTML part with the same content; inline styles, no images.
  */
 import {
+  ACCOUNT_SETTINGS_PATH,
   type DigestFrequency,
   describeNotification,
   excerptText,
@@ -134,7 +135,7 @@ export function renderDigest(input: DigestInput): DigestEmail {
   const rest = input.total - input.items.length;
   const more = rest > 0 ? t("email.digest.more", { count: rest }) : null;
   const inboxUrl = `${input.appUrl}/inbox`;
-  const profileUrl = `${input.appUrl}/profile`;
+  const profileUrl = `${input.appUrl}${ACCOUNT_SETTINGS_PATH}`;
   const footer = t("email.digest.footer", { frequency: t(`email.digest.${input.frequency}`) });
   const deletedText = t("notifications.commentDeleted");
 

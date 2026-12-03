@@ -141,7 +141,7 @@ describe("renderDigest", () => {
     expect(text).toContain(
       "You get this weekly digest because it's on in your profile. Change how often or what it includes in your profile, or unsubscribe.",
     );
-    expect(text).toContain(`Your profile: ${APP_URL}/profile`);
+    expect(text).toContain(`Your profile: ${APP_URL}/settings/account`);
     expect(text).toContain(`Unsubscribe: ${UNSUBSCRIBE}`);
     expect(html).toContain(`href="${UNSUBSCRIBE}"`);
   });

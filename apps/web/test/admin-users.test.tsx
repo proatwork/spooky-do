@@ -6,7 +6,7 @@ import "../src/i18n";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminUser } from "../src/lib/admin-users";
-import { Route } from "../src/routes/_app/admin/users";
+import { Route } from "../src/routes/_app/settings/deployment/users";
 import { callsTo, type Handlers, json, mockFetch, renderRoutes } from "./helpers";
 
 const ANA: AdminUser = {

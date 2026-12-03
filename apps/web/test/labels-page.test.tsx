@@ -29,9 +29,11 @@ function handlers(role: string, labels: unknown[] = [BUG, UX], extra: Handlers =
 const table = () => screen.findByRole("table", { name: "Labels" });
 
 describe("Workspace → Labels", () => {
-  it("lists every label with its chip and task count, from the sidebar", async () => {
+  it("lists every label with its chip and task count, from Settings", async () => {
     mockFetch(handlers("member"));
     renderApp("/workspace/eng");
+    // Feature 016: Settings at the bottom of the sidebar, then Labels under the workspace heading.
+    fireEvent.click(await screen.findByRole("link", { name: "Settings" }));
     const nav = await screen.findByRole("navigation", { name: "Main" });
     fireEvent.click(await within(nav).findByRole("link", { name: "Labels" }));
     const rows = within(await table()).getAllByRole("row");
@@ -55,7 +57,7 @@ describe("Workspace → Labels", () => {
         [`PATCH ${LABELS_PATH}/l_bug`]: (body) => json({ label: { ...BUG, ...(body as object) } }),
       }),
     );
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     await table();
     fireEvent.click(screen.getByRole("button", { name: "Rename UX" }));
     const ux = screen.getByRole("textbox", { name: "New name for UX" });
@@ -83,7 +85,7 @@ describe("Workspace → Labels", () => {
 
   it("cancels the rename when focus leaves the field, saving nothing", async () => {
     const calls = mockFetch(handlers("member"));
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     await table();
     fireEvent.click(screen.getByRole("button", { name: "Rename Bug" }));
     const field = screen.getByRole("textbox", { name: "New name for Bug" });
@@ -104,7 +106,7 @@ describe("Workspace → Labels", () => {
           ),
       }),
     );
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     await table();
     fireEvent.click(screen.getByRole("button", { name: "Rename Bug" }));
     const field = screen.getByRole("textbox", { name: "New name for Bug" });
@@ -122,7 +124,7 @@ describe("Workspace → Labels", () => {
         [`PATCH ${LABELS_PATH}/l_bug`]: (body) => json({ label: { ...BUG, ...(body as object) } }),
       }),
     );
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     await table();
     fireEvent.click(screen.getByRole("button", { name: "Colour of Bug: Rose" }));
     const menu = await screen.findByRole("menu");
@@ -163,7 +165,7 @@ describe("Workspace → Labels", () => {
         },
       }),
     );
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     await table();
     fireEvent.click(screen.getByRole("button", { name: "Delete Bug" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete Bug?" });
@@ -179,7 +181,7 @@ describe("Workspace → Labels", () => {
 
   it("says one task in the singular", async () => {
     mockFetch(handlers("admin"));
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     await table();
     fireEvent.click(screen.getByRole("button", { name: "Delete UX" }));
     expect(
@@ -191,7 +193,7 @@ describe("Workspace → Labels", () => {
 
   it("gives Members rename and colour, but not Delete", async () => {
     mockFetch(handlers("member"));
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     await table();
     expect(screen.getByRole("button", { name: "Rename Bug" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Colour of Bug: Rose" })).toBeTruthy();
@@ -201,7 +203,7 @@ describe("Workspace → Labels", () => {
 
   it("lets Viewers read only", async () => {
     mockFetch(handlers("viewer"));
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     const rows = within(await table()).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(screen.queryByRole("button", { name: "New label" })).toBeNull();
@@ -213,7 +215,7 @@ describe("Workspace → Labels", () => {
 
   it("shows the empty state", async () => {
     mockFetch(handlers("viewer", []));
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     expect(
       await screen.findByText("No labels yet. Add them from any task, or create one here."),
     ).toBeTruthy();
@@ -235,7 +237,7 @@ describe("Workspace → Labels", () => {
         },
       }),
     );
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     fireEvent.click(await screen.findByRole("button", { name: "New label" }));
     const dialog = await screen.findByRole("dialog", { name: "New label" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Create label" }));
@@ -261,7 +263,7 @@ describe("Workspace → Labels", () => {
         [`POST ${LABELS_PATH}`]: () => json({ code: "LABEL_LIMIT", message: limit }, 409),
       }),
     );
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     fireEvent.click(await screen.findByRole("button", { name: "New label" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Docs" } });
@@ -277,7 +279,7 @@ describe("Workspace → Labels", () => {
       taskCount: 0,
     }));
     mockFetch(handlers("member", many));
-    renderApp("/workspace/eng/labels");
+    renderApp("/settings/workspace/eng/labels");
     await table();
     const button = screen.getByRole("button", { name: "New label" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);

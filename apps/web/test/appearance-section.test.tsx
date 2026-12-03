@@ -28,7 +28,7 @@ function profile(patch: (body: unknown) => Response | Promise<Response>) {
     "GET /api/setup/providers": () => json([]),
     "PATCH /api/me": patch,
   });
-  return renderApp("/profile");
+  return renderApp("/settings/account");
 }
 
 const saved = (body: unknown) =>

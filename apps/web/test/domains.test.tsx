@@ -6,7 +6,7 @@ import "../src/i18n";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { needsPreview, parseDomainList } from "../src/lib/domains";
-import { Route } from "../src/routes/_app/admin/domains";
+import { Route } from "../src/routes/_app/settings/deployment/domains";
 import { callsTo, type Handlers, json, mockFetch, renderRoutes } from "./helpers";
 
 const ACME = { companyDomains: ["acme.com"], requireCompanyDomains: false };

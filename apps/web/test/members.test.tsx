@@ -56,7 +56,7 @@ describe("members page", () => {
     const calls = setup("admin", {
       "DELETE /api/workspaces/hr/members/u2": () => json(null, 204),
     });
-    renderApp("/workspace/hr/members");
+    renderApp("/settings/workspace/hr/members");
     fireEvent.click((await rowOf("Bo Li")).getByRole("button", { name: "Remove" }));
 
     const dialog = within(await screen.findByRole("dialog"));
@@ -71,7 +71,7 @@ describe("members page", () => {
 
   it("offers no Remove on the admin's own row", async () => {
     setup("admin");
-    renderApp("/workspace/hr/members");
+    renderApp("/settings/workspace/hr/members");
     expect((await rowOf("Ana Pop (you)")).queryByRole("button", { name: "Remove" })).toBeNull();
   });
 
@@ -79,7 +79,7 @@ describe("members page", () => {
     const calls = setup("admin", {
       "PATCH /api/workspaces/hr/members/u2": () => json({ member: {} }),
     });
-    renderApp("/workspace/hr/members");
+    renderApp("/settings/workspace/hr/members");
     fireEvent.change((await rowOf("Bo Li")).getByLabelText("Role of Bo Li"), {
       target: { value: "viewer" },
     });
@@ -95,7 +95,7 @@ describe("members page", () => {
       "PATCH /api/workspaces/hr/members/u1": () =>
         json({ code: "LAST_WORKSPACE_ADMIN", message: LAST_ADMIN }, 409),
     });
-    renderApp("/workspace/hr/members");
+    renderApp("/settings/workspace/hr/members");
     fireEvent.change((await rowOf("Ana Pop (you)")).getByLabelText("Role of Ana Pop"), {
       target: { value: "member" },
     });
@@ -112,7 +112,7 @@ describe("members page", () => {
         return json(null, 204);
       },
     });
-    const { router } = renderApp("/workspace/hr/members");
+    const { router } = renderApp("/settings/workspace/hr/members");
     expect(await screen.findByText("Bo Li")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
     expect(screen.queryByLabelText("Role of Bo Li")).toBeNull();
@@ -131,7 +131,7 @@ describe("members page", () => {
     setup("admin", {
       "GET /api/workspaces/hr/members": () => json([member("u2", "Bo Li", "admin")]),
     });
-    renderApp("/workspace/hr/members");
+    renderApp("/settings/workspace/hr/members");
     expect(await screen.findByText("Bo Li")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Leave workspace" })).toBeNull();
   });
@@ -144,7 +144,7 @@ describe("members page", () => {
           { ...member("r1", "Sample", "member"), email: "r1@robots.invalid", robot: true },
         ]),
     });
-    renderApp("/workspace/hr/members");
+    renderApp("/settings/workspace/hr/members");
     const row = await rowOf("Sample (Plugin)");
     expect(row.queryByText("r1@robots.invalid")).toBeNull();
     expect(row.queryByRole("combobox")).toBeNull();
@@ -155,11 +155,12 @@ describe("members page", () => {
 });
 
 describe("workspace settings", () => {
-  it("shows Settings and Audit log tabs to admins only", async () => {
+  it("shows General and Audit log to admins only (feature 016 FR-010)", async () => {
     setup("member");
-    renderApp("/workspace/hr");
+    renderApp("/settings/workspace/hr/members");
     await screen.findByRole("heading", { level: 1, name: "HR" });
-    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+    await screen.findByRole("link", { name: "Members" });
+    expect(screen.queryByRole("link", { name: "General" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Audit log" })).toBeNull();
   });
 
@@ -181,8 +182,8 @@ describe("workspace settings", () => {
         });
       },
     });
-    renderApp("/workspace/hr/settings");
-    expect(await screen.findByRole("link", { name: "Settings" })).toBeTruthy();
+    renderApp("/settings/workspace/hr/general");
+    expect(await screen.findByRole("link", { name: "General" })).toBeTruthy();
     const role = (await screen.findByLabelText("Their role")) as HTMLSelectElement;
     expect([...role.options].map((o) => o.value)).toEqual(["member", "viewer"]);
     expect(role.disabled).toBe(true);
@@ -204,7 +205,7 @@ describe("workspace settings", () => {
 
   it("gives non-admins the not-found sentence", async () => {
     setup("member");
-    renderApp("/workspace/hr/settings");
+    renderApp("/settings/workspace/hr/general");
     expect(
       await screen.findByText(
         "We couldn't find that. It may not exist, or you may not have access to it.",

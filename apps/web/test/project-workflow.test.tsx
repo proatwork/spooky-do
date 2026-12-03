@@ -122,7 +122,7 @@ describe("Project settings → Workflow", () => {
     const s = await section();
     expect(s.querySelector("p.text-ink")?.textContent).toBe("Uses the Starter workflow.");
     expect(within(s).getByRole("link", { name: "Starter" }).getAttribute("href")).toBe(
-      "/workspace/eng/workflows/wft_starter",
+      "/settings/workspace/eng/workflows/wft_starter",
     );
     expect(within(s).queryByRole("button")).toBeNull();
   });

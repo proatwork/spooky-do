@@ -15,7 +15,7 @@ export const APPEARANCE_STORAGE_KEY = "ppm.appearance";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 /** Where a change was made, so its error shows next to it. */
-export type AppearanceSource = "profile" | "menu";
+export type AppearanceSource = "profile" | "sidebar";
 
 export interface AppearanceState {
   appearance: Appearance;

@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** /admin opens its first page. */
-export const Route = createFileRoute("/_app/admin/")({
+/** Bare /settings/deployment opens its first page. */
+export const Route = createFileRoute("/_app/settings/deployment/")({
   beforeLoad: () => {
-    throw redirect({ to: "/admin/workspaces" });
+    throw redirect({ to: "/settings/deployment/workspaces" });
   },
 });

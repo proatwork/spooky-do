@@ -106,7 +106,7 @@ test("read states, the unread filter and a deleted comment", async ({
 
 test("settings silence a type; mentions still arrive", async ({ page, browser }, testInfo) => {
   const { m, base, memberId, memberName } = await setup(page, browser, testInfo);
-  await settledGoto(m.page, "/profile");
+  await settledGoto(m.page, "/settings/account");
   await m.page.getByRole("switch", { name: "Status changes", exact: true }).click();
   await expect(
     m.page.getByRole("switch", { name: "Status changes", exact: true }),

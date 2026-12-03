@@ -33,7 +33,12 @@ async function choose(page: Page, group: "Theme" | "Accent", name: string) {
   const saved = page.waitForResponse(
     (r) => r.url().endsWith("/api/me") && r.request().method() === "PATCH",
   );
-  await page.getByRole("radiogroup", { name: group }).getByRole("radio", { name }).click();
+  // The account page's control; the sidebar's bottom row has a compact Theme switch too.
+  await page
+    .getByRole("main")
+    .getByRole("radiogroup", { name: group })
+    .getByRole("radio", { name })
+    .click();
   return saved;
 }
 
@@ -41,7 +46,7 @@ test("Dark and Teal chosen in one browser apply in another after sign-in", async
   browser,
 }, testInfo) => {
   const member = await newMember(browser, testInfo, "Look");
-  await settledGoto(member.page, "/profile");
+  await settledGoto(member.page, "/settings/account");
   expect((await choose(member.page, "Theme", "Dark")).status()).toBe(200);
   expect((await choose(member.page, "Accent", "Teal")).status()).toBe(200);
   expect(await attr(member.page, "data-theme")).toBe("dark");
@@ -61,7 +66,7 @@ test("no flash: the remembered appearance is painted before any API answers", as
 }, testInfo) => {
   const member = await newMember(browser, testInfo, "Flash");
   const { page } = member;
-  await settledGoto(page, "/profile");
+  await settledGoto(page, "/settings/account");
   await choose(page, "Theme", "Dark");
   await choose(page, "Accent", "Teal");
 
@@ -103,7 +108,7 @@ test("no flash: the remembered appearance is painted before any API answers", as
   }
 
   // A signed-in page in the same browser.
-  await firstPaint(page, "/profile");
+  await firstPaint(page, "/settings/account");
 
   // The sign-in page, in a signed-out browser that remembers the appearance.
   const origin = new URL(page.url()).origin;
@@ -129,7 +134,7 @@ test("no flash: the remembered appearance is painted before any API answers", as
 test("Auto follows the device without a reload", async ({ browser }, testInfo) => {
   const member = await newMember(browser, testInfo, "Auto");
   const { page } = member;
-  await settledGoto(page, "/profile");
+  await settledGoto(page, "/settings/account");
   await choose(page, "Theme", "Dark");
   await choose(page, "Theme", "Auto (match this device)");
 
@@ -145,7 +150,7 @@ test("a failed save goes back to the previous accent and says so", async ({
 }, testInfo) => {
   const member = await newMember(browser, testInfo, "Fail");
   const { page } = member;
-  await settledGoto(page, "/profile");
+  await settledGoto(page, "/settings/account");
   await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
   await page.route("**/api/me", (route) =>
     route.request().method() === "PATCH"

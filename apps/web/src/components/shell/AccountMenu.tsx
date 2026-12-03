@@ -1,16 +1,15 @@
 /**
- * The account menu at the bottom of the sidebar (feature 002 FR-005): Profile, the theme switch
- * and Sign out. Picking a theme here behaves exactly as on the profile (FR-018).
+ * The account menu (feature 002 FR-005, feature 016 FR-018): the avatar at the top of the sidebar.
+ * It names the person and their email, then "Account settings" and "Sign out". The theme moved to
+ * the sidebar's bottom row, and the deployment's pages to Settings.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { authApi } from "../../lib/api";
-import { setAppearance, useAppearance } from "../../lib/appearance";
 import { meQuery } from "../../lib/me";
-import { themeOptions, useThemeLabel } from "../profile/AppearanceSection";
 import { UserAvatar } from "../UserAvatar";
-import { Menu, MenuItem, MenuRadioGroup, MenuSeparator } from "../ui/menu";
+import { Menu, MenuGroup, MenuItem, MenuSeparator } from "../ui/menu";
 
 export const SIGN_IN_PATH = "/sign-in";
 const AVATAR_SIZE_PX = 28;
@@ -20,14 +19,12 @@ export function AccountMenu() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: me } = useQuery(meQuery);
-  const { appearance } = useAppearance();
-  const themeLabel = useThemeLabel();
   if (!me) return null;
 
   async function signOut() {
     // Clear the cache even if the request failed: the route guard then asks the server afresh,
     // so a session that is still valid shows up rather than a stale one. The remembered
-    // appearance stays (clarification 2026-11-27).
+    // appearance stays (feature 002 clarification 2026-11-27).
     await authApi.signOut().catch(() => undefined);
     queryClient.clear();
     await navigate({ to: SIGN_IN_PATH });
@@ -36,31 +33,31 @@ export function AccountMenu() {
   return (
     <Menu
       label={t("userMenu.label")}
-      side="top"
-      triggerClassName="w-full px-2"
+      align="end"
+      triggerClassName="shrink-0 px-1"
+      // Its name is the initials it shows (if no photo), then "Account menu" (WCAG 2.5.3).
       trigger={
-        <>
-          <UserAvatar name={me.user.name} image={me.user.image} size={AVATAR_SIZE_PX} />
-          <span className="min-w-0 flex-1 truncate text-left" title={me.user.name}>
-            {me.user.name}
-          </span>
-        </>
+        <UserAvatar
+          name={me.user.name}
+          image={me.user.image}
+          size={AVATAR_SIZE_PX}
+          decorative={false}
+        />
       }
     >
-      <MenuItem onClick={() => navigate({ to: "/profile" })}>{t("common.profile")}</MenuItem>
+      <MenuGroup
+        label={
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-sm font-semibold text-ink">{me.user.name}</span>
+            <span className="truncate font-normal">{me.user.email}</span>
+          </span>
+        }
+      >
+        <MenuItem onClick={() => navigate({ to: "/settings/account" })}>
+          {t("settings.accountSettings")}
+        </MenuItem>
+      </MenuGroup>
       <MenuSeparator />
-      {/* While a new password is required, the server refuses everything else, PATCH /me included. */}
-      {me.user.mustChangePassword ? null : (
-        <>
-          <MenuRadioGroup
-            label={t("appearance.themeLabel")}
-            value={appearance.theme}
-            onValueChange={(theme) => setAppearance({ theme }, { queryClient, source: "menu" })}
-            options={themeOptions(themeLabel)}
-          />
-          <MenuSeparator />
-        </>
-      )}
       <MenuItem onClick={signOut}>{t("common.signOut")}</MenuItem>
     </Menu>
   );

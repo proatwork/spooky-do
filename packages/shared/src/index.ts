@@ -1,3 +1,4 @@
+export * from "./app-paths";
 export * from "./appearance";
 export * from "./attachments";
 export * from "./comments";

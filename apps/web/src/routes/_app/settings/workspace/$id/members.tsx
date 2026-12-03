@@ -1,19 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { InviteDialog } from "../../../../components/InviteDialog";
-import { Button } from "../../../../components/ui/button";
-import { SectionHeading } from "../../../../components/ui/page-header";
-import { LeaveWorkspace } from "../../../../components/workspace/LeaveWorkspace";
-import { MemberList } from "../../../../components/workspace/MemberList";
-import { PendingInvitations } from "../../../../components/workspace/PendingInvitations";
-import { useWorkspace } from "../../../../lib/me";
+import { InviteDialog } from "../../../../../components/InviteDialog";
+import { Button } from "../../../../../components/ui/button";
+import { SectionHeading } from "../../../../../components/ui/page-header";
+import { LeaveWorkspace } from "../../../../../components/workspace/LeaveWorkspace";
+import { MemberList } from "../../../../../components/workspace/MemberList";
+import { PendingInvitations } from "../../../../../components/workspace/PendingInvitations";
+import { useWorkspace } from "../../../../../lib/me";
 
 /**
  * Members, and for admins the invite button, role and remove controls and pending invitations
  * (FR-010, FR-011, spec User Story 6). Anyone in the workspace can leave it.
  */
-export const Route = createFileRoute("/_app/workspace/$id/members")({
+export const Route = createFileRoute("/_app/settings/workspace/$id/members")({
   component: MembersPage,
 });
 

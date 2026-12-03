@@ -1,6 +1,7 @@
 /** The signed-in person (spec FR-008b, contracts/http-api.md "Me and avatars"). Extended by US2 and US4. */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
+  ACCOUNT_SETTINGS_PATH,
   type Appearance,
   accentSchema,
   DIGEST_FREQUENCIES,
@@ -153,8 +154,8 @@ const linkRoute = createRoute({
   },
 });
 
-/** Where the profile page lives; linking returns there. */
-const PROFILE_PATH = "/profile";
+/** Where the account page lives (feature 016); linking returns there. */
+const PROFILE_PATH = ACCOUNT_SETTINGS_PATH;
 
 /** Feature 007 contracts/http-api.md "DigestSettings". */
 const DigestSettingsSchema = z

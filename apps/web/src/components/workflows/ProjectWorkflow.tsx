@@ -51,7 +51,7 @@ export function ProjectWorkflow({
           <>
             {before}
             <Link
-              to="/workspace/$id/workflows/$templateId"
+              to="/settings/workspace/$id/workflows/$templateId"
               params={{ id: workspaceId, templateId: template.id }}
               className="font-medium underline underline-offset-2"
             >

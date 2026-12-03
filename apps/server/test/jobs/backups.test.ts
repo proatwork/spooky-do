@@ -162,6 +162,8 @@ describe("a backup", () => {
     expect(to).not.toContain(banned.email);
     expect(email.sent[0]?.subject).toMatch(/backup failed$/);
     expect(email.sent[0]?.text).toContain("didn't finish: R2 is down");
+    // Feature 016 FR-016: the link opens Settings → Deployment → Backups.
+    expect(email.sent[0]?.text).toContain("/settings/deployment/backups");
   });
 });
 

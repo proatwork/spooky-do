@@ -42,7 +42,7 @@ async function openMenu(name: string) {
 describe("Workspace → Workflows", () => {
   it("lists the templates as cards with badges, usage and columns, and the defaults", async () => {
     mockFetch(handlers());
-    renderApp("/workspace/eng/workflows");
+    renderApp("/settings/workspace/eng/workflows");
     expect(await screen.findByRole("link", { name: "Workflows" })).toBeTruthy();
     const list = await screen.findByRole("list", { name: "Templates" });
     const cards = within(list).getAllByRole("heading", { level: 3 });
@@ -84,7 +84,7 @@ describe("Workspace → Workflows", () => {
           json({ settings: { ...SETTINGS, ...(body as object) } }),
       }),
     );
-    renderApp("/workspace/eng/workflows");
+    renderApp("/settings/workspace/eng/workflows");
     fireEvent.change(await screen.findByLabelText("Default workflow"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("switch", { name: "Projects can have their own columns" }));
     fireEvent.click(screen.getByRole("button", { name: "Make default" }));
@@ -107,7 +107,7 @@ describe("Workspace → Workflows", () => {
         [`GET ${BASE}/wft_new`]: () => json({ template: created }),
       }),
     );
-    renderApp("/workspace/eng/workflows");
+    renderApp("/settings/workspace/eng/workflows");
     fireEvent.click(await screen.findByRole("button", { name: "New template" }));
     const dialog = await screen.findByRole("dialog");
     expect((within(dialog).getByLabelText("Start from") as HTMLSelectElement).value).toBe(
@@ -124,7 +124,7 @@ describe("Workspace → Workflows", () => {
 
   it("shows Members the templates without actions or settings", async () => {
     mockFetch(handlers("member"));
-    renderApp("/workspace/eng/workflows");
+    renderApp("/settings/workspace/eng/workflows");
     await screen.findByRole("list", { name: "Templates" });
     expect(screen.queryByRole("button", { name: "New template" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Make default" })).toBeNull();
@@ -149,7 +149,7 @@ describe("the template editor", () => {
       ],
     };
     mockFetch(handlers("admin", { [`GET ${TEAM_PATH}`]: () => json({ template: moving }) }));
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     const list = await screen.findByRole("list", { name: "Columns being removed" });
     expect(within(list).getByText("QA")).toBeTruthy();
     expect(within(list).getByText(`Moving tasks to ${TEAM_COLUMNS.at(-1)?.name}…`)).toBeTruthy();
@@ -164,7 +164,7 @@ describe("the template editor", () => {
           saved([todo, backlog, ...rest] as typeof TEAM_COLUMNS),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     await screen.findByRole("heading", { level: 2, name: "Team flow" });
     expect(screen.getByText("Used by 4 projects")).toBeTruthy();
 
@@ -192,7 +192,7 @@ describe("the template editor", () => {
         [`PATCH ${TEAM_PATH}/columns/c_done`]: () => saved(TEAM_COLUMNS, 5),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     await openMenu("Actions for To Do");
     fireEvent.click(await screen.findByRole("menuitem", { name: "Move up" }));
     await openMenu("Actions for Done");
@@ -213,7 +213,7 @@ describe("the template editor", () => {
 
   it("disables Move up on the first column and Move down on the last", async () => {
     mockFetch(handlers());
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     await openMenu("Actions for Backlog");
     expect(
       (await screen.findByRole("menuitem", { name: "Move up" })).getAttribute("aria-disabled"),
@@ -229,7 +229,7 @@ describe("the template editor", () => {
     const calls = mockFetch(
       handlers("admin", { [`PATCH ${TEAM_PATH}/columns/c_backlog`]: () => saved() }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     const handle = await screen.findByRole("button", { name: "Reorder Backlog" });
     expect(handle.getAttribute("aria-roledescription")).toBe("sortable");
     handle.focus();
@@ -252,7 +252,7 @@ describe("the template editor", () => {
         [`PATCH ${TEAM_PATH}`]: () => json({ template: { ...TEAM, name: "Delivery", version: 4 } }),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     fireEvent.click(await screen.findByRole("button", { name: "Rename" }));
     let field = screen.getByLabelText("Workflow name");
     fireEvent.change(field, { target: { value: "Scratch" } });
@@ -278,7 +278,7 @@ describe("the template editor", () => {
     const calls = mockFetch(
       handlers("admin", { [`PATCH ${TEAM_PATH}/columns/c_review`]: () => saved() }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     const name = await screen.findByLabelText("Name of column 3");
     fireEvent.change(name, { target: { value: "In review " } });
     fireEvent.keyDown(name, { key: "Enter" });
@@ -301,7 +301,7 @@ describe("the template editor", () => {
         [`PATCH ${TEAM_PATH}/columns/c_review`]: () => saved(),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     fireEvent.change(await screen.findByLabelText("Category of Review"), {
       target: { value: "done" },
     });
@@ -327,7 +327,7 @@ describe("the template editor", () => {
           json({ tasks: 1, projects: 1, crossesDone: true }),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     fireEvent.change(await screen.findByLabelText("Category of Done"), {
       target: { value: "todo" },
     });
@@ -343,7 +343,7 @@ describe("the template editor", () => {
     const calls = mockFetch(
       handlers("admin", { [`PATCH ${TEAM_PATH}/columns/c_todo`]: () => saved() }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     fireEvent.change(await screen.findByLabelText("Category of To Do"), {
       target: { value: "in_progress" },
     });
@@ -365,7 +365,7 @@ describe("the template editor", () => {
           saved(TEAM_COLUMNS.filter((c) => c.id !== "c_review")),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     await openMenu("Actions for Review");
     fireEvent.click(await screen.findByRole("menuitem", { name: "Remove column" }));
     const dialog = await screen.findByRole("dialog", { name: "Remove Review" });
@@ -392,7 +392,7 @@ describe("the template editor", () => {
         [`DELETE ${TEAM_PATH}/columns/c_backlog`]: () => saved(TEAM_COLUMNS.slice(1)),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     await openMenu("Actions for Backlog");
     fireEvent.click(await screen.findByRole("menuitem", { name: "Remove column" }));
     const dialog = await screen.findByRole("dialog");
@@ -422,7 +422,7 @@ describe("the template editor", () => {
           ),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     await openMenu("Actions for Review");
     fireEvent.click(await screen.findByRole("menuitem", { name: "Remove column" }));
     const dialog = await screen.findByRole("dialog");
@@ -453,7 +453,7 @@ describe("the template editor", () => {
           ),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     await openMenu("Icon of To Do: Circle");
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "Star" }));
     const notice = await screen.findByText(
@@ -473,7 +473,7 @@ describe("the template editor", () => {
     const calls = mockFetch(
       handlers("admin", { [`POST ${TEAM_PATH}/columns`]: () => saved(added) }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     fireEvent.click(await screen.findByRole("button", { name: "Add column" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "QA" } });
@@ -502,14 +502,14 @@ describe("the template editor", () => {
           json({ template: { ...TEAM, id: "wft_one", columns: TEAM_COLUMNS.slice(0, 1) } }),
       }),
     );
-    const { router } = renderApp("/workspace/eng/workflows/wft_team");
+    const { router } = renderApp("/settings/workspace/eng/workflows/wft_team");
     const add = await screen.findByRole("button", { name: "Add column" });
     expect((add as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("A workflow can have up to 20 columns.")).toBeTruthy();
 
     await act(() =>
       router.navigate({
-        to: "/workspace/$id/workflows/$templateId",
+        to: "/settings/workspace/$id/workflows/$templateId",
         params: { id: "eng", templateId: "wft_one" },
       }),
     );
@@ -542,7 +542,7 @@ describe("the template editor", () => {
           ),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     fireEvent.click(await screen.findByRole("button", { name: "Delete template" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete Team flow?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete template" }));
@@ -557,7 +557,7 @@ describe("the template editor", () => {
 
   it("deletes an unused template and goes back to the list", async () => {
     const calls = mockFetch(handlers("admin", { [`DELETE ${TEAM_PATH}`]: () => json(null, 204) }));
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     fireEvent.click(await screen.findByRole("button", { name: "Delete template" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete template" }));
@@ -567,7 +567,7 @@ describe("the template editor", () => {
 
   it("shows Members the columns as text, without controls", async () => {
     mockFetch(handlers("member"));
-    renderApp("/workspace/eng/workflows/wft_team");
+    renderApp("/settings/workspace/eng/workflows/wft_team");
     await screen.findByRole("heading", { level: 2, name: "Team flow" });
     expect(screen.getByText("To do, Blue")).toBeTruthy();
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
@@ -586,7 +586,7 @@ describe("the template editor", () => {
         [`GET ${BASE}/wft_copy`]: () => json({ template: copy }),
       }),
     );
-    renderApp("/workspace/eng/workflows/wft_starter");
+    renderApp("/settings/workspace/eng/workflows/wft_starter");
     expect(
       await screen.findByText(
         "Only deployment admins can change this template. Copy it to change your own version.",

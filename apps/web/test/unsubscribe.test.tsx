@@ -49,7 +49,7 @@ describe("/unsubscribe/$token", () => {
     // The button is gone, so focus moves to the answer.
     await waitFor(() => expect(document.activeElement?.textContent).toBe("You're unsubscribed"));
     expect(screen.getByRole("link", { name: "Go to your profile" }).getAttribute("href")).toBe(
-      "/profile",
+      "/settings/account",
     );
   });
 

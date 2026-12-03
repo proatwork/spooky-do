@@ -10,10 +10,16 @@ export function UserAvatar({
   name,
   image,
   size = 32,
+  decorative = true,
 }: {
   name: string;
   image: string | null;
   size?: number;
+  /**
+   * False when the initials are a control's only visible text (the account menu, feature 016):
+   * they then stay in its accessible name, as WCAG 2.5.3 asks.
+   */
+  decorative?: boolean;
 }) {
   const style = { width: size, height: size };
   if (image) {
@@ -21,7 +27,7 @@ export function UserAvatar({
   }
   return (
     <span
-      aria-hidden="true"
+      aria-hidden={decorative ? "true" : undefined}
       style={{ ...style, fontSize: size * 0.4 }}
       className="inline-flex items-center justify-center rounded-full bg-line font-semibold text-ink"
     >

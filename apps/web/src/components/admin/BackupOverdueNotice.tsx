@@ -16,7 +16,7 @@ export function BackupOverdueNotice({ now = Date.now() }: { now?: number }) {
   if (last !== null && now - last < BACKUP_OVERDUE_MS) return null;
   return (
     <p role="alert" className="mb-4 rounded-md border border-danger px-3 py-2 text-sm text-ink">
-      <Link to="/admin/backups" className="text-ink no-underline hover:underline">
+      <Link to="/settings/deployment/backups" className="text-ink no-underline hover:underline">
         {t("backups.overdue")}
       </Link>
     </p>

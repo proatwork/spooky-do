@@ -14,7 +14,7 @@ import {
   readProviderTestResult,
 } from "../src/lib/providers";
 import { goTo } from "../src/lib/redirect";
-import { Route as AdminSignInRoute } from "../src/routes/_app/admin/sign-in";
+import { Route as AdminSignInRoute } from "../src/routes/_app/settings/deployment/sign-in";
 import { Route as SignInRoute } from "../src/routes/sign-in";
 import { callsTo, type Handlers, json, mockFetch, renderRoutes } from "./helpers";
 

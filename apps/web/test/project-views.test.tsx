@@ -2,7 +2,7 @@
 import "../src/i18n";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SIDEBAR_GROUPS_KEY } from "../src/components/shell/WorkspaceNav";
+import { SIDEBAR_GROUPS_KEY } from "../src/components/shell/NavGroup";
 import { VIEW_KEY } from "../src/lib/projects";
 import { json, mockFetch, renderApp } from "./helpers";
 import { PROJECT, projectHandlers, task } from "./support/projects";
@@ -79,7 +79,7 @@ describe("list view", () => {
   });
 });
 
-describe("the sidebar's groups (feature 005 FR-017)", () => {
+describe("the sidebar's Projects group (feature 005 FR-017, feature 016 FR-003)", () => {
   const OTHER = { ...PROJECT, id: "p2", key: "HIR", name: "Hiring" };
   function serve(role = "member") {
     return mockFetch(
@@ -100,13 +100,13 @@ describe("the sidebar's groups (feature 005 FR-017)", () => {
   }
   const nav = () => screen.findByRole("navigation", { name: "Main" });
 
-  it("shows Overview and Projects, with the live projects by name and the current one marked", async () => {
+  it("shows Home and My tasks above Projects, with the live projects by name and the current one marked", async () => {
     serve();
     renderApp("/workspace/eng/p/ONB/board");
     const main = await nav();
-    const overview = await within(main).findByRole("button", { name: "Collapse Overview" });
-    expect(overview.getAttribute("aria-expanded")).toBe("true");
-    expect(within(main).getByRole("link", { name: "Home" })).toBeTruthy();
+    expect(within(main).queryByRole("button", { name: "Collapse Overview" })).toBeNull();
+    expect(await within(main).findByRole("link", { name: "Home" })).toBeTruthy();
+    expect(within(main).getByRole("link", { name: "My tasks" })).toBeTruthy();
     const projects = await within(main).findByRole("list", { name: "Projects" });
     await within(projects).findByRole("link", { name: "Hiring" });
     const links = within(projects).getAllByRole("link");
@@ -151,23 +151,25 @@ describe("the sidebar's groups (feature 005 FR-017)", () => {
     expect(expand.getAttribute("aria-expanded")).toBe("false");
     expect(within(main).queryByRole("list", { name: "Projects" })).toBeNull();
     expect(JSON.parse(localStorage.getItem(SIDEBAR_GROUPS_KEY) ?? "{}")).toEqual({
-      overview: false,
       projects: true,
+      account: false,
+      workspace: false,
+      deployment: false,
     });
     fireEvent.click(expand);
     expect(within(main).getByRole("list", { name: "Projects" })).toBeTruthy();
   });
 
-  it("starts with the groups as they were left", async () => {
-    localStorage.setItem(SIDEBAR_GROUPS_KEY, JSON.stringify({ overview: true, projects: false }));
+  it("starts with the group as it was left, also from before feature 016", async () => {
+    localStorage.setItem(SIDEBAR_GROUPS_KEY, JSON.stringify({ overview: true, projects: true }));
     serve();
     renderApp("/workspace/eng/p/ONB/board");
     const main = await nav();
-    expect(await within(main).findByRole("button", { name: "Expand Overview" })).toBeTruthy();
-    expect(within(main).queryByRole("link", { name: "Home" })).toBeNull();
+    expect(await within(main).findByRole("button", { name: "Expand Projects" })).toBeTruthy();
+    expect(within(main).getByRole("link", { name: "Home" })).toBeTruthy();
   });
 
-  it("lets the project list scroll on its own, under a fixed Overview", async () => {
+  it("lets the project list scroll on its own, under Home and My tasks", async () => {
     serve();
     renderApp("/workspace/eng/p/ONB/board");
     const projects = await within(await nav()).findByRole("list", { name: "Projects" });

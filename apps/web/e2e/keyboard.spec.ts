@@ -127,8 +127,10 @@ test("every 001 flow works from the keyboard alone, with a visible focus ring", 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: FIRST_WORKSPACE })).toBeVisible();
 
-  // Invite someone.
+  // Invite someone: Settings, then Members under the workspace heading (feature 016).
   const nav = page.getByRole("navigation", { name: "Main" });
+  await tabTo(page, page.getByRole("link", { name: "Settings", exact: true }));
+  await page.keyboard.press("Enter");
   await tabTo(page, nav.getByRole("link", { name: "Members" }));
   await page.keyboard.press("Enter");
   await tabTo(page, page.getByRole("button", { name: "Invite people" }));
@@ -160,7 +162,7 @@ test("every 001 flow works from the keyboard alone, with a visible focus ring", 
   // Save the profile, through the account menu.
   await tabTo(page, page.getByRole("button", { name: "Account menu" }));
   await page.keyboard.press("Enter");
-  await arrowTo(page, "Profile");
+  await arrowTo(page, "Account settings");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
   const position = page.getByLabel("Position (optional)");
@@ -172,7 +174,8 @@ test("every 001 flow works from the keyboard alone, with a visible focus ring", 
   await expect(page.getByText("Saved.")).toBeVisible();
 
   // Change the appearance with the arrow keys, then put it back.
-  const themes = page.getByRole("radiogroup", { name: "Theme" });
+  // The account page's own control; the sidebar's bottom row has a compact one too.
+  const themes = page.getByRole("main").getByRole("radiogroup", { name: "Theme" });
   const current = themes.getByRole("radio", { checked: true });
   await tabTo(page, current, true);
   await page.keyboard.press("ArrowLeft");
@@ -184,9 +187,7 @@ test("every 001 flow works from the keyboard alone, with a visible focus ring", 
     "true",
   );
 
-  // Search the admin's user list.
-  await tabTo(page, nav.getByRole("link", { name: "Admin" }));
-  await page.keyboard.press("Enter");
+  // Search the admin's user list, under Settings → Deployment.
   await tabTo(page, nav.getByRole("link", { name: "Users" }));
   await page.keyboard.press("Enter");
   await tabTo(page, page.getByLabel("Search people by name or email"));
@@ -442,7 +443,7 @@ test("Admin → Email and the digest choice work from the keyboard alone (featur
   test.setTimeout(LONG_FLOW_TIMEOUT_MS);
   await signIn(page, ADMIN.email, ADMIN.password);
   // email.spec.ts set email up earlier in this project; a test needs only a saved setup.
-  await settledGoto(page, "/admin/email");
+  await settledGoto(page, "/settings/deployment/email");
   const fromName = page.getByLabel("From name");
   await tabTo(page, fromName);
   await expectFocusRing(page);
@@ -459,7 +460,7 @@ test("Admin → Email and the digest choice work from the keyboard alone (featur
   ).toBeVisible();
 
   // Profile → Email digest: the radio group moves with the arrow keys and saves at once.
-  await settledGoto(page, "/profile");
+  await settledGoto(page, "/settings/account");
   const group = page.getByRole("radiogroup", { name: "Email digest" });
   const daily = group.getByRole("radio", { name: "Daily" });
   const weekly = group.getByRole("radio", { name: "Weekly" });

@@ -127,6 +127,8 @@ describe("Workspace → Plugins", () => {
   it("lists each plugin with its events, permissions as words and the sites it contacts", async () => {
     setup("member", { plugins: [SAMPLE, QUIET], installations: [] });
     renderApp("/workspace/eng");
+    // Feature 016: Settings at the bottom of the sidebar, then Plugins under the workspace heading.
+    fireEvent.click(await screen.findByRole("link", { name: "Settings" }));
     const nav = await screen.findByRole("navigation", { name: "Main" });
     fireEvent.click(await within(nav).findByRole("link", { name: "Plugins" }));
 
@@ -153,7 +155,7 @@ describe("Workspace → Plugins", () => {
 
   it("says when the deployment offers no plugins, leaving out ones it no longer binds", async () => {
     setup("admin", { plugins: [{ ...SAMPLE, available: false }], installations: [] });
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     expect(await screen.findByText("This deployment doesn't offer any plugins yet.")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Sample" })).toBeNull();
   });
@@ -172,7 +174,7 @@ describe("Workspace → Plugins", () => {
         },
       },
     );
-    const { queryClient } = renderApp("/workspace/eng/plugins");
+    const { queryClient } = renderApp("/settings/workspace/eng/plugins");
     queryClient.setQueryData(MEMBERS_KEY, []);
     fireEvent.click((await card("Sample")).getByRole("button", { name: "Install Sample" }));
 
@@ -206,7 +208,7 @@ describe("Workspace → Plugins", () => {
 
   it("leaves out the hosts sentence when a plugin contacts no site", async () => {
     setup("admin", { plugins: [QUIET], installations: [] });
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click((await card("Quiet")).getByRole("button", { name: "Install Quiet" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Install Quiet" }));
     expect(dialog.getByText("Quiet asks to: Read projects.")).toBeTruthy();
@@ -219,7 +221,7 @@ describe("Workspace → Plugins", () => {
       { plugins: [SAMPLE], installations: [INSTALLED] },
       { [`PATCH ${PI1_PATH}`]: () => json({ installation: INSTALLED }) },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click(
       (await card("Sample")).getByRole("button", { name: "Change settings for Sample" }),
     );
@@ -246,7 +248,7 @@ describe("Workspace → Plugins", () => {
       { plugins: [SAMPLE], installations: [INSTALLED] },
       { [`PATCH ${PI1_PATH}`]: () => json({ installation: INSTALLED }) },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click(
       (await card("Sample")).getByRole("button", { name: "Change settings for Sample" }),
     );
@@ -284,7 +286,7 @@ describe("Workspace → Plugins", () => {
           ),
       },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click((await card("Sample")).getByRole("button", { name: "Install Sample" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Install Sample" }));
     fireEvent.change(dialog.getByLabelText("Channel"), { target: { value: "#ops" } });
@@ -302,7 +304,7 @@ describe("Workspace → Plugins", () => {
       },
       { [`PATCH ${PI1_PATH}`]: () => json({ installation: INSTALLED }) },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     const sample = await card("Sample");
     expect(sample.getByRole("heading", { name: "Review new permissions" })).toBeTruthy();
     expect(
@@ -333,7 +335,7 @@ describe("Workspace → Plugins", () => {
         },
       ],
     });
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     const unavailable =
       "This plugin isn't available in this deployment any more. Uninstall it, or ask the deployment admin.";
     for (const name of ["Sample", "Gone"]) {
@@ -361,7 +363,7 @@ describe("Workspace → Plugins", () => {
         },
       },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click((await card("Sample")).getByRole("button", { name: "Uninstall Sample" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Uninstall Sample" }));
     expect(
@@ -402,7 +404,7 @@ describe("the delivery log", () => {
         ...extra,
       },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     return calls;
   }
 
@@ -477,7 +479,7 @@ describe("the delivery log", () => {
       { plugins: [SAMPLE], installations: [{ ...INSTALLED, counts: { failed: 0 } }] },
       { [`GET ${LOG_PATH}`]: () => json({ items: [], nextCursor: null }) },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     const sample = await card("Sample");
     expect(sample.queryByText(/deliveries failed/)).toBeNull();
     fireEvent.click(sample.getByRole("button", { name: "Delivery log for Sample" }));
@@ -494,7 +496,7 @@ describe.each(["member", "viewer"])("Plugins for a %s", (role) => {
       plugins: [SAMPLE, QUIET],
       installations: [{ ...INSTALLED, pendingScopes: ["labels:write"] }],
     });
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     const sample = await card("Sample");
     expect(sample.getByText("Installed")).toBeTruthy();
     expect(sample.getByText("Read tasks")).toBeTruthy();
@@ -526,7 +528,7 @@ describe("settingsBody", () => {
   it("links a select's error to it, and drops the error once it's changed", async () => {
     const required = { ...SAMPLE, settings: [{ ...SAMPLE.settings[2], required: true }] };
     setup("admin", { plugins: [required], installations: [] });
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click((await card("Sample")).getByRole("button", { name: "Install Sample" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Install Sample" }));
     fireEvent.click(dialog.getByRole("button", { name: "Install" }));
@@ -580,7 +582,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
 
   it("says when there are none, and offers to add one", async () => {
     setup("admin", { plugins: [WEBHOOKS], installations: [] });
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     const webhooks = await card("Webhooks");
     expect(
       webhooks.getByText(
@@ -605,7 +607,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
         },
       },
     );
-    const { queryClient } = renderApp("/workspace/eng/plugins");
+    const { queryClient } = renderApp("/settings/workspace/eng/plugins");
     queryClient.setQueryData(MEMBERS_KEY, []);
     fireEvent.click((await card("Webhooks")).getByRole("button", { name: "Add webhook" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Add webhook" }));
@@ -662,7 +664,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
 
   it("names a chosen project that's gone instead of showing its ID, and lets it be unticked", async () => {
     setup("admin", { plugins: [WEBHOOKS], installations: [{ ...HOOK, projectIds: ["gone"] }] });
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     const webhooks = await card("Webhooks");
     const row = within(
       (await webhooks.findByRole("heading", { name: "CI dashboard", level: 4 })).closest(
@@ -689,7 +691,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
           ),
       },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click((await card("Webhooks")).getByRole("button", { name: "Add webhook" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Add webhook" }));
     fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "Local" } });
@@ -711,7 +713,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
           json({ code: "INSTALLATION_LIMIT", message: "…", details: { max: 20 } }, 409),
       },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click((await card("Webhooks")).getByRole("button", { name: "Add webhook" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Add webhook" }));
     fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "One more" } });
@@ -733,7 +735,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
           json({ installation: HOOK, secrets: { secret: `${SECRET}2` } }),
       },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click(
       (await card("Webhooks")).getByRole("button", {
         name: "Regenerate “Signing secret” of CI dashboard",
@@ -772,7 +774,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
           }),
       },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click(
       (await card("Webhooks")).getByRole("button", { name: "Send a test event to CI dashboard" }),
     );
@@ -812,7 +814,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
         },
       },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click(
       (await card("Webhooks")).getByRole("button", { name: "Turn off CI dashboard" }),
     );
@@ -838,7 +840,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
       plugins: [WEBHOOKS],
       installations: [{ ...HOOK, status: "disabled", disabledReason: reason, disabledAt: 2 }],
     });
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     expect((await card("Webhooks")).getByText(text)).toBeTruthy();
   });
 
@@ -856,7 +858,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
           json({ delivery: delivery("d9", "pending") }),
       },
     );
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     fireEvent.click(
       (await card("Webhooks")).getByRole("button", { name: "Delivery log for CI dashboard" }),
     );
@@ -876,7 +878,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
       { plugins: [WEBHOOKS], installations: [HOOK] },
       { [`DELETE ${W1_PATH}`]: () => json(null, 204) },
     );
-    const { queryClient } = renderApp("/workspace/eng/plugins");
+    const { queryClient } = renderApp("/settings/workspace/eng/plugins");
     queryClient.setQueryData(MEMBERS_KEY, []);
     fireEvent.click((await card("Webhooks")).getByRole("button", { name: "Delete CI dashboard" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Delete CI dashboard" }));
@@ -891,7 +893,7 @@ describe("Webhooks: a plugin added more than once (feature 012)", () => {
       plugins: [WEBHOOKS],
       installations: [{ ...HOOK, settings: { url: { set: true }, secret: { set: true } } }],
     });
-    renderApp("/workspace/eng/plugins");
+    renderApp("/settings/workspace/eng/plugins");
     const webhooks = await card("Webhooks");
     expect(await webhooks.findByRole("heading", { name: "CI dashboard", level: 4 })).toBeTruthy();
     expect(webhooks.queryByText("Address")).toBeNull();

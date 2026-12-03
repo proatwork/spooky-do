@@ -5,7 +5,12 @@
  * claimed by the minute cron.
  */
 import type { PluginManifest } from "@ppm/plugin-kit";
-import { matchesCron, PLUGIN_ANSWER_MAX_LENGTH, PLUGIN_CALLS_IN_FLIGHT } from "@ppm/shared";
+import {
+  matchesCron,
+  PLUGIN_ANSWER_MAX_LENGTH,
+  PLUGIN_CALLS_IN_FLIGHT,
+  workspaceSettingsPath,
+} from "@ppm/shared";
 import { pluginDisabledEmail } from "../email/plugin-disabled";
 import { fromOf, senderForSetup } from "../email/sender";
 import { readConfig } from "../env";
@@ -190,7 +195,7 @@ export async function notifyDisabled(env: Env, disabled: readonly AutoDisabled[]
           item,
           name,
           workspace: r.workspaceName,
-          link: `${setup.app_url}/workspace/${encodeURIComponent(d.workspaceId)}/plugins`,
+          link: `${setup.app_url}${workspaceSettingsPath(d.workspaceId, "plugins")}`,
         });
         await sender
           .send({

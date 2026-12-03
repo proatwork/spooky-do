@@ -3,25 +3,25 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../../components/ui/button";
-import { ErrorText } from "../../../components/ui/field";
-import { PageHeader } from "../../../components/ui/page-header";
-import { EmptyState, ErrorState, Skeleton } from "../../../components/ui/states";
-import { ApiError } from "../../../lib/api";
+import { Button } from "../../../../components/ui/button";
+import { ErrorText } from "../../../../components/ui/field";
+import { PageHeader } from "../../../../components/ui/page-header";
+import { EmptyState, ErrorState, Skeleton } from "../../../../components/ui/states";
+import { ApiError } from "../../../../lib/api";
 import {
   type Backup,
   backupDownloadUrl,
   backupKeys,
   backupsQuery,
   startBackup,
-} from "../../../lib/backups";
-import { formatBytes, formatDateTime, formatNumber } from "../../../lib/format";
+} from "../../../../lib/backups";
+import { formatBytes, formatDateTime, formatNumber } from "../../../../lib/format";
 
 /**
- * /admin/backups (feature 015 User Story 3): the daily backups with their status, size and rows,
+ * /settings/deployment/backups (feature 015 User Story 3): the daily backups with their status, size and rows,
  * "Back up now", downloads, and the database's size against D1's limit.
  */
-export const Route = createFileRoute("/_app/admin/backups")({
+export const Route = createFileRoute("/_app/settings/deployment/backups")({
   component: AdminBackupsPage,
 });
 

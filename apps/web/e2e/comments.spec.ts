@@ -193,7 +193,7 @@ test("a mention is chosen with the keyboard and follows the person", async ({
   const mentionLink = activity(live).getByRole("link", { name: `@${anoukName}` });
   await expect(mentionLink).toHaveAttribute(
     "href",
-    `/workspace/${m.workspaceId}/members#member-${anoukMe.user.id}`,
+    `/settings/workspace/${m.workspaceId}/members#member-${anoukMe.user.id}`,
   );
 
   // 11. Nobody matches: it says so, and the text stays plain.

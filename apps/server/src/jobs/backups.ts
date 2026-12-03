@@ -13,6 +13,7 @@ import {
   BACKUP_KEEP_MONTHS,
   BACKUP_KEEP_NEWEST,
   BACKUP_STALLED_MS,
+  deploymentSettingsPath,
 } from "@ppm/shared";
 import { backupFailedEmail } from "../email/backup-failed";
 import { fromOf, senderForSetup } from "../email/sender";
@@ -238,7 +239,7 @@ export async function notifyBackupFailed(env: Env, backupId: string): Promise<vo
         appName: config.appName,
         time,
         reason: backup.error ?? "",
-        link: `${setup.app_url}/admin/backups`,
+        link: `${setup.app_url}${deploymentSettingsPath("backups")}`,
       });
       await sender
         .send({

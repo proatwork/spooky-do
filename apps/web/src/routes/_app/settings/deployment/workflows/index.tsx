@@ -2,13 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../../../components/ui/button";
-import { ErrorText } from "../../../../components/ui/field";
-import { PageHeader } from "../../../../components/ui/page-header";
-import { EmptyState, ErrorState, Skeleton } from "../../../../components/ui/states";
-import { NewTemplateDialog } from "../../../../components/workflows/NewTemplateDialog";
-import { TemplateCard } from "../../../../components/workflows/TemplateCard";
-import { ApiError } from "../../../../lib/api";
+import { Button } from "../../../../../components/ui/button";
+import { ErrorText } from "../../../../../components/ui/field";
+import { PageHeader } from "../../../../../components/ui/page-header";
+import { EmptyState, ErrorState, Skeleton } from "../../../../../components/ui/states";
+import { NewTemplateDialog } from "../../../../../components/workflows/NewTemplateDialog";
+import { TemplateCard } from "../../../../../components/workflows/TemplateCard";
+import { ApiError } from "../../../../../lib/api";
 import {
   setCompanyDefault,
   type Template,
@@ -16,13 +16,13 @@ import {
   useCreateTemplate,
   type WorkflowView,
   workflowKeys,
-} from "../../../../lib/workflows";
+} from "../../../../../lib/workflows";
 
 /**
  * Admin → Workflows (feature 009 User Story 5; contracts/ui-contract.md "Admin → Workflows"): the
  * company templates, the default first, with "New template" and "Make company default".
  */
-export const Route = createFileRoute("/_app/admin/workflows/")({
+export const Route = createFileRoute("/_app/settings/deployment/workflows/")({
   component: AdminWorkflowsPage,
 });
 
@@ -89,7 +89,7 @@ function AdminWorkflowsPage() {
                   isDefault={template.isCompanyDefault}
                   name={
                     <Link
-                      to="/admin/workflows/$templateId"
+                      to="/settings/deployment/workflows/$templateId"
                       params={{ templateId: template.id }}
                       className="underline-offset-2 hover:underline"
                     >
@@ -119,7 +119,7 @@ function AdminWorkflowsPage() {
             onCreate={async (body) => {
               const template = await create(body);
               void navigate({
-                to: "/admin/workflows/$templateId",
+                to: "/settings/deployment/workflows/$templateId",
                 params: { templateId: template.id },
               });
             }}

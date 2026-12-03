@@ -2,27 +2,27 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ResetPasswordDialog } from "../../../components/admin/ResetPasswordDialog";
-import { Button } from "../../../components/ui/button";
-import { ConfirmDialog } from "../../../components/ui/confirm-dialog";
-import { Field } from "../../../components/ui/field";
-import { PageHeader } from "../../../components/ui/page-header";
-import { EmptyState, ErrorState, Skeleton } from "../../../components/ui/states";
+import { ResetPasswordDialog } from "../../../../components/admin/ResetPasswordDialog";
+import { Button } from "../../../../components/ui/button";
+import { ConfirmDialog } from "../../../../components/ui/confirm-dialog";
+import { Field } from "../../../../components/ui/field";
+import { PageHeader } from "../../../../components/ui/page-header";
+import { EmptyState, ErrorState, Skeleton } from "../../../../components/ui/states";
 import {
   type AdminUser,
   adminUserKeys,
   adminUsersPagesQuery,
   USER_SEARCH_DEBOUNCE_MS,
-} from "../../../lib/admin-users";
-import { ApiError, api, unwrap } from "../../../lib/api";
-import { meQuery } from "../../../lib/me";
-import { useDebouncedValue } from "../../../lib/use-debounced-value";
+} from "../../../../lib/admin-users";
+import { ApiError, api, unwrap } from "../../../../lib/api";
+import { meQuery } from "../../../../lib/me";
+import { useDebouncedValue } from "../../../../lib/use-debounced-value";
 
 /**
- * /admin/users: every person, searchable and paged, with password reset, deactivation, ending
+ * /settings/deployment/users: every person, searchable and paged, with password reset, deactivation, ending
  * sessions and deployment-admin rights (spec User Stories 7 and 8, FR-022, FR-023).
  */
-export const Route = createFileRoute("/_app/admin/users")({
+export const Route = createFileRoute("/_app/settings/deployment/users")({
   component: AdminUsersPage,
 });
 

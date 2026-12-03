@@ -8,7 +8,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BackupOverdueNotice } from "../src/components/admin/BackupOverdueNotice";
 import type { Backup } from "../src/lib/backups";
-import { Route as AdminBackupsRoute } from "../src/routes/_app/admin/backups";
+import { Route as AdminBackupsRoute } from "../src/routes/_app/settings/deployment/backups";
 import { callsTo, type Handlers, json, mockFetch, renderRoutes } from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -40,9 +40,9 @@ function list(backups: Backup[], over: Record<string, unknown> = {}) {
 function page(handlers: Handlers) {
   const calls = mockFetch(handlers);
   renderRoutes(
-    { "/admin/backups": AdminBackupsRoute.options.component as never },
-    "/admin/backups",
-    { stubs: ["/admin/backups/overdue"] },
+    { "/settings/deployment/backups": AdminBackupsRoute.options.component as never },
+    "/settings/deployment/backups",
+    { stubs: ["/settings/deployment/backups/overdue"] },
   );
   return calls;
 }
@@ -114,15 +114,19 @@ describe("the overdue warning", () => {
   const notice = "No backup has completed in the last 2 days. Check Admin → Backups.";
   function show(lastCompleteAt: number | null, now: number) {
     mockFetch({ "GET /api/admin/backups": () => json(list([], { lastCompleteAt })) });
-    renderRoutes({ "/admin/x": () => <BackupOverdueNotice now={now} /> }, "/admin/x", {
-      stubs: ["/admin/backups"],
-    });
+    renderRoutes(
+      { "/settings/deployment/x": () => <BackupOverdueNotice now={now} /> },
+      "/settings/deployment/x",
+      {
+        stubs: ["/settings/deployment/backups"],
+      },
+    );
   }
 
   it("shows when no backup ever completed, linking to Backups", async () => {
     show(null, Date.now());
     const link = await screen.findByRole("link", { name: notice });
-    expect(link.getAttribute("href")).toBe("/admin/backups");
+    expect(link.getAttribute("href")).toBe("/settings/deployment/backups");
   });
 
   it("shows after 48 hours without a complete backup, and not before", async () => {

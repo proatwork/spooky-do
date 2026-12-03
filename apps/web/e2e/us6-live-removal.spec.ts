@@ -35,6 +35,7 @@ test("role change and removal show on the member's open screen within 5 s", asyn
 
   await settledReload(page);
   await openWorkspace(page, member.workspaceName);
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("navigation").getByRole("link", { name: "Members", exact: true }).click();
 
   // Role change.

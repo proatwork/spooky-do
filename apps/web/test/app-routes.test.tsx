@@ -108,13 +108,13 @@ describe("landing", () => {
 
 describe("admin section", () => {
   it("keeps people who aren't deployment admins out", async () => {
-    const router = renderApp("/admin/workspaces");
+    const router = renderApp("/settings/deployment/workspaces");
     expect(await heading("Engineering")).toBeTruthy();
     expect(router.state.location.pathname).toBe("/workspace/eng");
   });
 
   it("lists active and archived workspaces for a deployment admin", async () => {
-    renderApp("/admin", {
+    renderApp("/settings/deployment", {
       isDeploymentAdmin: true,
       handlers: {
         "GET /api/workspaces": (_, url) =>
@@ -129,8 +129,13 @@ describe("admin section", () => {
     expect(await screen.findByText("Old")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Restore" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Archive" })).toBeTruthy();
+    // Under Settings → Deployment; the workspace heading has its own Audit log link.
     for (const name of ["Workspaces", "Users", "Sign-in methods", "Company domains", "Audit log"]) {
-      expect(screen.getByRole("link", { name })).toBeTruthy();
+      expect(
+        screen
+          .getAllByRole("link", { name })
+          .some((l) => l.getAttribute("href")?.startsWith("/settings/deployment/")),
+      ).toBe(true);
     }
   });
 });
@@ -142,7 +147,7 @@ describe("admin workspaces page", () => {
   };
 
   it("archives a workspace only after the confirmation", async () => {
-    renderApp("/admin/workspaces", {
+    renderApp("/settings/deployment/workspaces", {
       isDeploymentAdmin: true,
       handlers: {
         ...listing,
@@ -167,7 +172,7 @@ describe("admin workspaces page", () => {
   });
 
   it("renames a workspace", async () => {
-    renderApp("/admin/workspaces", {
+    renderApp("/settings/deployment/workspaces", {
       isDeploymentAdmin: true,
       handlers: {
         ...listing,
@@ -189,7 +194,7 @@ describe("admin workspaces page", () => {
 
 describe("profile and password", () => {
   it("saves the name and position", async () => {
-    renderApp("/profile", {
+    renderApp("/settings/account", {
       handlers: { "PATCH /api/me": (body) => json({ user: { ...USER, ...(body as object) } }) },
     });
     fireEvent.change(await screen.findByLabelText("Position (optional)"), {
@@ -215,7 +220,7 @@ describe("profile and password", () => {
   it("sends a voluntary visit of /change-password to the profile", async () => {
     const router = renderApp("/change-password");
     expect(await heading("Profile")).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/profile");
+    expect(router.state.location.pathname).toBe("/settings/account");
   });
 });
 
@@ -230,13 +235,13 @@ describe("workspace pages", () => {
   });
 
   it("shows admins the invite button and pending invitations", async () => {
-    renderApp("/workspace/eng/members");
+    renderApp("/settings/workspace/eng/members");
     expect(await screen.findByRole("button", { name: "Invite people" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Pending invitations" })).toBeTruthy();
   });
 
   it("hides inviting from members", async () => {
-    renderApp("/workspace/hr/members");
+    renderApp("/settings/workspace/hr/members");
     expect(await heading("HR")).toBeTruthy();
     expect(await screen.findByRole("link", { name: "Members" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Invite people" })).toBeNull();
@@ -244,7 +249,7 @@ describe("workspace pages", () => {
   });
 
   it("marks an archived workspace read-only and disables inviting", async () => {
-    renderApp("/workspace/eng/members", { workspaces: [{ ...ENG, archived: true }] });
+    renderApp("/settings/workspace/eng/members", { workspaces: [{ ...ENG, archived: true }] });
     expect(
       await screen.findByText(
         "This workspace is archived, so it's read-only. A deployment admin can restore it.",
@@ -253,4 +258,41 @@ describe("workspace pages", () => {
     const invite = await screen.findByRole("button", { name: "Invite people" });
     expect(invite.hasAttribute("disabled")).toBe(true);
   });
+});
+
+describe("Settings addresses (feature 016 FR-015, contracts/ui-routes.md)", () => {
+  it("opens the account page from bare /settings", async () => {
+    const router = renderApp("/settings");
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/settings/account"));
+  });
+
+  it("opens an Admin's first workspace page from the bare workspace address", async () => {
+    const router = renderApp("/settings/workspace/eng");
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/workspace/eng/general"),
+    );
+  });
+
+  it("opens a Member's first workspace page from the bare workspace address", async () => {
+    const router = renderApp("/settings/workspace/hr");
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/workspace/hr/members"),
+    );
+  });
+
+  it("opens the first deployment page from bare /settings/deployment", async () => {
+    const router = renderApp("/settings/deployment", { isDeploymentAdmin: true });
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/deployment/workspaces"),
+    );
+  });
+
+  it.each(["/profile", "/admin/users", "/workspace/eng/labels"])(
+    "no longer serves the old address %s",
+    async (path) => {
+      const router = renderApp(path);
+      expect(await screen.findByText(/not found/i)).toBeTruthy();
+      expect(router.state.location.pathname).toBe(path);
+    },
+  );
 });

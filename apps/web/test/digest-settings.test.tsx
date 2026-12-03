@@ -40,7 +40,7 @@ function profile(digest: DigestSettings, extra: Handlers = {}, settings = APP_SE
       },
     }),
   );
-  renderApp("/profile");
+  renderApp("/settings/account");
   return calls;
 }
 

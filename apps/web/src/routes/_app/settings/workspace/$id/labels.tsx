@@ -9,30 +9,30 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LabelTable, useLabelError } from "../../../../components/labels/LabelTable";
-import { Button } from "../../../../components/ui/button";
-import { ConfirmDialog } from "../../../../components/ui/confirm-dialog";
-import { Dialog, DialogActions } from "../../../../components/ui/dialog";
-import { Field, LABEL_CLASS } from "../../../../components/ui/field";
-import { SectionHeading } from "../../../../components/ui/page-header";
-import { EmptyState, ErrorState, Skeleton } from "../../../../components/ui/states";
-import { ColorMenu, usePresetName } from "../../../../components/ui/swatch";
-import { ApiError } from "../../../../lib/api";
+import { LabelTable, useLabelError } from "../../../../../components/labels/LabelTable";
+import { Button } from "../../../../../components/ui/button";
+import { ConfirmDialog } from "../../../../../components/ui/confirm-dialog";
+import { Dialog, DialogActions } from "../../../../../components/ui/dialog";
+import { Field, LABEL_CLASS } from "../../../../../components/ui/field";
+import { SectionHeading } from "../../../../../components/ui/page-header";
+import { EmptyState, ErrorState, Skeleton } from "../../../../../components/ui/states";
+import { ColorMenu, usePresetName } from "../../../../../components/ui/swatch";
+import { ApiError } from "../../../../../lib/api";
 import {
   createLabel,
   deleteLabel,
   type LabelWithCount,
   labelKeys,
   labelsQuery,
-} from "../../../../lib/labels";
-import { useProjectAccess } from "../../../../lib/me";
+} from "../../../../../lib/labels";
+import { useProjectAccess } from "../../../../../lib/me";
 
 /**
  * The workspace's labels (feature 009 User Story 2; contracts/ui-contract.md "Workspace →
  * Labels"): every member sees them with their task counts. Members and Admins create, rename and
  * recolour; Admins also delete (FR-003). Viewers and archived workspaces read only (FR-008).
  */
-export const Route = createFileRoute("/_app/workspace/$id/labels")({
+export const Route = createFileRoute("/_app/settings/workspace/$id/labels")({
   component: LabelsPage,
 });
 

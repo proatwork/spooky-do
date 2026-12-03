@@ -21,7 +21,7 @@ that supports remote MCP servers with OAuth, and ask it things like "what's on m
   **via MCP**.
 - **The risky actions aren't there.** No admin work, no archiving, no deleting and no file
   contents through MCP. The server enforces this, whatever the model is told.
-- **You stay in control.** Profile → Connected apps lists every client. Disconnect stops one at
+- **You stay in control.** Settings → My account → Connected apps lists every client. Disconnect stops one at
   once.
 - **SpookyDo never calls a model itself.** The client and its model are yours.
 

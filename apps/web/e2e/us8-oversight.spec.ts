@@ -23,7 +23,7 @@ test("deactivating a signed-in user signs them out everywhere and is audited", a
   await signInAsAdmin(page);
   const member = await newMemberInNewWorkspace(browser, page, testInfo, "Oversight");
 
-  await page.goto("/admin/users");
+  await page.goto("/settings/deployment/users");
   await page.getByLabel("Search people by name or email").fill(member.email);
   const row = page.getByRole("listitem").filter({ hasText: member.email });
   await expect(row.getByText("1 active session")).toBeVisible();
@@ -46,6 +46,6 @@ test("deactivating a signed-in user signs them out everywhere and is audited", a
   await expect(member.page.getByRole("alert")).toHaveText(DEACTIVATED);
   await member.context.close();
 
-  await page.goto("/admin/audit");
+  await page.goto("/settings/deployment/audit");
   await expect(page.getByText(`${ADMIN.name} deactivated ${member.name}`)).toBeVisible();
 });

@@ -2,24 +2,24 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DigestSettings } from "../../components/notifications/DigestSettings";
-import { NotificationSettings } from "../../components/notifications/NotificationSettings";
-import { AppearanceSection } from "../../components/profile/AppearanceSection";
-import { AvatarSection } from "../../components/profile/AvatarSection";
-import { ConnectedAccounts } from "../../components/profile/ConnectedAccounts";
-import { ConnectedApps } from "../../components/profile/ConnectedApps";
-import { PasswordForm } from "../../components/profile/PasswordForm";
-import { ProfileForm } from "../../components/profile/ProfileForm";
-import { PageHeader } from "../../components/ui/page-header";
-import { SettingsSection } from "../../components/ui/settings-section";
-import { ErrorState, Skeleton } from "../../components/ui/states";
-import { meQuery } from "../../lib/me";
+import { DigestSettings } from "../../../components/notifications/DigestSettings";
+import { NotificationSettings } from "../../../components/notifications/NotificationSettings";
+import { AppearanceSection } from "../../../components/profile/AppearanceSection";
+import { AvatarSection } from "../../../components/profile/AvatarSection";
+import { ConnectedAccounts } from "../../../components/profile/ConnectedAccounts";
+import { ConnectedApps } from "../../../components/profile/ConnectedApps";
+import { PasswordForm } from "../../../components/profile/PasswordForm";
+import { ProfileForm } from "../../../components/profile/ProfileForm";
+import { PageHeader } from "../../../components/ui/page-header";
+import { SettingsSection } from "../../../components/ui/settings-section";
+import { ErrorState, Skeleton } from "../../../components/ui/states";
+import { meQuery } from "../../../lib/me";
 
 /**
- * /profile: appearance, name, position, avatar, password and connected accounts (FR-008b,
+ * /settings/account: appearance, name, position, avatar, password and connected accounts (FR-008b,
  * FR-008a, FR-019; feature 002 FR-010, FR-016). Appearance comes first.
  */
-export const Route = createFileRoute("/_app/profile")({
+export const Route = createFileRoute("/_app/settings/account")({
   component: ProfilePage,
 });
 

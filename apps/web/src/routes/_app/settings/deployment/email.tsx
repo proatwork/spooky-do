@@ -2,14 +2,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DeliveryLog } from "../../../components/admin/DeliveryLog";
-import { EmailSetupForm } from "../../../components/admin/EmailSetupForm";
-import { Button } from "../../../components/ui/button";
-import { ErrorText } from "../../../components/ui/field";
-import { PageHeader } from "../../../components/ui/page-header";
-import { SettingsSection } from "../../../components/ui/settings-section";
-import { ErrorState, Skeleton } from "../../../components/ui/states";
-import { ApiError } from "../../../lib/api";
+import { DeliveryLog } from "../../../../components/admin/DeliveryLog";
+import { EmailSetupForm } from "../../../../components/admin/EmailSetupForm";
+import { Button } from "../../../../components/ui/button";
+import { ErrorText } from "../../../../components/ui/field";
+import { PageHeader } from "../../../../components/ui/page-header";
+import { SettingsSection } from "../../../../components/ui/settings-section";
+import { ErrorState, Skeleton } from "../../../../components/ui/states";
+import { ApiError } from "../../../../lib/api";
 import {
   adminEmailQuery,
   type EmailSetup,
@@ -17,11 +17,11 @@ import {
   sendTestEmail,
   setEmailEnabled,
   useEmailProviderLabel,
-} from "../../../lib/email";
-import { formatDateTime } from "../../../lib/format";
+} from "../../../../lib/email";
+import { formatDateTime } from "../../../../lib/format";
 
-/** /admin/email: the deployment's email setup and delivery log (feature 007 User Stories 2, 5). */
-export const Route = createFileRoute("/_app/admin/email")({
+/** /settings/deployment/email: the deployment's email setup and delivery log (feature 007 User Stories 2, 5). */
+export const Route = createFileRoute("/_app/settings/deployment/email")({
   component: AdminEmailPage,
 });
 

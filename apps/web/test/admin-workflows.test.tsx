@@ -46,9 +46,12 @@ function handlers(extra: Handlers = {}): Handlers {
 describe("Admin → Workflows", () => {
   it("lists the company templates, the default first and marked", async () => {
     mockFetch(handlers());
-    renderApp("/admin/workflows");
+    renderApp("/settings/deployment/workflows");
     expect(await screen.findByRole("heading", { level: 1, name: "Workflows" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Workflows" })).toBeTruthy();
+    // Settings → Deployment → Workflows; the workspace heading has a Workflows link too.
+    expect(
+      screen.getAllByRole("link", { name: "Workflows" }).map((l) => l.getAttribute("href")),
+    ).toContain("/settings/deployment/workflows");
     const list = await screen.findByRole("list", { name: "Templates" });
     expect(
       within(list)
@@ -65,7 +68,7 @@ describe("Admin → Workflows", () => {
         "PUT /api/admin/workflow-settings": () => json({ defaultTemplateId: "wft_support" }),
       }),
     );
-    renderApp("/admin/workflows");
+    renderApp("/settings/deployment/workflows");
     fireEvent.click(await screen.findByRole("button", { name: "Make company default" }));
     await waitFor(() =>
       expect(callsTo(calls, "PUT", "/api/admin/workflow-settings")[0]?.body).toEqual({
@@ -87,7 +90,7 @@ describe("Admin → Workflows", () => {
         "GET /api/admin/templates/wft_new": () => json({ template: created }),
       }),
     );
-    renderApp("/admin/workflows");
+    renderApp("/settings/deployment/workflows");
     fireEvent.click(await screen.findByRole("button", { name: "New template" }));
     const dialog = await screen.findByRole("dialog");
     expect((within(dialog).getByLabelText("Start from") as HTMLSelectElement).value).toBe(
@@ -109,7 +112,7 @@ describe("Admin → Workflows", () => {
           json({ template: { ...SUPPORT, version: 3 } }),
       }),
     );
-    renderApp("/admin/workflows/wft_support");
+    renderApp("/settings/deployment/workflows/wft_support");
     expect(await screen.findByRole("heading", { level: 1, name: "Alpha support" })).toBeTruthy();
     expect(screen.getByText("Used by 4 projects in 2 workspaces")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Actions for Done" }));
@@ -135,7 +138,7 @@ describe("Admin → Workflows", () => {
           ),
       }),
     );
-    renderApp("/admin/workflows/wft_support");
+    renderApp("/settings/deployment/workflows/wft_support");
     fireEvent.click(await screen.findByRole("button", { name: "Delete template" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete template" }));

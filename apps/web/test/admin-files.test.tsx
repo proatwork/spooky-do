@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilesSection } from "../src/components/tasks/FilesSection";
 import type { StorageSettings } from "../src/lib/storage";
-import { Route as AdminFilesRoute } from "../src/routes/_app/admin/files";
+import { Route as AdminFilesRoute } from "../src/routes/_app/settings/deployment/files";
 import { callsTo, type Handlers, json, mockFetch, newQueryClient, renderRoutes } from "./helpers";
 import { fakeXhr } from "./support/uploads";
 
@@ -33,7 +33,10 @@ const BUCKET = {
 
 function page(handlers: Handlers) {
   const calls = mockFetch(handlers);
-  renderRoutes({ "/admin/files": AdminFilesRoute.options.component as never }, "/admin/files");
+  renderRoutes(
+    { "/settings/deployment/files": AdminFilesRoute.options.component as never },
+    "/settings/deployment/files",
+  );
   return calls;
 }
 

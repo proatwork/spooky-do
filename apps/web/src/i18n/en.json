@@ -8,7 +8,6 @@
     "cancel": "Cancel",
     "save": "Save",
     "signOut": "Sign out",
-    "profile": "Profile",
     "loading": "Loading…",
     "close": "Close",
     "unexpectedError": "Something went wrong. Try again.",
@@ -212,8 +211,7 @@
     "openAdmin": "Go to the admin area"
   },
   "userMenu": {
-    "label": "Account menu",
-    "admin": "Administration"
+    "label": "Account menu"
   },
   "switcher": {
     "label": "Switch workspace",
@@ -232,7 +230,7 @@
     "emptyTitle": "Nothing here yet",
     "emptyAdmin": "Projects arrive in a coming update. Meanwhile, invite your colleagues from Members.",
     "emptyMember": "Projects arrive in a coming update. Your workspace is ready for them.",
-    "settings": "Settings",
+    "general": "General",
     "audit": "Audit log",
     "workflows": "Workflows",
     "labels": "Labels",
@@ -519,9 +517,9 @@
     "skipToContent": "Skip to content",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "admin": "Admin",
     "backTo": "Back to {{workspace}}",
-    "backToWorkspaces": "Back to your workspaces"
+    "backToWorkspaces": "Back to your workspaces",
+    "version": "v{{version}}"
   },
   "projects": {
     "emptyTitle": "No projects yet.",
@@ -806,7 +804,6 @@
     "assignees": "Assignees of {{task}}: {{names}}"
   },
   "sidebar": {
-    "overview": "Overview",
     "projects": "Projects",
     "collapse": "Collapse {{group}}",
     "expand": "Expand {{group}}",
@@ -1406,5 +1403,14 @@
     "unknownTitle": "This link doesn't work",
     "unknown": "The app that sent you here isn't known. Start connecting again from the app.",
     "loadingTitle": "Connect an AI client"
+  },
+  "settings": {
+    "title": "Settings",
+    "myAccount": "My account",
+    "account": "Account",
+    "workspaceHeading": "Workspace · {{workspace}}",
+    "deployment": "Deployment",
+    "accountSettings": "Account settings",
+    "workspaceSettings": "Workspace settings"
   }
 }

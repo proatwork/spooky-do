@@ -13,43 +13,46 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
 import { Route as AppChangePasswordRouteImport } from './routes/_app/change-password'
 import { Route as AppInboxRouteImport } from './routes/_app/inbox'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
-import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as InvitationIdRouteImport } from './routes/invitation/$id'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
 import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password/$token'
 import { Route as UnsubscribeTokenRouteImport } from './routes/unsubscribe/$token'
-import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
-import { Route as AppAdminAuditRouteImport } from './routes/_app/admin/audit'
-import { Route as AppAdminBackupsRouteImport } from './routes/_app/admin/backups'
-import { Route as AppAdminDomainsRouteImport } from './routes/_app/admin/domains'
-import { Route as AppAdminEmailRouteImport } from './routes/_app/admin/email'
-import { Route as AppAdminFilesRouteImport } from './routes/_app/admin/files'
-import { Route as AppAdminSignInRouteImport } from './routes/_app/admin/sign-in'
-import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
-import { Route as AppAdminWorkspacesRouteImport } from './routes/_app/admin/workspaces'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
+import { Route as AppSettingsDeploymentRouteRouteImport } from './routes/_app/settings/deployment/route'
 import { Route as AppWorkspaceIdRouteRouteImport } from './routes/_app/workspace/$id/route'
 import { Route as ShareTokenIndexRouteImport } from './routes/share/$token/index'
-import { Route as AppAdminWorkflowsIndexRouteImport } from './routes/_app/admin/workflows/index'
-import { Route as AppAdminWorkflowsTemplateIdRouteImport } from './routes/_app/admin/workflows/$templateId'
+import { Route as AppSettingsDeploymentIndexRouteImport } from './routes/_app/settings/deployment/index'
+import { Route as AppSettingsDeploymentAuditRouteImport } from './routes/_app/settings/deployment/audit'
+import { Route as AppSettingsDeploymentBackupsRouteImport } from './routes/_app/settings/deployment/backups'
+import { Route as AppSettingsDeploymentDomainsRouteImport } from './routes/_app/settings/deployment/domains'
+import { Route as AppSettingsDeploymentEmailRouteImport } from './routes/_app/settings/deployment/email'
+import { Route as AppSettingsDeploymentFilesRouteImport } from './routes/_app/settings/deployment/files'
+import { Route as AppSettingsDeploymentSignInRouteImport } from './routes/_app/settings/deployment/sign-in'
+import { Route as AppSettingsDeploymentUsersRouteImport } from './routes/_app/settings/deployment/users'
+import { Route as AppSettingsDeploymentWorkspacesRouteImport } from './routes/_app/settings/deployment/workspaces'
+import { Route as AppSettingsWorkspaceIdRouteRouteImport } from './routes/_app/settings/workspace/$id/route'
 import { Route as AppWorkspaceIdIndexRouteImport } from './routes/_app/workspace/$id/index'
-import { Route as AppWorkspaceIdAuditRouteImport } from './routes/_app/workspace/$id/audit'
-import { Route as AppWorkspaceIdLabelsRouteImport } from './routes/_app/workspace/$id/labels'
-import { Route as AppWorkspaceIdMembersRouteImport } from './routes/_app/workspace/$id/members'
 import { Route as AppWorkspaceIdMyTasksRouteImport } from './routes/_app/workspace/$id/my-tasks'
-import { Route as AppWorkspaceIdPluginsRouteImport } from './routes/_app/workspace/$id/plugins'
-import { Route as AppWorkspaceIdSettingsRouteImport } from './routes/_app/workspace/$id/settings'
 import { Route as ShareTokenTRefRouteImport } from './routes/share/$token/t/$ref'
+import { Route as AppSettingsDeploymentWorkflowsIndexRouteImport } from './routes/_app/settings/deployment/workflows/index'
+import { Route as AppSettingsDeploymentWorkflowsTemplateIdRouteImport } from './routes/_app/settings/deployment/workflows/$templateId'
+import { Route as AppSettingsWorkspaceIdIndexRouteImport } from './routes/_app/settings/workspace/$id/index'
+import { Route as AppSettingsWorkspaceIdAuditRouteImport } from './routes/_app/settings/workspace/$id/audit'
+import { Route as AppSettingsWorkspaceIdGeneralRouteImport } from './routes/_app/settings/workspace/$id/general'
+import { Route as AppSettingsWorkspaceIdLabelsRouteImport } from './routes/_app/settings/workspace/$id/labels'
+import { Route as AppSettingsWorkspaceIdMembersRouteImport } from './routes/_app/settings/workspace/$id/members'
+import { Route as AppSettingsWorkspaceIdPluginsRouteImport } from './routes/_app/settings/workspace/$id/plugins'
 import { Route as AppWorkspaceIdProjectsArchivedRouteImport } from './routes/_app/workspace/$id/projects/archived'
-import { Route as AppWorkspaceIdWorkflowsIndexRouteImport } from './routes/_app/workspace/$id/workflows/index'
-import { Route as AppWorkspaceIdWorkflowsTemplateIdRouteImport } from './routes/_app/workspace/$id/workflows/$templateId'
 import { Route as AppWorkspaceIdPKeyRouteRouteImport } from './routes/_app/workspace/$id_/p/$key/route'
 import { Route as AppWorkspaceIdTRefRouteImport } from './routes/_app/workspace/$id_/t/$ref'
+import { Route as AppSettingsWorkspaceIdWorkflowsIndexRouteImport } from './routes/_app/settings/workspace/$id/workflows/index'
+import { Route as AppSettingsWorkspaceIdWorkflowsTemplateIdRouteImport } from './routes/_app/settings/workspace/$id/workflows/$templateId'
 import { Route as AppWorkspaceIdPKeyIndexRouteImport } from './routes/_app/workspace/$id_/p/$key/index'
 import { Route as AppWorkspaceIdPKeyActivityRouteImport } from './routes/_app/workspace/$id_/p/$key/activity'
 import { Route as AppWorkspaceIdPKeyArchiveRouteImport } from './routes/_app/workspace/$id_/p/$key/archive'
@@ -76,11 +79,6 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAdminRouteRoute = AppAdminRouteRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppChangePasswordRoute = AppChangePasswordRouteImport.update({
   id: '/change-password',
   path: '/change-password',
@@ -94,11 +92,6 @@ const AppInboxRoute = AppInboxRouteImport.update({
 const AppOnboardingRoute = AppOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppProfileRoute = AppProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSearchRoute = AppSearchRouteImport.update({
@@ -131,51 +124,22 @@ const UnsubscribeTokenRoute = UnsubscribeTokenRouteImport.update({
   path: '/unsubscribe/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppAdminRouteRoute,
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AppRoute,
 } as any)
-const AppAdminAuditRoute = AppAdminAuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
-  getParentRoute: () => AppAdminRouteRoute,
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
+  id: '/settings/account',
+  path: '/settings/account',
+  getParentRoute: () => AppRoute,
 } as any)
-const AppAdminBackupsRoute = AppAdminBackupsRouteImport.update({
-  id: '/backups',
-  path: '/backups',
-  getParentRoute: () => AppAdminRouteRoute,
-} as any)
-const AppAdminDomainsRoute = AppAdminDomainsRouteImport.update({
-  id: '/domains',
-  path: '/domains',
-  getParentRoute: () => AppAdminRouteRoute,
-} as any)
-const AppAdminEmailRoute = AppAdminEmailRouteImport.update({
-  id: '/email',
-  path: '/email',
-  getParentRoute: () => AppAdminRouteRoute,
-} as any)
-const AppAdminFilesRoute = AppAdminFilesRouteImport.update({
-  id: '/files',
-  path: '/files',
-  getParentRoute: () => AppAdminRouteRoute,
-} as any)
-const AppAdminSignInRoute = AppAdminSignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
-  getParentRoute: () => AppAdminRouteRoute,
-} as any)
-const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AppAdminRouteRoute,
-} as any)
-const AppAdminWorkspacesRoute = AppAdminWorkspacesRouteImport.update({
-  id: '/workspaces',
-  path: '/workspaces',
-  getParentRoute: () => AppAdminRouteRoute,
-} as any)
+const AppSettingsDeploymentRouteRoute =
+  AppSettingsDeploymentRouteRouteImport.update({
+    id: '/settings/deployment',
+    path: '/settings/deployment',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppWorkspaceIdRouteRoute = AppWorkspaceIdRouteRouteImport.update({
   id: '/workspace/$id',
   path: '/workspace/$id',
@@ -186,35 +150,69 @@ const ShareTokenIndexRoute = ShareTokenIndexRouteImport.update({
   path: '/share/$token/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminWorkflowsIndexRoute = AppAdminWorkflowsIndexRouteImport.update({
-  id: '/workflows/',
-  path: '/workflows/',
-  getParentRoute: () => AppAdminRouteRoute,
-} as any)
-const AppAdminWorkflowsTemplateIdRoute =
-  AppAdminWorkflowsTemplateIdRouteImport.update({
-    id: '/workflows/$templateId',
-    path: '/workflows/$templateId',
-    getParentRoute: () => AppAdminRouteRoute,
+const AppSettingsDeploymentIndexRoute =
+  AppSettingsDeploymentIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsDeploymentAuditRoute =
+  AppSettingsDeploymentAuditRouteImport.update({
+    id: '/audit',
+    path: '/audit',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsDeploymentBackupsRoute =
+  AppSettingsDeploymentBackupsRouteImport.update({
+    id: '/backups',
+    path: '/backups',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsDeploymentDomainsRoute =
+  AppSettingsDeploymentDomainsRouteImport.update({
+    id: '/domains',
+    path: '/domains',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsDeploymentEmailRoute =
+  AppSettingsDeploymentEmailRouteImport.update({
+    id: '/email',
+    path: '/email',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsDeploymentFilesRoute =
+  AppSettingsDeploymentFilesRouteImport.update({
+    id: '/files',
+    path: '/files',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsDeploymentSignInRoute =
+  AppSettingsDeploymentSignInRouteImport.update({
+    id: '/sign-in',
+    path: '/sign-in',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsDeploymentUsersRoute =
+  AppSettingsDeploymentUsersRouteImport.update({
+    id: '/users',
+    path: '/users',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsDeploymentWorkspacesRoute =
+  AppSettingsDeploymentWorkspacesRouteImport.update({
+    id: '/workspaces',
+    path: '/workspaces',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsWorkspaceIdRouteRoute =
+  AppSettingsWorkspaceIdRouteRouteImport.update({
+    id: '/settings/workspace/$id',
+    path: '/settings/workspace/$id',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppWorkspaceIdIndexRoute = AppWorkspaceIdIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppWorkspaceIdRouteRoute,
-} as any)
-const AppWorkspaceIdAuditRoute = AppWorkspaceIdAuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
-  getParentRoute: () => AppWorkspaceIdRouteRoute,
-} as any)
-const AppWorkspaceIdLabelsRoute = AppWorkspaceIdLabelsRouteImport.update({
-  id: '/labels',
-  path: '/labels',
-  getParentRoute: () => AppWorkspaceIdRouteRoute,
-} as any)
-const AppWorkspaceIdMembersRoute = AppWorkspaceIdMembersRouteImport.update({
-  id: '/members',
-  path: '/members',
   getParentRoute: () => AppWorkspaceIdRouteRoute,
 } as any)
 const AppWorkspaceIdMyTasksRoute = AppWorkspaceIdMyTasksRouteImport.update({
@@ -222,37 +220,63 @@ const AppWorkspaceIdMyTasksRoute = AppWorkspaceIdMyTasksRouteImport.update({
   path: '/my-tasks',
   getParentRoute: () => AppWorkspaceIdRouteRoute,
 } as any)
-const AppWorkspaceIdPluginsRoute = AppWorkspaceIdPluginsRouteImport.update({
-  id: '/plugins',
-  path: '/plugins',
-  getParentRoute: () => AppWorkspaceIdRouteRoute,
-} as any)
-const AppWorkspaceIdSettingsRoute = AppWorkspaceIdSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppWorkspaceIdRouteRoute,
-} as any)
 const ShareTokenTRefRoute = ShareTokenTRefRouteImport.update({
   id: '/share/$token/t/$ref',
   path: '/share/$token/t/$ref',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppSettingsDeploymentWorkflowsIndexRoute =
+  AppSettingsDeploymentWorkflowsIndexRouteImport.update({
+    id: '/workflows/',
+    path: '/workflows/',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsDeploymentWorkflowsTemplateIdRoute =
+  AppSettingsDeploymentWorkflowsTemplateIdRouteImport.update({
+    id: '/workflows/$templateId',
+    path: '/workflows/$templateId',
+    getParentRoute: () => AppSettingsDeploymentRouteRoute,
+  } as any)
+const AppSettingsWorkspaceIdIndexRoute =
+  AppSettingsWorkspaceIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSettingsWorkspaceIdRouteRoute,
+  } as any)
+const AppSettingsWorkspaceIdAuditRoute =
+  AppSettingsWorkspaceIdAuditRouteImport.update({
+    id: '/audit',
+    path: '/audit',
+    getParentRoute: () => AppSettingsWorkspaceIdRouteRoute,
+  } as any)
+const AppSettingsWorkspaceIdGeneralRoute =
+  AppSettingsWorkspaceIdGeneralRouteImport.update({
+    id: '/general',
+    path: '/general',
+    getParentRoute: () => AppSettingsWorkspaceIdRouteRoute,
+  } as any)
+const AppSettingsWorkspaceIdLabelsRoute =
+  AppSettingsWorkspaceIdLabelsRouteImport.update({
+    id: '/labels',
+    path: '/labels',
+    getParentRoute: () => AppSettingsWorkspaceIdRouteRoute,
+  } as any)
+const AppSettingsWorkspaceIdMembersRoute =
+  AppSettingsWorkspaceIdMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AppSettingsWorkspaceIdRouteRoute,
+  } as any)
+const AppSettingsWorkspaceIdPluginsRoute =
+  AppSettingsWorkspaceIdPluginsRouteImport.update({
+    id: '/plugins',
+    path: '/plugins',
+    getParentRoute: () => AppSettingsWorkspaceIdRouteRoute,
+  } as any)
 const AppWorkspaceIdProjectsArchivedRoute =
   AppWorkspaceIdProjectsArchivedRouteImport.update({
     id: '/projects/archived',
     path: '/projects/archived',
-    getParentRoute: () => AppWorkspaceIdRouteRoute,
-  } as any)
-const AppWorkspaceIdWorkflowsIndexRoute =
-  AppWorkspaceIdWorkflowsIndexRouteImport.update({
-    id: '/workflows/',
-    path: '/workflows/',
-    getParentRoute: () => AppWorkspaceIdRouteRoute,
-  } as any)
-const AppWorkspaceIdWorkflowsTemplateIdRoute =
-  AppWorkspaceIdWorkflowsTemplateIdRouteImport.update({
-    id: '/workflows/$templateId',
-    path: '/workflows/$templateId',
     getParentRoute: () => AppWorkspaceIdRouteRoute,
   } as any)
 const AppWorkspaceIdPKeyRouteRoute = AppWorkspaceIdPKeyRouteRouteImport.update({
@@ -265,6 +289,18 @@ const AppWorkspaceIdTRefRoute = AppWorkspaceIdTRefRouteImport.update({
   path: '/workspace/$id/t/$ref',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsWorkspaceIdWorkflowsIndexRoute =
+  AppSettingsWorkspaceIdWorkflowsIndexRouteImport.update({
+    id: '/workflows/',
+    path: '/workflows/',
+    getParentRoute: () => AppSettingsWorkspaceIdRouteRoute,
+  } as any)
+const AppSettingsWorkspaceIdWorkflowsTemplateIdRoute =
+  AppSettingsWorkspaceIdWorkflowsTemplateIdRouteImport.update({
+    id: '/workflows/$templateId',
+    path: '/workflows/$templateId',
+    getParentRoute: () => AppSettingsWorkspaceIdRouteRoute,
+  } as any)
 const AppWorkspaceIdPKeyIndexRoute = AppWorkspaceIdPKeyIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -303,48 +339,51 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
-  '/admin': typeof AppAdminRouteRouteWithChildren
   '/change-password': typeof AppChangePasswordRoute
   '/inbox': typeof AppInboxRoute
   '/onboarding': typeof AppOnboardingRoute
-  '/profile': typeof AppProfileRoute
   '/search': typeof AppSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
+  '/settings/deployment': typeof AppSettingsDeploymentRouteRouteWithChildren
   '/workspace/$id': typeof AppWorkspaceIdRouteRouteWithChildren
-  '/admin/audit': typeof AppAdminAuditRoute
-  '/admin/backups': typeof AppAdminBackupsRoute
-  '/admin/domains': typeof AppAdminDomainsRoute
-  '/admin/email': typeof AppAdminEmailRoute
-  '/admin/files': typeof AppAdminFilesRoute
-  '/admin/sign-in': typeof AppAdminSignInRoute
-  '/admin/users': typeof AppAdminUsersRoute
-  '/admin/workspaces': typeof AppAdminWorkspacesRoute
-  '/admin/': typeof AppAdminIndexRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/': typeof AppSettingsIndexRoute
   '/share/$token/': typeof ShareTokenIndexRoute
-  '/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
-  '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
-  '/workspace/$id/labels': typeof AppWorkspaceIdLabelsRoute
-  '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
+  '/settings/workspace/$id': typeof AppSettingsWorkspaceIdRouteRouteWithChildren
+  '/settings/deployment/audit': typeof AppSettingsDeploymentAuditRoute
+  '/settings/deployment/backups': typeof AppSettingsDeploymentBackupsRoute
+  '/settings/deployment/domains': typeof AppSettingsDeploymentDomainsRoute
+  '/settings/deployment/email': typeof AppSettingsDeploymentEmailRoute
+  '/settings/deployment/files': typeof AppSettingsDeploymentFilesRoute
+  '/settings/deployment/sign-in': typeof AppSettingsDeploymentSignInRoute
+  '/settings/deployment/users': typeof AppSettingsDeploymentUsersRoute
+  '/settings/deployment/workspaces': typeof AppSettingsDeploymentWorkspacesRoute
   '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
-  '/workspace/$id/plugins': typeof AppWorkspaceIdPluginsRoute
-  '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/share/$token/t/$ref': typeof ShareTokenTRefRoute
-  '/admin/workflows/': typeof AppAdminWorkflowsIndexRoute
+  '/settings/deployment/': typeof AppSettingsDeploymentIndexRoute
   '/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/workspace/$id/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
+  '/settings/deployment/workflows/$templateId': typeof AppSettingsDeploymentWorkflowsTemplateIdRoute
+  '/settings/workspace/$id/audit': typeof AppSettingsWorkspaceIdAuditRoute
+  '/settings/workspace/$id/general': typeof AppSettingsWorkspaceIdGeneralRoute
+  '/settings/workspace/$id/labels': typeof AppSettingsWorkspaceIdLabelsRoute
+  '/settings/workspace/$id/members': typeof AppSettingsWorkspaceIdMembersRoute
+  '/settings/workspace/$id/plugins': typeof AppSettingsWorkspaceIdPluginsRoute
   '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
-  '/workspace/$id/workflows/$templateId': typeof AppWorkspaceIdWorkflowsTemplateIdRoute
   '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
-  '/workspace/$id/workflows/': typeof AppWorkspaceIdWorkflowsIndexRoute
+  '/settings/deployment/workflows/': typeof AppSettingsDeploymentWorkflowsIndexRoute
+  '/settings/workspace/$id/': typeof AppSettingsWorkspaceIdIndexRoute
+  '/settings/workspace/$id/workflows/$templateId': typeof AppSettingsWorkspaceIdWorkflowsTemplateIdRoute
   '/workspace/$id/p/$key/activity': typeof AppWorkspaceIdPKeyActivityRoute
   '/workspace/$id/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
   '/workspace/$id/p/$key/list': typeof AppWorkspaceIdPKeyListRoute
   '/workspace/$id/p/$key/settings': typeof AppWorkspaceIdPKeySettingsRoute
+  '/settings/workspace/$id/workflows/': typeof AppSettingsWorkspaceIdWorkflowsIndexRoute
   '/workspace/$id/p/$key/': typeof AppWorkspaceIdPKeyIndexRoute
 }
 export interface FileRoutesByTo {
@@ -353,7 +392,6 @@ export interface FileRoutesByTo {
   '/change-password': typeof AppChangePasswordRoute
   '/inbox': typeof AppInboxRoute
   '/onboarding': typeof AppOnboardingRoute
-  '/profile': typeof AppProfileRoute
   '/search': typeof AppSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -361,35 +399,38 @@ export interface FileRoutesByTo {
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/': typeof AppIndexRoute
   '/reset-password': typeof ResetPasswordIndexRoute
-  '/admin/audit': typeof AppAdminAuditRoute
-  '/admin/backups': typeof AppAdminBackupsRoute
-  '/admin/domains': typeof AppAdminDomainsRoute
-  '/admin/email': typeof AppAdminEmailRoute
-  '/admin/files': typeof AppAdminFilesRoute
-  '/admin/sign-in': typeof AppAdminSignInRoute
-  '/admin/users': typeof AppAdminUsersRoute
-  '/admin/workspaces': typeof AppAdminWorkspacesRoute
-  '/admin': typeof AppAdminIndexRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings': typeof AppSettingsIndexRoute
   '/share/$token': typeof ShareTokenIndexRoute
-  '/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
-  '/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
-  '/workspace/$id/labels': typeof AppWorkspaceIdLabelsRoute
-  '/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
+  '/settings/deployment/audit': typeof AppSettingsDeploymentAuditRoute
+  '/settings/deployment/backups': typeof AppSettingsDeploymentBackupsRoute
+  '/settings/deployment/domains': typeof AppSettingsDeploymentDomainsRoute
+  '/settings/deployment/email': typeof AppSettingsDeploymentEmailRoute
+  '/settings/deployment/files': typeof AppSettingsDeploymentFilesRoute
+  '/settings/deployment/sign-in': typeof AppSettingsDeploymentSignInRoute
+  '/settings/deployment/users': typeof AppSettingsDeploymentUsersRoute
+  '/settings/deployment/workspaces': typeof AppSettingsDeploymentWorkspacesRoute
   '/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
-  '/workspace/$id/plugins': typeof AppWorkspaceIdPluginsRoute
-  '/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/share/$token/t/$ref': typeof ShareTokenTRefRoute
-  '/admin/workflows': typeof AppAdminWorkflowsIndexRoute
+  '/settings/deployment': typeof AppSettingsDeploymentIndexRoute
   '/workspace/$id': typeof AppWorkspaceIdIndexRoute
+  '/settings/deployment/workflows/$templateId': typeof AppSettingsDeploymentWorkflowsTemplateIdRoute
+  '/settings/workspace/$id/audit': typeof AppSettingsWorkspaceIdAuditRoute
+  '/settings/workspace/$id/general': typeof AppSettingsWorkspaceIdGeneralRoute
+  '/settings/workspace/$id/labels': typeof AppSettingsWorkspaceIdLabelsRoute
+  '/settings/workspace/$id/members': typeof AppSettingsWorkspaceIdMembersRoute
+  '/settings/workspace/$id/plugins': typeof AppSettingsWorkspaceIdPluginsRoute
   '/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
-  '/workspace/$id/workflows/$templateId': typeof AppWorkspaceIdWorkflowsTemplateIdRoute
   '/workspace/$id/t/$ref': typeof AppWorkspaceIdTRefRoute
-  '/workspace/$id/workflows': typeof AppWorkspaceIdWorkflowsIndexRoute
+  '/settings/deployment/workflows': typeof AppSettingsDeploymentWorkflowsIndexRoute
+  '/settings/workspace/$id': typeof AppSettingsWorkspaceIdIndexRoute
+  '/settings/workspace/$id/workflows/$templateId': typeof AppSettingsWorkspaceIdWorkflowsTemplateIdRoute
   '/workspace/$id/p/$key/activity': typeof AppWorkspaceIdPKeyActivityRoute
   '/workspace/$id/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/workspace/$id/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
   '/workspace/$id/p/$key/list': typeof AppWorkspaceIdPKeyListRoute
   '/workspace/$id/p/$key/settings': typeof AppWorkspaceIdPKeySettingsRoute
+  '/settings/workspace/$id/workflows': typeof AppSettingsWorkspaceIdWorkflowsIndexRoute
   '/workspace/$id/p/$key': typeof AppWorkspaceIdPKeyIndexRoute
 }
 export interface FileRoutesById {
@@ -397,11 +438,9 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
-  '/_app/admin': typeof AppAdminRouteRouteWithChildren
   '/_app/change-password': typeof AppChangePasswordRoute
   '/_app/inbox': typeof AppInboxRoute
   '/_app/onboarding': typeof AppOnboardingRoute
-  '/_app/profile': typeof AppProfileRoute
   '/_app/search': typeof AppSearchRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -409,37 +448,42 @@ export interface FileRoutesById {
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/_app/': typeof AppIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
+  '/_app/settings/deployment': typeof AppSettingsDeploymentRouteRouteWithChildren
   '/_app/workspace/$id': typeof AppWorkspaceIdRouteRouteWithChildren
-  '/_app/admin/audit': typeof AppAdminAuditRoute
-  '/_app/admin/backups': typeof AppAdminBackupsRoute
-  '/_app/admin/domains': typeof AppAdminDomainsRoute
-  '/_app/admin/email': typeof AppAdminEmailRoute
-  '/_app/admin/files': typeof AppAdminFilesRoute
-  '/_app/admin/sign-in': typeof AppAdminSignInRoute
-  '/_app/admin/users': typeof AppAdminUsersRoute
-  '/_app/admin/workspaces': typeof AppAdminWorkspacesRoute
-  '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/settings/account': typeof AppSettingsAccountRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
   '/share/$token/': typeof ShareTokenIndexRoute
-  '/_app/admin/workflows/$templateId': typeof AppAdminWorkflowsTemplateIdRoute
-  '/_app/workspace/$id/audit': typeof AppWorkspaceIdAuditRoute
-  '/_app/workspace/$id/labels': typeof AppWorkspaceIdLabelsRoute
-  '/_app/workspace/$id/members': typeof AppWorkspaceIdMembersRoute
+  '/_app/settings/workspace/$id': typeof AppSettingsWorkspaceIdRouteRouteWithChildren
+  '/_app/settings/deployment/audit': typeof AppSettingsDeploymentAuditRoute
+  '/_app/settings/deployment/backups': typeof AppSettingsDeploymentBackupsRoute
+  '/_app/settings/deployment/domains': typeof AppSettingsDeploymentDomainsRoute
+  '/_app/settings/deployment/email': typeof AppSettingsDeploymentEmailRoute
+  '/_app/settings/deployment/files': typeof AppSettingsDeploymentFilesRoute
+  '/_app/settings/deployment/sign-in': typeof AppSettingsDeploymentSignInRoute
+  '/_app/settings/deployment/users': typeof AppSettingsDeploymentUsersRoute
+  '/_app/settings/deployment/workspaces': typeof AppSettingsDeploymentWorkspacesRoute
   '/_app/workspace/$id/my-tasks': typeof AppWorkspaceIdMyTasksRoute
-  '/_app/workspace/$id/plugins': typeof AppWorkspaceIdPluginsRoute
-  '/_app/workspace/$id/settings': typeof AppWorkspaceIdSettingsRoute
   '/share/$token/t/$ref': typeof ShareTokenTRefRoute
-  '/_app/admin/workflows/': typeof AppAdminWorkflowsIndexRoute
+  '/_app/settings/deployment/': typeof AppSettingsDeploymentIndexRoute
   '/_app/workspace/$id/': typeof AppWorkspaceIdIndexRoute
   '/_app/workspace/$id_/p/$key': typeof AppWorkspaceIdPKeyRouteRouteWithChildren
+  '/_app/settings/deployment/workflows/$templateId': typeof AppSettingsDeploymentWorkflowsTemplateIdRoute
+  '/_app/settings/workspace/$id/audit': typeof AppSettingsWorkspaceIdAuditRoute
+  '/_app/settings/workspace/$id/general': typeof AppSettingsWorkspaceIdGeneralRoute
+  '/_app/settings/workspace/$id/labels': typeof AppSettingsWorkspaceIdLabelsRoute
+  '/_app/settings/workspace/$id/members': typeof AppSettingsWorkspaceIdMembersRoute
+  '/_app/settings/workspace/$id/plugins': typeof AppSettingsWorkspaceIdPluginsRoute
   '/_app/workspace/$id/projects/archived': typeof AppWorkspaceIdProjectsArchivedRoute
-  '/_app/workspace/$id/workflows/$templateId': typeof AppWorkspaceIdWorkflowsTemplateIdRoute
   '/_app/workspace/$id_/t/$ref': typeof AppWorkspaceIdTRefRoute
-  '/_app/workspace/$id/workflows/': typeof AppWorkspaceIdWorkflowsIndexRoute
+  '/_app/settings/deployment/workflows/': typeof AppSettingsDeploymentWorkflowsIndexRoute
+  '/_app/settings/workspace/$id/': typeof AppSettingsWorkspaceIdIndexRoute
+  '/_app/settings/workspace/$id/workflows/$templateId': typeof AppSettingsWorkspaceIdWorkflowsTemplateIdRoute
   '/_app/workspace/$id_/p/$key/activity': typeof AppWorkspaceIdPKeyActivityRoute
   '/_app/workspace/$id_/p/$key/archive': typeof AppWorkspaceIdPKeyArchiveRoute
   '/_app/workspace/$id_/p/$key/board': typeof AppWorkspaceIdPKeyBoardRoute
   '/_app/workspace/$id_/p/$key/list': typeof AppWorkspaceIdPKeyListRoute
   '/_app/workspace/$id_/p/$key/settings': typeof AppWorkspaceIdPKeySettingsRoute
+  '/_app/settings/workspace/$id/workflows/': typeof AppSettingsWorkspaceIdWorkflowsIndexRoute
   '/_app/workspace/$id_/p/$key/': typeof AppWorkspaceIdPKeyIndexRoute
 }
 export interface FileRouteTypes {
@@ -448,48 +492,51 @@ export interface FileRouteTypes {
     | '/'
     | '/setup'
     | '/sign-in'
-    | '/admin'
     | '/change-password'
     | '/inbox'
     | '/onboarding'
-    | '/profile'
     | '/search'
     | '/invitation/$id'
     | '/oauth/consent'
     | '/reset-password/$token'
     | '/unsubscribe/$token'
     | '/reset-password/'
+    | '/settings/deployment'
     | '/workspace/$id'
-    | '/admin/audit'
-    | '/admin/backups'
-    | '/admin/domains'
-    | '/admin/email'
-    | '/admin/files'
-    | '/admin/sign-in'
-    | '/admin/users'
-    | '/admin/workspaces'
-    | '/admin/'
+    | '/settings/account'
+    | '/settings/'
     | '/share/$token/'
-    | '/admin/workflows/$templateId'
-    | '/workspace/$id/audit'
-    | '/workspace/$id/labels'
-    | '/workspace/$id/members'
+    | '/settings/workspace/$id'
+    | '/settings/deployment/audit'
+    | '/settings/deployment/backups'
+    | '/settings/deployment/domains'
+    | '/settings/deployment/email'
+    | '/settings/deployment/files'
+    | '/settings/deployment/sign-in'
+    | '/settings/deployment/users'
+    | '/settings/deployment/workspaces'
     | '/workspace/$id/my-tasks'
-    | '/workspace/$id/plugins'
-    | '/workspace/$id/settings'
     | '/share/$token/t/$ref'
-    | '/admin/workflows/'
+    | '/settings/deployment/'
     | '/workspace/$id/'
     | '/workspace/$id/p/$key'
+    | '/settings/deployment/workflows/$templateId'
+    | '/settings/workspace/$id/audit'
+    | '/settings/workspace/$id/general'
+    | '/settings/workspace/$id/labels'
+    | '/settings/workspace/$id/members'
+    | '/settings/workspace/$id/plugins'
     | '/workspace/$id/projects/archived'
-    | '/workspace/$id/workflows/$templateId'
     | '/workspace/$id/t/$ref'
-    | '/workspace/$id/workflows/'
+    | '/settings/deployment/workflows/'
+    | '/settings/workspace/$id/'
+    | '/settings/workspace/$id/workflows/$templateId'
     | '/workspace/$id/p/$key/activity'
     | '/workspace/$id/p/$key/archive'
     | '/workspace/$id/p/$key/board'
     | '/workspace/$id/p/$key/list'
     | '/workspace/$id/p/$key/settings'
+    | '/settings/workspace/$id/workflows/'
     | '/workspace/$id/p/$key/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -498,7 +545,6 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/inbox'
     | '/onboarding'
-    | '/profile'
     | '/search'
     | '/invitation/$id'
     | '/oauth/consent'
@@ -506,46 +552,47 @@ export interface FileRouteTypes {
     | '/unsubscribe/$token'
     | '/'
     | '/reset-password'
-    | '/admin/audit'
-    | '/admin/backups'
-    | '/admin/domains'
-    | '/admin/email'
-    | '/admin/files'
-    | '/admin/sign-in'
-    | '/admin/users'
-    | '/admin/workspaces'
-    | '/admin'
+    | '/settings/account'
+    | '/settings'
     | '/share/$token'
-    | '/admin/workflows/$templateId'
-    | '/workspace/$id/audit'
-    | '/workspace/$id/labels'
-    | '/workspace/$id/members'
+    | '/settings/deployment/audit'
+    | '/settings/deployment/backups'
+    | '/settings/deployment/domains'
+    | '/settings/deployment/email'
+    | '/settings/deployment/files'
+    | '/settings/deployment/sign-in'
+    | '/settings/deployment/users'
+    | '/settings/deployment/workspaces'
     | '/workspace/$id/my-tasks'
-    | '/workspace/$id/plugins'
-    | '/workspace/$id/settings'
     | '/share/$token/t/$ref'
-    | '/admin/workflows'
+    | '/settings/deployment'
     | '/workspace/$id'
+    | '/settings/deployment/workflows/$templateId'
+    | '/settings/workspace/$id/audit'
+    | '/settings/workspace/$id/general'
+    | '/settings/workspace/$id/labels'
+    | '/settings/workspace/$id/members'
+    | '/settings/workspace/$id/plugins'
     | '/workspace/$id/projects/archived'
-    | '/workspace/$id/workflows/$templateId'
     | '/workspace/$id/t/$ref'
-    | '/workspace/$id/workflows'
+    | '/settings/deployment/workflows'
+    | '/settings/workspace/$id'
+    | '/settings/workspace/$id/workflows/$templateId'
     | '/workspace/$id/p/$key/activity'
     | '/workspace/$id/p/$key/archive'
     | '/workspace/$id/p/$key/board'
     | '/workspace/$id/p/$key/list'
     | '/workspace/$id/p/$key/settings'
+    | '/settings/workspace/$id/workflows'
     | '/workspace/$id/p/$key'
   id:
     | '__root__'
     | '/_app'
     | '/setup'
     | '/sign-in'
-    | '/_app/admin'
     | '/_app/change-password'
     | '/_app/inbox'
     | '/_app/onboarding'
-    | '/_app/profile'
     | '/_app/search'
     | '/invitation/$id'
     | '/oauth/consent'
@@ -553,37 +600,42 @@ export interface FileRouteTypes {
     | '/unsubscribe/$token'
     | '/_app/'
     | '/reset-password/'
+    | '/_app/settings/deployment'
     | '/_app/workspace/$id'
-    | '/_app/admin/audit'
-    | '/_app/admin/backups'
-    | '/_app/admin/domains'
-    | '/_app/admin/email'
-    | '/_app/admin/files'
-    | '/_app/admin/sign-in'
-    | '/_app/admin/users'
-    | '/_app/admin/workspaces'
-    | '/_app/admin/'
+    | '/_app/settings/account'
+    | '/_app/settings/'
     | '/share/$token/'
-    | '/_app/admin/workflows/$templateId'
-    | '/_app/workspace/$id/audit'
-    | '/_app/workspace/$id/labels'
-    | '/_app/workspace/$id/members'
+    | '/_app/settings/workspace/$id'
+    | '/_app/settings/deployment/audit'
+    | '/_app/settings/deployment/backups'
+    | '/_app/settings/deployment/domains'
+    | '/_app/settings/deployment/email'
+    | '/_app/settings/deployment/files'
+    | '/_app/settings/deployment/sign-in'
+    | '/_app/settings/deployment/users'
+    | '/_app/settings/deployment/workspaces'
     | '/_app/workspace/$id/my-tasks'
-    | '/_app/workspace/$id/plugins'
-    | '/_app/workspace/$id/settings'
     | '/share/$token/t/$ref'
-    | '/_app/admin/workflows/'
+    | '/_app/settings/deployment/'
     | '/_app/workspace/$id/'
     | '/_app/workspace/$id_/p/$key'
+    | '/_app/settings/deployment/workflows/$templateId'
+    | '/_app/settings/workspace/$id/audit'
+    | '/_app/settings/workspace/$id/general'
+    | '/_app/settings/workspace/$id/labels'
+    | '/_app/settings/workspace/$id/members'
+    | '/_app/settings/workspace/$id/plugins'
     | '/_app/workspace/$id/projects/archived'
-    | '/_app/workspace/$id/workflows/$templateId'
     | '/_app/workspace/$id_/t/$ref'
-    | '/_app/workspace/$id/workflows/'
+    | '/_app/settings/deployment/workflows/'
+    | '/_app/settings/workspace/$id/'
+    | '/_app/settings/workspace/$id/workflows/$templateId'
     | '/_app/workspace/$id_/p/$key/activity'
     | '/_app/workspace/$id_/p/$key/archive'
     | '/_app/workspace/$id_/p/$key/board'
     | '/_app/workspace/$id_/p/$key/list'
     | '/_app/workspace/$id_/p/$key/settings'
+    | '/_app/settings/workspace/$id/workflows/'
     | '/_app/workspace/$id_/p/$key/'
   fileRoutesById: FileRoutesById
 }
@@ -630,13 +682,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/admin': {
-      id: '/_app/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AppAdminRouteRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/change-password': {
       id: '/_app/change-password'
       path: '/change-password'
@@ -656,13 +701,6 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof AppOnboardingRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/profile': {
-      id: '/_app/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/search': {
@@ -707,68 +745,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnsubscribeTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/admin/': {
-      id: '/_app/admin/'
-      path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AppAdminIndexRouteImport
-      parentRoute: typeof AppAdminRouteRoute
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/_app/admin/audit': {
-      id: '/_app/admin/audit'
-      path: '/audit'
-      fullPath: '/admin/audit'
-      preLoaderRoute: typeof AppAdminAuditRouteImport
-      parentRoute: typeof AppAdminRouteRoute
+    '/_app/settings/account': {
+      id: '/_app/settings/account'
+      path: '/settings/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/_app/admin/backups': {
-      id: '/_app/admin/backups'
-      path: '/backups'
-      fullPath: '/admin/backups'
-      preLoaderRoute: typeof AppAdminBackupsRouteImport
-      parentRoute: typeof AppAdminRouteRoute
-    }
-    '/_app/admin/domains': {
-      id: '/_app/admin/domains'
-      path: '/domains'
-      fullPath: '/admin/domains'
-      preLoaderRoute: typeof AppAdminDomainsRouteImport
-      parentRoute: typeof AppAdminRouteRoute
-    }
-    '/_app/admin/email': {
-      id: '/_app/admin/email'
-      path: '/email'
-      fullPath: '/admin/email'
-      preLoaderRoute: typeof AppAdminEmailRouteImport
-      parentRoute: typeof AppAdminRouteRoute
-    }
-    '/_app/admin/files': {
-      id: '/_app/admin/files'
-      path: '/files'
-      fullPath: '/admin/files'
-      preLoaderRoute: typeof AppAdminFilesRouteImport
-      parentRoute: typeof AppAdminRouteRoute
-    }
-    '/_app/admin/sign-in': {
-      id: '/_app/admin/sign-in'
-      path: '/sign-in'
-      fullPath: '/admin/sign-in'
-      preLoaderRoute: typeof AppAdminSignInRouteImport
-      parentRoute: typeof AppAdminRouteRoute
-    }
-    '/_app/admin/users': {
-      id: '/_app/admin/users'
-      path: '/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AppAdminUsersRouteImport
-      parentRoute: typeof AppAdminRouteRoute
-    }
-    '/_app/admin/workspaces': {
-      id: '/_app/admin/workspaces'
-      path: '/workspaces'
-      fullPath: '/admin/workspaces'
-      preLoaderRoute: typeof AppAdminWorkspacesRouteImport
-      parentRoute: typeof AppAdminRouteRoute
+    '/_app/settings/deployment': {
+      id: '/_app/settings/deployment'
+      path: '/settings/deployment'
+      fullPath: '/settings/deployment'
+      preLoaderRoute: typeof AppSettingsDeploymentRouteRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/workspace/$id': {
       id: '/_app/workspace/$id'
@@ -784,46 +780,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareTokenIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/admin/workflows/': {
-      id: '/_app/admin/workflows/'
-      path: '/workflows'
-      fullPath: '/admin/workflows/'
-      preLoaderRoute: typeof AppAdminWorkflowsIndexRouteImport
-      parentRoute: typeof AppAdminRouteRoute
+    '/_app/settings/deployment/': {
+      id: '/_app/settings/deployment/'
+      path: '/'
+      fullPath: '/settings/deployment/'
+      preLoaderRoute: typeof AppSettingsDeploymentIndexRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
     }
-    '/_app/admin/workflows/$templateId': {
-      id: '/_app/admin/workflows/$templateId'
-      path: '/workflows/$templateId'
-      fullPath: '/admin/workflows/$templateId'
-      preLoaderRoute: typeof AppAdminWorkflowsTemplateIdRouteImport
-      parentRoute: typeof AppAdminRouteRoute
+    '/_app/settings/deployment/audit': {
+      id: '/_app/settings/deployment/audit'
+      path: '/audit'
+      fullPath: '/settings/deployment/audit'
+      preLoaderRoute: typeof AppSettingsDeploymentAuditRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/deployment/backups': {
+      id: '/_app/settings/deployment/backups'
+      path: '/backups'
+      fullPath: '/settings/deployment/backups'
+      preLoaderRoute: typeof AppSettingsDeploymentBackupsRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/deployment/domains': {
+      id: '/_app/settings/deployment/domains'
+      path: '/domains'
+      fullPath: '/settings/deployment/domains'
+      preLoaderRoute: typeof AppSettingsDeploymentDomainsRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/deployment/email': {
+      id: '/_app/settings/deployment/email'
+      path: '/email'
+      fullPath: '/settings/deployment/email'
+      preLoaderRoute: typeof AppSettingsDeploymentEmailRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/deployment/files': {
+      id: '/_app/settings/deployment/files'
+      path: '/files'
+      fullPath: '/settings/deployment/files'
+      preLoaderRoute: typeof AppSettingsDeploymentFilesRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/deployment/sign-in': {
+      id: '/_app/settings/deployment/sign-in'
+      path: '/sign-in'
+      fullPath: '/settings/deployment/sign-in'
+      preLoaderRoute: typeof AppSettingsDeploymentSignInRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/deployment/users': {
+      id: '/_app/settings/deployment/users'
+      path: '/users'
+      fullPath: '/settings/deployment/users'
+      preLoaderRoute: typeof AppSettingsDeploymentUsersRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/deployment/workspaces': {
+      id: '/_app/settings/deployment/workspaces'
+      path: '/workspaces'
+      fullPath: '/settings/deployment/workspaces'
+      preLoaderRoute: typeof AppSettingsDeploymentWorkspacesRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/workspace/$id': {
+      id: '/_app/settings/workspace/$id'
+      path: '/settings/workspace/$id'
+      fullPath: '/settings/workspace/$id'
+      preLoaderRoute: typeof AppSettingsWorkspaceIdRouteRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/workspace/$id/': {
       id: '/_app/workspace/$id/'
       path: '/'
       fullPath: '/workspace/$id/'
       preLoaderRoute: typeof AppWorkspaceIdIndexRouteImport
-      parentRoute: typeof AppWorkspaceIdRouteRoute
-    }
-    '/_app/workspace/$id/audit': {
-      id: '/_app/workspace/$id/audit'
-      path: '/audit'
-      fullPath: '/workspace/$id/audit'
-      preLoaderRoute: typeof AppWorkspaceIdAuditRouteImport
-      parentRoute: typeof AppWorkspaceIdRouteRoute
-    }
-    '/_app/workspace/$id/labels': {
-      id: '/_app/workspace/$id/labels'
-      path: '/labels'
-      fullPath: '/workspace/$id/labels'
-      preLoaderRoute: typeof AppWorkspaceIdLabelsRouteImport
-      parentRoute: typeof AppWorkspaceIdRouteRoute
-    }
-    '/_app/workspace/$id/members': {
-      id: '/_app/workspace/$id/members'
-      path: '/members'
-      fullPath: '/workspace/$id/members'
-      preLoaderRoute: typeof AppWorkspaceIdMembersRouteImport
       parentRoute: typeof AppWorkspaceIdRouteRoute
     }
     '/_app/workspace/$id/my-tasks': {
@@ -833,20 +864,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWorkspaceIdMyTasksRouteImport
       parentRoute: typeof AppWorkspaceIdRouteRoute
     }
-    '/_app/workspace/$id/plugins': {
-      id: '/_app/workspace/$id/plugins'
-      path: '/plugins'
-      fullPath: '/workspace/$id/plugins'
-      preLoaderRoute: typeof AppWorkspaceIdPluginsRouteImport
-      parentRoute: typeof AppWorkspaceIdRouteRoute
-    }
-    '/_app/workspace/$id/settings': {
-      id: '/_app/workspace/$id/settings'
-      path: '/settings'
-      fullPath: '/workspace/$id/settings'
-      preLoaderRoute: typeof AppWorkspaceIdSettingsRouteImport
-      parentRoute: typeof AppWorkspaceIdRouteRoute
-    }
     '/share/$token/t/$ref': {
       id: '/share/$token/t/$ref'
       path: '/share/$token/t/$ref'
@@ -854,25 +871,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareTokenTRefRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/settings/deployment/workflows/': {
+      id: '/_app/settings/deployment/workflows/'
+      path: '/workflows'
+      fullPath: '/settings/deployment/workflows/'
+      preLoaderRoute: typeof AppSettingsDeploymentWorkflowsIndexRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/deployment/workflows/$templateId': {
+      id: '/_app/settings/deployment/workflows/$templateId'
+      path: '/workflows/$templateId'
+      fullPath: '/settings/deployment/workflows/$templateId'
+      preLoaderRoute: typeof AppSettingsDeploymentWorkflowsTemplateIdRouteImport
+      parentRoute: typeof AppSettingsDeploymentRouteRoute
+    }
+    '/_app/settings/workspace/$id/': {
+      id: '/_app/settings/workspace/$id/'
+      path: '/'
+      fullPath: '/settings/workspace/$id/'
+      preLoaderRoute: typeof AppSettingsWorkspaceIdIndexRouteImport
+      parentRoute: typeof AppSettingsWorkspaceIdRouteRoute
+    }
+    '/_app/settings/workspace/$id/audit': {
+      id: '/_app/settings/workspace/$id/audit'
+      path: '/audit'
+      fullPath: '/settings/workspace/$id/audit'
+      preLoaderRoute: typeof AppSettingsWorkspaceIdAuditRouteImport
+      parentRoute: typeof AppSettingsWorkspaceIdRouteRoute
+    }
+    '/_app/settings/workspace/$id/general': {
+      id: '/_app/settings/workspace/$id/general'
+      path: '/general'
+      fullPath: '/settings/workspace/$id/general'
+      preLoaderRoute: typeof AppSettingsWorkspaceIdGeneralRouteImport
+      parentRoute: typeof AppSettingsWorkspaceIdRouteRoute
+    }
+    '/_app/settings/workspace/$id/labels': {
+      id: '/_app/settings/workspace/$id/labels'
+      path: '/labels'
+      fullPath: '/settings/workspace/$id/labels'
+      preLoaderRoute: typeof AppSettingsWorkspaceIdLabelsRouteImport
+      parentRoute: typeof AppSettingsWorkspaceIdRouteRoute
+    }
+    '/_app/settings/workspace/$id/members': {
+      id: '/_app/settings/workspace/$id/members'
+      path: '/members'
+      fullPath: '/settings/workspace/$id/members'
+      preLoaderRoute: typeof AppSettingsWorkspaceIdMembersRouteImport
+      parentRoute: typeof AppSettingsWorkspaceIdRouteRoute
+    }
+    '/_app/settings/workspace/$id/plugins': {
+      id: '/_app/settings/workspace/$id/plugins'
+      path: '/plugins'
+      fullPath: '/settings/workspace/$id/plugins'
+      preLoaderRoute: typeof AppSettingsWorkspaceIdPluginsRouteImport
+      parentRoute: typeof AppSettingsWorkspaceIdRouteRoute
+    }
     '/_app/workspace/$id/projects/archived': {
       id: '/_app/workspace/$id/projects/archived'
       path: '/projects/archived'
       fullPath: '/workspace/$id/projects/archived'
       preLoaderRoute: typeof AppWorkspaceIdProjectsArchivedRouteImport
-      parentRoute: typeof AppWorkspaceIdRouteRoute
-    }
-    '/_app/workspace/$id/workflows/': {
-      id: '/_app/workspace/$id/workflows/'
-      path: '/workflows'
-      fullPath: '/workspace/$id/workflows/'
-      preLoaderRoute: typeof AppWorkspaceIdWorkflowsIndexRouteImport
-      parentRoute: typeof AppWorkspaceIdRouteRoute
-    }
-    '/_app/workspace/$id/workflows/$templateId': {
-      id: '/_app/workspace/$id/workflows/$templateId'
-      path: '/workflows/$templateId'
-      fullPath: '/workspace/$id/workflows/$templateId'
-      preLoaderRoute: typeof AppWorkspaceIdWorkflowsTemplateIdRouteImport
       parentRoute: typeof AppWorkspaceIdRouteRoute
     }
     '/_app/workspace/$id_/p/$key': {
@@ -888,6 +947,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/workspace/$id/t/$ref'
       preLoaderRoute: typeof AppWorkspaceIdTRefRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/settings/workspace/$id/workflows/': {
+      id: '/_app/settings/workspace/$id/workflows/'
+      path: '/workflows'
+      fullPath: '/settings/workspace/$id/workflows/'
+      preLoaderRoute: typeof AppSettingsWorkspaceIdWorkflowsIndexRouteImport
+      parentRoute: typeof AppSettingsWorkspaceIdRouteRoute
+    }
+    '/_app/settings/workspace/$id/workflows/$templateId': {
+      id: '/_app/settings/workspace/$id/workflows/$templateId'
+      path: '/workflows/$templateId'
+      fullPath: '/settings/workspace/$id/workflows/$templateId'
+      preLoaderRoute: typeof AppSettingsWorkspaceIdWorkflowsTemplateIdRouteImport
+      parentRoute: typeof AppSettingsWorkspaceIdRouteRoute
     }
     '/_app/workspace/$id_/p/$key/': {
       id: '/_app/workspace/$id_/p/$key/'
@@ -934,67 +1007,86 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppAdminRouteRouteChildren {
-  AppAdminAuditRoute: typeof AppAdminAuditRoute
-  AppAdminBackupsRoute: typeof AppAdminBackupsRoute
-  AppAdminDomainsRoute: typeof AppAdminDomainsRoute
-  AppAdminEmailRoute: typeof AppAdminEmailRoute
-  AppAdminFilesRoute: typeof AppAdminFilesRoute
-  AppAdminSignInRoute: typeof AppAdminSignInRoute
-  AppAdminUsersRoute: typeof AppAdminUsersRoute
-  AppAdminWorkspacesRoute: typeof AppAdminWorkspacesRoute
-  AppAdminIndexRoute: typeof AppAdminIndexRoute
-  AppAdminWorkflowsTemplateIdRoute: typeof AppAdminWorkflowsTemplateIdRoute
-  AppAdminWorkflowsIndexRoute: typeof AppAdminWorkflowsIndexRoute
+interface AppSettingsDeploymentRouteRouteChildren {
+  AppSettingsDeploymentAuditRoute: typeof AppSettingsDeploymentAuditRoute
+  AppSettingsDeploymentBackupsRoute: typeof AppSettingsDeploymentBackupsRoute
+  AppSettingsDeploymentDomainsRoute: typeof AppSettingsDeploymentDomainsRoute
+  AppSettingsDeploymentEmailRoute: typeof AppSettingsDeploymentEmailRoute
+  AppSettingsDeploymentFilesRoute: typeof AppSettingsDeploymentFilesRoute
+  AppSettingsDeploymentSignInRoute: typeof AppSettingsDeploymentSignInRoute
+  AppSettingsDeploymentUsersRoute: typeof AppSettingsDeploymentUsersRoute
+  AppSettingsDeploymentWorkspacesRoute: typeof AppSettingsDeploymentWorkspacesRoute
+  AppSettingsDeploymentIndexRoute: typeof AppSettingsDeploymentIndexRoute
+  AppSettingsDeploymentWorkflowsTemplateIdRoute: typeof AppSettingsDeploymentWorkflowsTemplateIdRoute
+  AppSettingsDeploymentWorkflowsIndexRoute: typeof AppSettingsDeploymentWorkflowsIndexRoute
 }
 
-const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
-  AppAdminAuditRoute: AppAdminAuditRoute,
-  AppAdminBackupsRoute: AppAdminBackupsRoute,
-  AppAdminDomainsRoute: AppAdminDomainsRoute,
-  AppAdminEmailRoute: AppAdminEmailRoute,
-  AppAdminFilesRoute: AppAdminFilesRoute,
-  AppAdminSignInRoute: AppAdminSignInRoute,
-  AppAdminUsersRoute: AppAdminUsersRoute,
-  AppAdminWorkspacesRoute: AppAdminWorkspacesRoute,
-  AppAdminIndexRoute: AppAdminIndexRoute,
-  AppAdminWorkflowsTemplateIdRoute: AppAdminWorkflowsTemplateIdRoute,
-  AppAdminWorkflowsIndexRoute: AppAdminWorkflowsIndexRoute,
-}
+const AppSettingsDeploymentRouteRouteChildren: AppSettingsDeploymentRouteRouteChildren =
+  {
+    AppSettingsDeploymentAuditRoute: AppSettingsDeploymentAuditRoute,
+    AppSettingsDeploymentBackupsRoute: AppSettingsDeploymentBackupsRoute,
+    AppSettingsDeploymentDomainsRoute: AppSettingsDeploymentDomainsRoute,
+    AppSettingsDeploymentEmailRoute: AppSettingsDeploymentEmailRoute,
+    AppSettingsDeploymentFilesRoute: AppSettingsDeploymentFilesRoute,
+    AppSettingsDeploymentSignInRoute: AppSettingsDeploymentSignInRoute,
+    AppSettingsDeploymentUsersRoute: AppSettingsDeploymentUsersRoute,
+    AppSettingsDeploymentWorkspacesRoute: AppSettingsDeploymentWorkspacesRoute,
+    AppSettingsDeploymentIndexRoute: AppSettingsDeploymentIndexRoute,
+    AppSettingsDeploymentWorkflowsTemplateIdRoute:
+      AppSettingsDeploymentWorkflowsTemplateIdRoute,
+    AppSettingsDeploymentWorkflowsIndexRoute:
+      AppSettingsDeploymentWorkflowsIndexRoute,
+  }
 
-const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
-  AppAdminRouteRouteChildren,
-)
+const AppSettingsDeploymentRouteRouteWithChildren =
+  AppSettingsDeploymentRouteRoute._addFileChildren(
+    AppSettingsDeploymentRouteRouteChildren,
+  )
 
 interface AppWorkspaceIdRouteRouteChildren {
-  AppWorkspaceIdAuditRoute: typeof AppWorkspaceIdAuditRoute
-  AppWorkspaceIdLabelsRoute: typeof AppWorkspaceIdLabelsRoute
-  AppWorkspaceIdMembersRoute: typeof AppWorkspaceIdMembersRoute
   AppWorkspaceIdMyTasksRoute: typeof AppWorkspaceIdMyTasksRoute
-  AppWorkspaceIdPluginsRoute: typeof AppWorkspaceIdPluginsRoute
-  AppWorkspaceIdSettingsRoute: typeof AppWorkspaceIdSettingsRoute
   AppWorkspaceIdIndexRoute: typeof AppWorkspaceIdIndexRoute
   AppWorkspaceIdProjectsArchivedRoute: typeof AppWorkspaceIdProjectsArchivedRoute
-  AppWorkspaceIdWorkflowsTemplateIdRoute: typeof AppWorkspaceIdWorkflowsTemplateIdRoute
-  AppWorkspaceIdWorkflowsIndexRoute: typeof AppWorkspaceIdWorkflowsIndexRoute
 }
 
 const AppWorkspaceIdRouteRouteChildren: AppWorkspaceIdRouteRouteChildren = {
-  AppWorkspaceIdAuditRoute: AppWorkspaceIdAuditRoute,
-  AppWorkspaceIdLabelsRoute: AppWorkspaceIdLabelsRoute,
-  AppWorkspaceIdMembersRoute: AppWorkspaceIdMembersRoute,
   AppWorkspaceIdMyTasksRoute: AppWorkspaceIdMyTasksRoute,
-  AppWorkspaceIdPluginsRoute: AppWorkspaceIdPluginsRoute,
-  AppWorkspaceIdSettingsRoute: AppWorkspaceIdSettingsRoute,
   AppWorkspaceIdIndexRoute: AppWorkspaceIdIndexRoute,
   AppWorkspaceIdProjectsArchivedRoute: AppWorkspaceIdProjectsArchivedRoute,
-  AppWorkspaceIdWorkflowsTemplateIdRoute:
-    AppWorkspaceIdWorkflowsTemplateIdRoute,
-  AppWorkspaceIdWorkflowsIndexRoute: AppWorkspaceIdWorkflowsIndexRoute,
 }
 
 const AppWorkspaceIdRouteRouteWithChildren =
   AppWorkspaceIdRouteRoute._addFileChildren(AppWorkspaceIdRouteRouteChildren)
+
+interface AppSettingsWorkspaceIdRouteRouteChildren {
+  AppSettingsWorkspaceIdAuditRoute: typeof AppSettingsWorkspaceIdAuditRoute
+  AppSettingsWorkspaceIdGeneralRoute: typeof AppSettingsWorkspaceIdGeneralRoute
+  AppSettingsWorkspaceIdLabelsRoute: typeof AppSettingsWorkspaceIdLabelsRoute
+  AppSettingsWorkspaceIdMembersRoute: typeof AppSettingsWorkspaceIdMembersRoute
+  AppSettingsWorkspaceIdPluginsRoute: typeof AppSettingsWorkspaceIdPluginsRoute
+  AppSettingsWorkspaceIdIndexRoute: typeof AppSettingsWorkspaceIdIndexRoute
+  AppSettingsWorkspaceIdWorkflowsTemplateIdRoute: typeof AppSettingsWorkspaceIdWorkflowsTemplateIdRoute
+  AppSettingsWorkspaceIdWorkflowsIndexRoute: typeof AppSettingsWorkspaceIdWorkflowsIndexRoute
+}
+
+const AppSettingsWorkspaceIdRouteRouteChildren: AppSettingsWorkspaceIdRouteRouteChildren =
+  {
+    AppSettingsWorkspaceIdAuditRoute: AppSettingsWorkspaceIdAuditRoute,
+    AppSettingsWorkspaceIdGeneralRoute: AppSettingsWorkspaceIdGeneralRoute,
+    AppSettingsWorkspaceIdLabelsRoute: AppSettingsWorkspaceIdLabelsRoute,
+    AppSettingsWorkspaceIdMembersRoute: AppSettingsWorkspaceIdMembersRoute,
+    AppSettingsWorkspaceIdPluginsRoute: AppSettingsWorkspaceIdPluginsRoute,
+    AppSettingsWorkspaceIdIndexRoute: AppSettingsWorkspaceIdIndexRoute,
+    AppSettingsWorkspaceIdWorkflowsTemplateIdRoute:
+      AppSettingsWorkspaceIdWorkflowsTemplateIdRoute,
+    AppSettingsWorkspaceIdWorkflowsIndexRoute:
+      AppSettingsWorkspaceIdWorkflowsIndexRoute,
+  }
+
+const AppSettingsWorkspaceIdRouteRouteWithChildren =
+  AppSettingsWorkspaceIdRouteRoute._addFileChildren(
+    AppSettingsWorkspaceIdRouteRouteChildren,
+  )
 
 interface AppWorkspaceIdPKeyRouteRouteChildren {
   AppWorkspaceIdPKeyActivityRoute: typeof AppWorkspaceIdPKeyActivityRoute
@@ -1021,27 +1113,32 @@ const AppWorkspaceIdPKeyRouteRouteWithChildren =
   )
 
 interface AppRouteChildren {
-  AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
   AppChangePasswordRoute: typeof AppChangePasswordRoute
   AppInboxRoute: typeof AppInboxRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
-  AppProfileRoute: typeof AppProfileRoute
   AppSearchRoute: typeof AppSearchRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppSettingsDeploymentRouteRoute: typeof AppSettingsDeploymentRouteRouteWithChildren
   AppWorkspaceIdRouteRoute: typeof AppWorkspaceIdRouteRouteWithChildren
+  AppSettingsAccountRoute: typeof AppSettingsAccountRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppSettingsWorkspaceIdRouteRoute: typeof AppSettingsWorkspaceIdRouteRouteWithChildren
   AppWorkspaceIdPKeyRouteRoute: typeof AppWorkspaceIdPKeyRouteRouteWithChildren
   AppWorkspaceIdTRefRoute: typeof AppWorkspaceIdTRefRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAdminRouteRoute: AppAdminRouteRouteWithChildren,
   AppChangePasswordRoute: AppChangePasswordRoute,
   AppInboxRoute: AppInboxRoute,
   AppOnboardingRoute: AppOnboardingRoute,
-  AppProfileRoute: AppProfileRoute,
   AppSearchRoute: AppSearchRoute,
   AppIndexRoute: AppIndexRoute,
+  AppSettingsDeploymentRouteRoute: AppSettingsDeploymentRouteRouteWithChildren,
   AppWorkspaceIdRouteRoute: AppWorkspaceIdRouteRouteWithChildren,
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppSettingsWorkspaceIdRouteRoute:
+    AppSettingsWorkspaceIdRouteRouteWithChildren,
   AppWorkspaceIdPKeyRouteRoute: AppWorkspaceIdPKeyRouteRouteWithChildren,
   AppWorkspaceIdTRefRoute: AppWorkspaceIdTRefRoute,
 }

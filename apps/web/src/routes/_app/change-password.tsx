@@ -15,7 +15,7 @@ const HOME_PATH = "/";
 export const Route = createFileRoute("/_app/change-password")({
   // A voluntary change needs the current password, which the profile page asks for.
   beforeLoad: ({ context }) => {
-    if (!context.session?.user.mustChangePassword) throw redirect({ to: "/profile" });
+    if (!context.session?.user.mustChangePassword) throw redirect({ to: "/settings/account" });
   },
   component: ChangePasswordPage,
 });

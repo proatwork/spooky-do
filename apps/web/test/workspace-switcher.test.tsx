@@ -168,3 +168,73 @@ describe("workspace switcher", () => {
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/workspace/hr"));
   });
 });
+
+describe("the switcher in Settings (feature 016 FR-013, FR-019)", () => {
+  function renderAt(path: string) {
+    const calls = mockFetch({
+      "GET /api/me": () => json({ user: USER, workspaces: WORKSPACES }),
+      "POST /api/me/last-workspace": () => json(null, 204),
+    });
+    const { router } = renderRoutes(
+      {
+        "/settings/account": Switcher,
+        "/settings/workspace/$id/$page": Switcher,
+        "/settings/workspace/$id/workflows/$templateId": Switcher,
+      },
+      path,
+      { stubs: ["/workspace/$id"] },
+    );
+    return { calls, router };
+  }
+
+  async function pick(name: string) {
+    await openList();
+    fireEvent.click(screen.getByRole("option", { name }));
+  }
+
+  it("keeps the same page for the new workspace", async () => {
+    const { router } = renderAt("/settings/workspace/eng/labels");
+    await pick("HR");
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/workspace/hr/labels"),
+    );
+  });
+
+  it("opens Members where the new role can't use the page", async () => {
+    const { router } = renderAt("/settings/workspace/eng/audit");
+    await pick("HR");
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/workspace/hr/members"),
+    );
+  });
+
+  it("goes from a workflow's own page to the new workspace's Workflows", async () => {
+    const { router } = renderAt("/settings/workspace/eng/workflows/wft_1");
+    await pick("HR");
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/workspace/hr/workflows"),
+    );
+  });
+
+  it("stays on the account page and still remembers the workspace", async () => {
+    const { router, calls } = renderAt("/settings/account");
+    await pick("HR");
+    await vi.waitFor(() =>
+      expect(callsTo(calls, "POST", "/api/me/last-workspace")[0]?.body).toEqual({
+        workspaceId: "hr",
+      }),
+    );
+    expect(router.state.location.pathname).toBe("/settings/account");
+  });
+
+  it("offers Workspace settings, opening the first page for the role", async () => {
+    const { router } = renderAt("/settings/account");
+    await openList();
+    fireEvent.click(screen.getByRole("button", { name: "Workspace settings" }));
+    // Ana is an Admin of Engineering, the current workspace.
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe("/settings/workspace/eng/general"),
+    );
+    await vi.waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  });
+});

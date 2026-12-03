@@ -20,9 +20,9 @@ describe("decideRedirect", () => {
         ...base,
         signedIn: false,
         setupState: "claimed",
-        path: "/workspace/w1/members",
+        path: "/settings/workspace/w1/members",
       }),
-    ).toBe("/sign-in?next=%2Fworkspace%2Fw1%2Fmembers");
+    ).toBe("/sign-in?next=%2Fsettings%2Fworkspace%2Fw1%2Fmembers");
   });
 
   it("keeps the query string, so a shared task drawer link survives sign-in (feature 005)", () => {

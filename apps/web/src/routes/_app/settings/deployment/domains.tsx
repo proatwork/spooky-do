@@ -3,12 +3,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { EnforcementDialog } from "../../../components/admin/EnforcementDialog";
-import { Button } from "../../../components/ui/button";
-import { CONTROL_CLASS, ErrorText, LABEL_CLASS } from "../../../components/ui/field";
-import { PageHeader } from "../../../components/ui/page-header";
-import { ErrorState, Skeleton } from "../../../components/ui/states";
-import { ApiError } from "../../../lib/api";
+import { EnforcementDialog } from "../../../../components/admin/EnforcementDialog";
+import { Button } from "../../../../components/ui/button";
+import { CONTROL_CLASS, ErrorText, LABEL_CLASS } from "../../../../components/ui/field";
+import { PageHeader } from "../../../../components/ui/page-header";
+import { ErrorState, Skeleton } from "../../../../components/ui/states";
+import { ApiError } from "../../../../lib/api";
 import {
   type DomainSettings,
   displayDomain,
@@ -18,13 +18,13 @@ import {
   parseDomainList,
   previewEnforcement,
   saveDomainSettings,
-} from "../../../lib/domains";
+} from "../../../../lib/domains";
 
 /**
- * /admin/domains: the company domains and "Require company email domains" (spec User Story 5,
+ * /settings/deployment/domains: the company domains and "Require company email domains" (spec User Story 5,
  * FR-020, FR-021a). Blocking anyone shows who first.
  */
-export const Route = createFileRoute("/_app/admin/domains")({
+export const Route = createFileRoute("/_app/settings/deployment/domains")({
   component: AdminDomainsPage,
 });
 

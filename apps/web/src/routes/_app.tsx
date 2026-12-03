@@ -65,7 +65,7 @@ function AppLayout() {
     );
   }
   return (
-    <AppShell notices={shownNotices}>
+    <AppShell notices={shownNotices} onSearch={openSearch}>
       <Outlet />
       <SearchPalette open={searching} onOpenChange={setSearching} />
     </AppShell>

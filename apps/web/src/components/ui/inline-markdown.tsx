@@ -6,7 +6,12 @@
  * mention tokens into links to the person's row on the member list (research R6). Images show only
  * when they are the task's own live files (feature 008 FR-012, research R5).
  */
-import { attachmentContentPath, attachmentIdFromSrc, MENTION_PATTERN } from "@ppm/shared";
+import {
+  attachmentContentPath,
+  attachmentIdFromSrc,
+  MENTION_PATTERN,
+  workspaceSettingsPath,
+} from "@ppm/shared";
 import { useRouter } from "@tanstack/react-router";
 import MarkdownIt from "markdown-it";
 import {
@@ -88,7 +93,7 @@ markdown.renderer.rules.mention = (tokens, idx, _options, rawEnv) => {
   const person = env.people?.[userId];
   const name = markdown.utils.escapeHtml(`@${person?.name ?? label}`);
   const link = env.workspaceId
-    ? `<a href="/workspace/${encodeURIComponent(env.workspaceId)}/members#member-${userId}" data-mention="${userId}" class="font-medium">${name}</a>`
+    ? `<a href="${workspaceSettingsPath(env.workspaceId, "members")}#member-${userId}" data-mention="${userId}" class="font-medium">${name}</a>`
     : `<span class="font-medium">${name}</span>`;
   const former =
     person && !person.inWorkspace && env.formerMember

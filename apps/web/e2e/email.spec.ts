@@ -58,7 +58,7 @@ async function captured(page: Page, to: string): Promise<Captured[]> {
 }
 
 async function setUpEmail(page: Page) {
-  await settledGoto(page, "/admin/email");
+  await settledGoto(page, "/settings/deployment/email");
   await expect(page.getByRole("heading", { level: 1, name: "Email" })).toBeVisible();
   await page.getByRole("radio", { name: "Resend" }).click();
   await page.getByLabel("API key").fill("re_e2e_key");
@@ -130,10 +130,10 @@ test("a digest goes out at 08:00, opens the comment, and unsubscribes in one cli
     .poll(async () => (await captured(page, bo.email)).length, { timeout: DELIVERY_LIMIT_MS })
     .toBe(1);
   // Admin → Email with a setup and log entries; Bo's profile with digests and the email column.
-  await settledGoto(page, "/admin/email");
+  await settledGoto(page, "/settings/deployment/email");
   await expect(page.getByRole("table", { name: /^Emails sent in the last 30 days/ })).toBeVisible();
   await expectAccessible(page, "admin email", browserName);
-  await settledGoto(bo.page, "/profile");
+  await settledGoto(bo.page, "/settings/account");
   await expect(bo.page.getByRole("columnheader", { name: "Email digest" })).toBeVisible();
   await expect(bo.page.getByText(/^Next digest: .+ at 08:00$/)).toBeVisible();
   await expectAccessible(bo.page, "profile with digests", browserName);

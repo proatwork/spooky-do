@@ -17,7 +17,7 @@ import {
   MarkdownView,
   renderMarkdown,
 } from "../src/components/ui/inline-markdown";
-import type { Attachment } from "../src/lib/attachments";
+import { type Attachment, attachmentKeys } from "../src/lib/attachments";
 import { json, mockFetch, newQueryClient } from "./helpers";
 import { fakeXhr } from "./support/uploads";
 
@@ -53,7 +53,11 @@ const IMAGES: AttachmentImages = {
 
 function withFiles(ui: ReactNode, files: Attachment[] = [], maxFileBytes = 25_000_000) {
   mockFetch({ [FILES_PATH]: () => json({ files, maxFileBytes, usage: null }) });
-  return render(<QueryClientProvider client={newQueryClient()}>{ui}</QueryClientProvider>);
+  const client = newQueryClient();
+  return {
+    client,
+    ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>),
+  };
 }
 
 /** A paste as browsers send it: files, and the clipboard's plain text (often empty). */
@@ -223,7 +227,7 @@ describe("pasting into the comment box (US2 scenarios 1–2)", () => {
 
   it("refuses a file over the limit before sending it", async () => {
     const sent = fakeXhr();
-    withFiles(
+    const { client } = withFiles(
       <CommentComposer
         people={[]}
         uploadsTo={{ workspaceId: "w1", taskRef: "ONB-1" }}
@@ -233,9 +237,12 @@ describe("pasting into the comment box (US2 scenarios 1–2)", () => {
       2,
     );
     const box = screen.getByRole("combobox", { name: "Add a comment" });
-    // The limit arrives with the file list.
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
-    await act(async () => {});
+    // The limit arrives with the file list: wait until it's cached, not just requested, then let
+    // React Query's batched notify (a 0 ms timer) re-render the composer with it.
+    await waitFor(() =>
+      expect(client.getQueryData(attachmentKeys.task("w1", "ONB-1"))).toBeDefined(),
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     paste(box, [imageFile("big.png", 3)]);
     expect(await screen.findByText(/^big\.png is too large\. Files can be up to 2/)).toBeTruthy();
     expect(sent).toHaveLength(0);

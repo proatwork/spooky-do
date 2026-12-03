@@ -19,6 +19,10 @@ The UI, API, docs and plugin reference use these terms word for word (constituti
 | **Appearance** | How the app looks for one person: their theme and accent. It follows them to every device they sign in to. | `user.theme`, `user.accent`; `localStorage["ppm.appearance"]` |
 | **Theme** | Light, Dark or Auto. Auto follows the device's light or dark setting. | `user.theme` (`light`, `dark`, `auto`); `<html data-theme>` |
 | **Accent** | The colour of primary buttons, links, the current selection and focus rings, chosen from 8 tested presets. Never red. | `user.accent`; `<html data-accent>` |
+| **Settings** | The area for everything that isn't daily work, opened from the Settings link at the bottom of the sidebar. Its menu has up to three headings: My account, the workspace, and Deployment. | `/settings/…`; `SettingsNav` |
+| **My account** | The Settings heading for one person's own account: their details, appearance, password and connected accounts and apps. | `/settings/account` |
+| **Workspace settings** | The Settings heading for one workspace ("Workspace · {name}"): General, Members, Labels, Workflows, Plugins and Audit log. Everyone in the workspace sees it; General and Audit log are for its Admins. Also the switcher menu item that opens it. | `/settings/workspace/{id}/…` |
+| **Deployment** (Settings heading) | The Settings heading only deployment admins see: workspaces, company workflows, users, sign-in, email, files, backups, domains and the deployment's audit log. | `/settings/deployment/…` |
 | **Project** | A body of work inside a workspace, such as "Onboarding". It has a name and a key, and holds tasks. | `project` |
 | **Project key** | Two to six capital letters or digits, starting with a letter, such as `ONB`. It prefixes the project's task numbers and never changes. | `project.key` |
 | **Task** | One piece of work in a project, with a title, status, assignees, priority and due date. | `task` |

@@ -110,13 +110,14 @@ Open the deployment's URL, enter the setup code and create the first admin accou
 
 The repository's `deploy` workflow (`.github/workflows/deploy.yml`) does the same steps: it creates
 any queue or R2 bucket that's missing, deploys the plugin Workers, applies the migrations, then deploys the core. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID`.
+`CLOUDFLARE_ACCOUNT_ID`. It deploys only a commit on `main` that the `ci` workflow has passed on; it
+runs no tests itself.
 
 ## Plugins (feature 011)
 
 Plugins come with the deployment: each one in `plugins/<name>/` is its own Worker, bound to the
 core in `apps/server/wrangler.jsonc` under `services`. Workspace admins install them from
-Workspace → Plugins. Plugin Workers have no database, storage or secret bindings; they act only
+Settings → Workspace → Plugins. Plugin Workers have no database, storage or secret bindings; they act only
 through the API with a short-lived token.
 
 - **Deploy order:** a plugin's Worker must exist before the core that binds it.
@@ -132,7 +133,7 @@ through the API with a short-lived token.
 
 ## Webhooks (feature 012)
 
-Webhooks are the `webhooks` plugin: workspace admins add them in Workspace → Plugins → Webhooks,
+Webhooks are the `webhooks` plugin: workspace admins add them in Settings → Workspace → Plugins → Webhooks,
 up to 20 per workspace. Receivers are documented in [webhooks.md](webhooks.md).
 
 - **Addresses** must be public `https`. The deployment refuses localhost, private, link-local,
@@ -142,7 +143,7 @@ up to 20 per workspace. Receivers are documented in [webhooks.md](webhooks.md).
   address, or put it behind a Cloudflare Tunnel and use the tunnel's hostname.
 - **Turned off after failures:** after 5 failed deliveries in a row (each retried for about 24
   hours) a webhook turns itself off. The workspace's admins are emailed when email is set up
-  (Admin → Email), and the Plugins page says why either way.
+  (Settings → Deployment → Email), and the Plugins page says why either way.
 
 ## Public links (feature 014)
 
@@ -175,7 +176,7 @@ wrangler r2 bucket create ppm-attachments
 ```
 
 Migration `0014` adds the file tables. Migration `0015` rebuilds the audit log to accept the
-Admin → Files actions, copying every row.
+Settings → Deployment → Files actions, copying every row.
 
 **Upgrading to feature 015 (backups):** create the backup queues and bucket once before deploying:
 
@@ -263,7 +264,7 @@ wrangler deploy
 
 ## Google and Microsoft sign-in
 
-In the app, open **Admin → Sign-in** as a deployment admin.
+In the app, open **Settings → Deployment → Sign-in** as a deployment admin.
 
 1. Create an OAuth client in the provider's console with this redirect URI:
    `https://<your-domain>/api/auth/callback/google` (or `.../callback/microsoft`).
@@ -285,7 +286,7 @@ The app sends them through an HTTP email API; Cloudflare's own email isn't used.
 
 1. Create an account with [Resend](https://resend.com) or [Postmark](https://postmarkapp.com) and
    verify the domain or address you'll send from. Unverified senders are refused.
-2. In the app, open **Admin → Email** as a deployment admin. Pick the provider, paste its API key
+2. In the app, open **Settings → Deployment → Email** as a deployment admin. Pick the provider, paste its API key
    (Resend: an API key with sending access; Postmark: the server's API token), enter the From name
    and address, and check the deployment's address. Links in emails start with it.
 3. Click **Send test email**. It goes to your own address. If the provider refuses, the page
@@ -300,7 +301,7 @@ name another. Postmark's broadcast streams add their own unsubscribe link and he
 with one button. `/api/unsubscribe/*` accepts posts from mail providers' servers, so it is exempt
 from the same-origin check; the signed link is the proof.
 
-**Delivery log.** Admin → Email lists every email sent in the last 30 days, with the provider's
+**Delivery log.** Settings → Deployment → Email lists every email sent in the last 30 days, with the provider's
 reference or its reason for refusing. Temporary failures are retried up to 5 times over about an
 hour.
 
@@ -318,13 +319,13 @@ By default files go to the `ATTACHMENTS` bucket, through the Worker:
 - **Largest file:** 25 MB, at most 100 MB (the Workers request limit on the Free and Pro plans).
 - **Storage per workspace:** 5 GB. Workspace Admins see their usage under a task's Files.
 
-Deployment admins change both in **Admin → Files** (sizes are decimal: 25 MB = 25,000,000
+Deployment admins change both in **Settings → Deployment → Files** (sizes are decimal: 25 MB = 25,000,000
 bytes).
 
 ### A connected bucket
 
 A company that must keep files in its own storage connects an S3-compatible bucket (AWS S3,
-Cloudflare R2's S3 API, Backblaze B2, Wasabi, MinIO, …) in **Admin → Files**:
+Cloudflare R2's S3 API, Backblaze B2, Wasabi, MinIO, …) in **Settings → Deployment → Files**:
 
 1. Create a bucket and an access key that can read, write and delete objects in it.
 2. Allow uploads from the app's address in the bucket's CORS rules. Browsers upload straight to
@@ -343,7 +344,7 @@ Cloudflare R2's S3 API, Backblaze B2, Wasabi, MinIO, …) in **Admin → Files**
    ```
 
    Downloads never go to the bucket from the browser, so `GET` isn't needed.
-3. In Admin → Files choose "Connect a bucket", enter the endpoint (`https://…`, without the
+3. In Settings → Deployment → Files choose "Connect a bucket", enter the endpoint (`https://…`, without the
    bucket), region, bucket, access key ID and secret access key, and choose **Test connection**.
    It writes, reads back and deletes a 16-byte file, then checks the CORS rule from the app's
    address, and names the step that failed. **Save** works only after a passing test; the
@@ -354,7 +355,7 @@ From then on new uploads go to the bucket, up to 5 GB each, with no per-workspac
 bucket's owner pays for it). Files never move: earlier files keep downloading from where they
 were stored. A replaced bucket stays listed, read-only, as "Previous location: N files" until
 none of its files remain; retention then forgets it. If the bucket refuses the keys or can't be
-reached, people see "Files can't be reached right now", and Admin → Files shows the bucket's last
+reached, people see "Files can't be reached right now", and Settings → Deployment → Files shows the bucket's last
 error.
 
 Test the flow locally against Floci (`docker run -p 55000:4566 floci/floci`) with
@@ -376,7 +377,7 @@ removed file's content is deleted 35 days after its removal (matching the backup
 built-in storage and in a connected bucket alike. A store that can't be reached keeps its rows for
 the next night.
 Tasks, comments and their history (the `change_event` table, which is also the event outbox and
-the activity feed) are never deleted; Admin → Backups shows the database's size so its growth
+the activity feed) are never deleted; Settings → Deployment → Backups shows the database's size so its growth
 stays visible.
 
 ## Backups
@@ -387,7 +388,7 @@ Two layers protect the data:
   `wrangler d1 time-travel restore DB --timestamp <ISO time>`. Use it for "undo yesterday".
 - **Daily backups to R2** (feature 015) keep older copies. At 03:17 UTC, after retention, the
   Worker writes the whole database as SQL to the `ppm-backups` bucket. It keeps the last 35
-  daily backups and the first backup of each month for a year. Admin → Backups lists them,
+  daily backups and the first backup of each month for a year. Settings → Deployment → Backups lists them,
   shows the database size, starts one with "Back up now" and downloads one as a single
   `.sql.gz` file. A failed backup emails the deployment admins when email is set up, and every
   Admin page warns when no backup has completed for two days.
@@ -412,7 +413,7 @@ with `ppm-attachments` for the files.
 
 ### Restore a backup
 
-1. Download the backup from Admin → Backups, then check it:
+1. Download the backup from Settings → Deployment → Backups, then check it:
    `pnpm backup:verify ~/Downloads/ppm-backup-<date>-<id>.sql.gz`. It loads the file into a
    local SQLite database and prints each table's rows, then "Backup is valid." or the problems.
 2. Create an empty database and load the file into it:
@@ -434,5 +435,5 @@ with `ppm-attachments` for the files.
 Restores are rehearsed automatically on every CI run (a backup of seeded data is wiped and
 restored, and every table and search are compared). Once a quarter, also rehearse with real
 data: restore the latest backup into a scratch database (`ppm-drill`) as above, compare a few
-row counts with Admin → Backups, then delete the scratch database
+row counts with Settings → Deployment → Backups, then delete the scratch database
 (`wrangler d1 delete ppm-drill`).

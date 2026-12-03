@@ -26,7 +26,16 @@ export function SkipLink() {
   );
 }
 
-export function AppShell({ notices, children }: { notices?: ReactNode; children: ReactNode }) {
+export function AppShell({
+  notices,
+  onSearch,
+  children,
+}: {
+  notices?: ReactNode;
+  /** Opens the search palette (feature 016 FR-002). */
+  onSearch: () => void;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -34,6 +43,12 @@ export function AppShell({ notices, children }: { notices?: ReactNode; children:
   // Picking a page (or a workspace) closes the drawer (FR-006).
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on every navigation.
   useEffect(() => setDrawerOpen(false), [pathname]);
+
+  // Feature 016 research R6: the drawer closes first, so the two dialogs never compete for focus.
+  const searchFromDrawer = () => {
+    setDrawerOpen(false);
+    onSearch();
+  };
 
   // Growing past the breakpoint shows the sidebar column, so the drawer has no reason to stay.
   useEffect(() => {
@@ -49,7 +64,7 @@ export function AppShell({ notices, children }: { notices?: ReactNode; children:
     <div className="min-h-dvh bg-surface md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
       <SkipLink />
       <aside className="sticky top-0 hidden h-dvh border-r border-line bg-surface-raised md:block">
-        {drawerOpen ? null : <Sidebar />}
+        {drawerOpen ? null : <Sidebar onSearch={onSearch} />}
       </aside>
       <div className="flex min-w-0 flex-col">
         <div className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-line bg-surface-raised px-2 md:hidden">
@@ -61,7 +76,7 @@ export function AppShell({ notices, children }: { notices?: ReactNode; children:
             triggerContent={<MenuIcon />}
             closeLabel={t("shell.closeMenu")}
           >
-            {drawerOpen ? <Sidebar /> : null}
+            {drawerOpen ? <Sidebar onSearch={searchFromDrawer} /> : null}
           </Drawer>
           <span className="min-w-0 truncate text-sm font-semibold text-ink">{t("app.name")}</span>
         </div>

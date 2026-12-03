@@ -12,7 +12,7 @@ const SESSION = { user: { id: "u1", name: "Ana", email: "ana@example.com", image
 
 function renderForm(next?: string) {
   return renderRoutes({ "/sign-in": () => <SignInForm next={next} /> }, "/sign-in", {
-    stubs: ["/", "/workspace/w1/members"],
+    stubs: ["/", "/settings/workspace/w1/members"],
   });
 }
 
@@ -128,13 +128,13 @@ describe("sign-in form", () => {
       "POST /api/auth/sign-in/email": () => json(SESSION),
       "GET /api/auth/get-session": () => json({ ...SESSION, session: { id: "s1" } }),
     });
-    const { router } = renderForm("/workspace/w1/members");
+    const { router } = renderForm("/settings/workspace/w1/members");
     await screen.findByLabelText("Email");
 
     signIn("  Ana@Example.com ");
 
-    expect(await screen.findByText("/workspace/w1/members page")).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/workspace/w1/members");
+    expect(await screen.findByText("/settings/workspace/w1/members page")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/settings/workspace/w1/members");
     expect(callsTo(calls, "POST", "/api/auth/sign-in/email")[0]?.body).toEqual({
       email: "ana@example.com",
       password: "correct horse battery",

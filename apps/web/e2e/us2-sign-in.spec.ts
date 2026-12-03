@@ -22,7 +22,7 @@ import {
 const FAILURES_BEFORE_LOCKOUT = 5;
 const LOCKED_OUT = /^Too many attempts\. Try again in \d+ minutes?\.$/;
 /** A signed-in page; the next-path assertion below spells it out encoded. */
-const PROTECTED_PATH = "/profile";
+const PROTECTED_PATH = "/settings/account";
 
 test("signing in lands in a workspace, and the session survives a browser restart", async ({
   page,
@@ -37,7 +37,8 @@ test("signing in lands in a workspace, and the session survives a browser restar
   const again = await restarted.newPage();
   await again.goto("/");
   await expect(again).toHaveURL(WORKSPACE_PATH);
-  await expect(again.getByRole("button", { name: "Account menu" })).toContainText(ADMIN.name);
+  await again.getByRole("button", { name: "Account menu" }).click();
+  await expect(again.getByRole("menu")).toContainText(ADMIN.name);
   await restarted.close();
 });
 

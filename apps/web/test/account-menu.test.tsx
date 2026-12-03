@@ -1,7 +1,7 @@
 /**
- * The account menu (feature 002 FR-005, clarifications 2026-11-27): Profile, the theme switch and
- * Sign out. The sign-out and profile tests come from 001's header.test.tsx; "Administration"
- * moved out of this menu into the sidebar's Admin link (test/shell.test.tsx).
+ * The account menu (feature 002 FR-005, feature 016 FR-018): the person's name and email,
+ * "Account settings" and "Sign out". The theme moved to the sidebar's bottom row
+ * (test/theme-switch.test.tsx). The sign-out test comes from 001's header.test.tsx.
  */
 import "../src/i18n";
 import { fireEvent, screen, within } from "@testing-library/react";
@@ -33,7 +33,7 @@ function renderMenu(
   });
   const queryClient = newQueryClient();
   const { router } = renderRoutes({ "/": AccountMenu }, "/", {
-    stubs: ["/sign-in", "/profile"],
+    stubs: ["/sign-in", "/settings/account"],
     queryClient,
   });
   return { calls, router, queryClient };
@@ -55,64 +55,38 @@ afterEach(() => {
 });
 
 describe("account menu", () => {
-  it("shows the person's name on the button, first in its accessible name", async () => {
+  it("is the avatar, named by the initials it shows, then Account menu (WCAG 2.5.3)", async () => {
     renderMenu();
-    expect(await screen.findByRole("button", { name: "Ana Pop Account menu" })).toBeTruthy();
-    expect((await screen.findByRole("button", { name: /Account menu$/ })).textContent).toContain(
-      "Ana Pop",
-    );
+    const trigger = await screen.findByRole("button", { name: "AP Account menu" });
+    expect(trigger.textContent).toBe("AP");
   });
 
-  it("offers Profile, the theme switch and Sign out, and nothing about administration", async () => {
+  it("is named Account menu alone when it shows a photo", async () => {
+    renderMenu(undefined, { image: "/api/avatars/u1" } as never);
+    expect(await screen.findByRole("button", { name: "Account menu" })).toBeTruthy();
+  });
+
+  it("names the person and their email, then offers Account settings and Sign out only", async () => {
     renderMenu();
     const menu = await openMenu();
-    expect(within(menu).getByRole("menuitem", { name: "Profile" })).toBeTruthy();
-    expect(within(menu).getByRole("group", { name: "Theme" })).toBeTruthy();
-    expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeTruthy();
+    expect(menu.textContent).toContain("Ana Pop");
+    expect(menu.textContent).toContain("ana@example.com");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent),
+    ).toEqual(["Account settings", "Sign out"]);
+    expect(within(menu).queryByRole("group", { name: "Theme" })).toBeNull();
     expect(within(menu).queryByRole("menuitem", { name: "Administration" })).toBeNull();
   });
 
-  it("hides the theme switch while a new password is required (the server refuses saves)", async () => {
-    renderMenu(undefined, { mustChangePassword: true });
-    const menu = await openMenu();
-    expect(within(menu).queryByRole("group", { name: "Theme" })).toBeNull();
-    expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeTruthy();
-  });
-
-  it("marks the current theme", async () => {
-    renderMenu();
-    const menu = await openMenu();
-    const auto = within(menu).getByRole("menuitemradio", { name: "Auto (match this device)" });
-    expect(auto.getAttribute("aria-checked")).toBe("true");
-    expect(
-      within(menu).getByRole("menuitemradio", { name: "Dark" }).getAttribute("aria-checked"),
-    ).toBe("false");
-  });
-
-  it("applies and saves a theme exactly as the profile does", async () => {
-    const { calls } = renderMenu();
-    const menu = await openMenu();
-
-    fireEvent.click(within(menu).getByRole("menuitemradio", { name: "Dark" }));
-
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    await vi.waitFor(() =>
-      expect(callsTo(calls, "PATCH", "/api/me").map((c) => c.body)).toEqual([{ theme: "dark" }]),
-    );
-    await vi.waitFor(() =>
-      expect(
-        within(menu).getByRole("menuitemradio", { name: "Dark" }).getAttribute("aria-checked"),
-      ).toBe("true"),
-    );
-  });
-
-  it("links to the profile", async () => {
+  it("opens the account page from Account settings", async () => {
     const { router } = renderMenu();
     const menu = await openMenu();
 
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Profile" }));
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Account settings" }));
 
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/profile"));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/settings/account"));
   });
 
   it("signs out, clears every cached query, keeps the appearance and goes to sign-in", async () => {

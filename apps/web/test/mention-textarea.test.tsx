@@ -123,7 +123,7 @@ describe("rendered mentions", () => {
     const container = document.createElement("div");
     container.innerHTML = html;
     const link = within(container).getByRole("link", { name: "@Ana Ionescu" });
-    expect(link.getAttribute("href")).toBe(`/workspace/eng/members#member-${ANA}`);
+    expect(link.getAttribute("href")).toBe(`/settings/workspace/eng/members#member-${ANA}`);
     expect(link.getAttribute("target")).toBeNull();
     expect(container.textContent).not.toContain("Ana Pop");
   });

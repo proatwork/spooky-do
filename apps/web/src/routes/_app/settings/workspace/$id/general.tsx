@@ -4,26 +4,26 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { z } from "zod";
-import { NameForm } from "../../../../components/admin/WorkspaceNameDialog";
-import { RoleSelect } from "../../../../components/RoleSelect";
-import { Button } from "../../../../components/ui/button";
-import { ErrorText } from "../../../../components/ui/field";
-import { SettingsSection } from "../../../../components/ui/settings-section";
-import { ErrorState, Skeleton } from "../../../../components/ui/states";
-import { ApiError, api, unwrap } from "../../../../lib/api";
-import { meQuery, useWorkspace } from "../../../../lib/me";
+import { NameForm } from "../../../../../components/admin/WorkspaceNameDialog";
+import { RoleSelect } from "../../../../../components/RoleSelect";
+import { Button } from "../../../../../components/ui/button";
+import { ErrorText } from "../../../../../components/ui/field";
+import { SettingsSection } from "../../../../../components/ui/settings-section";
+import { ErrorState, Skeleton } from "../../../../../components/ui/states";
+import { ApiError, api, unwrap } from "../../../../../lib/api";
+import { meQuery, useWorkspace } from "../../../../../lib/me";
 import {
   type WorkspaceSettings,
   workspaceKeys,
   workspaceSettingsKey,
   workspaceSettingsQuery,
-} from "../../../../lib/workspaces";
+} from "../../../../../lib/workspaces";
 
 /**
  * A workspace's settings, for its admins (spec User Story 5): the name, and whether people with
  * a company email join automatically, with which role. Automatic joining never grants admin.
  */
-export const Route = createFileRoute("/_app/workspace/$id/settings")({
+export const Route = createFileRoute("/_app/settings/workspace/$id/general")({
   component: WorkspaceSettingsPage,
 });
 

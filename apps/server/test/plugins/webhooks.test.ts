@@ -753,7 +753,7 @@ describe("failures: extended retries and auto-disable (US3)", () => {
     expect(email.sent.map((m) => [m.to, m.subject])).toEqual([
       [t.admin.email, expect.stringMatching(/^The webhook Flaky in .+ was turned off$/)],
     ]);
-    expect(email.sent[0]?.text).toContain(`/workspace/${t.workspaceId}/plugins`);
+    expect(email.sent[0]?.text).toContain(`/settings/workspace/${t.workspaceId}/plugins`);
 
     // While disabled, nothing new is recorded.
     await task(t, "RTY");

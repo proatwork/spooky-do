@@ -56,15 +56,15 @@ afterEach(() => {
 describe("one heading and at most one primary action per page (FR-009)", () => {
   it.each([
     ["/workspace/eng", SIGNED_IN],
-    ["/workspace/eng/members", SIGNED_IN],
-    ["/workspace/eng/settings", SIGNED_IN],
-    ["/workspace/eng/audit", SIGNED_IN],
-    ["/profile", SIGNED_IN],
-    ["/admin/workspaces", SIGNED_IN],
-    ["/admin/users", SIGNED_IN],
-    ["/admin/sign-in", SIGNED_IN],
-    ["/admin/domains", SIGNED_IN],
-    ["/admin/audit", SIGNED_IN],
+    ["/settings/workspace/eng/members", SIGNED_IN],
+    ["/settings/workspace/eng/general", SIGNED_IN],
+    ["/settings/workspace/eng/audit", SIGNED_IN],
+    ["/settings/account", SIGNED_IN],
+    ["/settings/deployment/workspaces", SIGNED_IN],
+    ["/settings/deployment/users", SIGNED_IN],
+    ["/settings/deployment/sign-in", SIGNED_IN],
+    ["/settings/deployment/domains", SIGNED_IN],
+    ["/settings/deployment/audit", SIGNED_IN],
     ["/sign-in", SIGNED_OUT],
     ["/reset-password", SIGNED_OUT],
     ["/reset-password/some-token", SIGNED_OUT],
@@ -85,7 +85,7 @@ describe("lists while loading and after a failure (FR-012)", () => {
       ...SIGNED_IN,
       "GET /api/workspaces/eng/members": () => new Promise<Response>(() => {}),
     });
-    renderApp("/workspace/eng/members");
+    renderApp("/settings/workspace/eng/members");
     await screen.findByRole("heading", { level: 1, name: "Engineering" });
     await vi.waitFor(() =>
       expect(document.querySelectorAll("[data-skeleton]").length).toBeGreaterThan(0),
@@ -109,7 +109,7 @@ describe("lists while loading and after a failure (FR-012)", () => {
               },
             ]),
     });
-    renderApp("/workspace/eng/members");
+    renderApp("/settings/workspace/eng/members");
     const retry = await screen.findByRole("button", { name: "Try again" }, { timeout: 3000 });
     expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
 
@@ -141,7 +141,7 @@ describe("a loaded list and a failed refresh", () => {
               },
             ]),
     });
-    const { queryClient } = renderApp("/workspace/eng/members");
+    const { queryClient } = renderApp("/settings/workspace/eng/members");
     expect(await screen.findByText("ana@example.com")).toBeTruthy();
 
     fail = true;
@@ -166,7 +166,7 @@ describe("working state (FR-011)", () => {
           release = r;
         }),
     });
-    renderApp("/profile");
+    renderApp("/settings/account");
     const save = await screen.findByRole("button", { name: "Save" });
 
     fireEvent.click(save);

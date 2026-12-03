@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MultiPluginCard } from "../../../../components/plugins/MultiPluginCard";
-import { PluginCard } from "../../../../components/plugins/PluginCard";
-import { SectionHeading } from "../../../../components/ui/page-header";
-import { EmptyState, ErrorState, Skeleton } from "../../../../components/ui/states";
-import { useProjectAccess } from "../../../../lib/me";
-import { type Installation, type Plugin, pluginsQuery } from "../../../../lib/plugins";
+import { MultiPluginCard } from "../../../../../components/plugins/MultiPluginCard";
+import { PluginCard } from "../../../../../components/plugins/PluginCard";
+import { SectionHeading } from "../../../../../components/ui/page-header";
+import { EmptyState, ErrorState, Skeleton } from "../../../../../components/ui/states";
+import { useProjectAccess } from "../../../../../lib/me";
+import { type Installation, type Plugin, pluginsQuery } from "../../../../../lib/plugins";
 
 /**
  * Workspace → Plugins (feature 011 User Stories 1 and 3): the plugins this deployment offers and
@@ -15,7 +15,7 @@ import { type Installation, type Plugin, pluginsQuery } from "../../../../lib/pl
  * read each one's delivery log; Members and Viewers read only (FR-002). Plugins added more than
  * once, like Webhooks (feature 012), list each of their installations.
  */
-export const Route = createFileRoute("/_app/workspace/$id/plugins")({
+export const Route = createFileRoute("/_app/settings/workspace/$id/plugins")({
   component: PluginsPage,
 });
 

@@ -1,16 +1,19 @@
 /**
  * The workspace switcher at the top of the sidebar (FR-009, FR-016; feature 002 FR-002): the
  * person's workspaces in a list they can narrow by typing, with archived ones only under "Show
- * archived", as in 001. Picking one opens its Home and remembers it for the next sign-in.
+ * archived", as in 001. Picking one opens its Home and remembers it for the next sign-in. On a
+ * Settings page, it opens the same page for the new workspace instead (feature 016 FR-013).
+ * "Workspace settings" opens the current workspace's Settings (FR-019).
  */
 import { Combobox } from "@base-ui/react/combobox";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "../lib/api";
 import { type MeWorkspace, meQuery } from "../lib/me";
 import { sessionQuery } from "../lib/session";
+import { firstWorkspaceSettingsPage, switchTarget } from "../lib/settings-nav";
 import { CheckIcon, ChevronIcon } from "./icons";
 
 interface WorkspaceGroup {
@@ -31,9 +34,11 @@ const ITEM_CLASS =
 export function WorkspaceSwitcher({ currentId }: { currentId: string | undefined }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const queryClient = useQueryClient();
   const { data: me } = useQuery(meQuery);
   const [showArchived, setShowArchived] = useState(false);
+  const [open, setOpen] = useState(false);
   const shownId = useId();
   const labelId = useId();
   if (!me) return null;
@@ -68,17 +73,27 @@ export function WorkspaceSwitcher({ currentId }: { currentId: string | undefined
   }
 
   /** Opens the workspace at once; remembering it doesn't hold up the navigation. */
-  async function open(workspace: MeWorkspace) {
+  async function pick(workspace: MeWorkspace) {
     void remember(workspace);
-    await navigate({ to: "/workspace/$id", params: { id: workspace.id } });
+    await navigate({ href: switchTarget(pathname, workspace) });
+  }
+
+  async function openSettings(workspace: MeWorkspace) {
+    setOpen(false);
+    await navigate({
+      to: `/settings/workspace/$id/${firstWorkspaceSettingsPage(workspace.role)}`,
+      params: { id: workspace.id },
+    });
   }
 
   return (
     <Combobox.Root<MeWorkspace>
       items={groups}
       value={null}
+      open={open}
+      onOpenChange={setOpen}
       onValueChange={(workspace) => {
-        if (workspace) void open(workspace);
+        if (workspace) void pick(workspace);
       }}
       itemToStringLabel={(w) => w.name}
       isItemEqualToValue={(a, b) => a.id === b.id}
@@ -149,6 +164,17 @@ export function WorkspaceSwitcher({ currentId }: { currentId: string | undefined
                   onClick={() => setShowArchived((v) => !v)}
                 >
                   {showArchived ? t("switcher.hideArchived") : t("switcher.showArchived")}
+                </button>
+              </div>
+            ) : null}
+            {current ? (
+              <div className="border-t border-line p-1">
+                <button
+                  type="button"
+                  className={`${ITEM_CLASS} w-full hover:bg-hover`}
+                  onClick={() => void openSettings(current)}
+                >
+                  {t("settings.workspaceSettings")}
                 </button>
               </div>
             ) : null}

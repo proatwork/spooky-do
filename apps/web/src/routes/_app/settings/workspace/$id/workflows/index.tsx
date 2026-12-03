@@ -2,17 +2,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../../../../components/ui/button";
-import { ErrorText } from "../../../../../components/ui/field";
-import { SectionHeading } from "../../../../../components/ui/page-header";
-import { Select } from "../../../../../components/ui/select";
-import { SettingsSection } from "../../../../../components/ui/settings-section";
-import { EmptyState, ErrorState, Skeleton } from "../../../../../components/ui/states";
-import { Switch } from "../../../../../components/ui/switch";
-import { NewTemplateDialog } from "../../../../../components/workflows/NewTemplateDialog";
-import { TemplateCard } from "../../../../../components/workflows/TemplateCard";
-import { ApiError } from "../../../../../lib/api";
-import { useProjectAccess } from "../../../../../lib/me";
+import { Button } from "../../../../../../components/ui/button";
+import { ErrorText } from "../../../../../../components/ui/field";
+import { SectionHeading } from "../../../../../../components/ui/page-header";
+import { Select } from "../../../../../../components/ui/select";
+import { SettingsSection } from "../../../../../../components/ui/settings-section";
+import { EmptyState, ErrorState, Skeleton } from "../../../../../../components/ui/states";
+import { Switch } from "../../../../../../components/ui/switch";
+import { NewTemplateDialog } from "../../../../../../components/workflows/NewTemplateDialog";
+import { TemplateCard } from "../../../../../../components/workflows/TemplateCard";
+import { ApiError } from "../../../../../../lib/api";
+import { useProjectAccess } from "../../../../../../lib/me";
 import {
   setWorkspaceWorkflow,
   type Template,
@@ -21,7 +21,7 @@ import {
   useCreateTemplate,
   type WorkflowView,
   workflowKeys,
-} from "../../../../../lib/workflows";
+} from "../../../../../../lib/workflows";
 
 /**
  * A workspace's workflows (feature 009 User Stories 3 and 5; contracts/ui-contract.md "Workspace
@@ -29,7 +29,7 @@ import {
  * Admins also get the defaults, "New template", "Make default" and, on company templates, "Copy
  * to this workspace". Archived workspaces are read-only.
  */
-export const Route = createFileRoute("/_app/workspace/$id/workflows/")({
+export const Route = createFileRoute("/_app/settings/workspace/$id/workflows/")({
   component: WorkflowsPage,
 });
 
@@ -108,7 +108,7 @@ function WorkflowsPage() {
                   isDefault={template.isWorkspaceDefault === true}
                   name={
                     <Link
-                      to="/workspace/$id/workflows/$templateId"
+                      to="/settings/workspace/$id/workflows/$templateId"
                       params={{ id, templateId: template.id }}
                       className="underline-offset-2 hover:underline"
                     >
@@ -154,7 +154,7 @@ function WorkflowsPage() {
             onCreate={async (body) => {
               const template = await create(body);
               void navigate({
-                to: "/workspace/$id/workflows/$templateId",
+                to: "/settings/workspace/$id/workflows/$templateId",
                 params: { id, templateId: template.id },
               });
             }}

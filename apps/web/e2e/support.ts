@@ -82,7 +82,8 @@ export async function openWorkspace(page: Page, name: string): Promise<string> {
 
 /** Invites from the open workspace's Members page and returns the link shown to copy. */
 export async function inviteFromMembersPage(page: Page, email: string): Promise<string> {
-  // The workspace tabs; the home page's empty state links to Members too.
+  // Feature 016: Settings at the bottom of the sidebar, then Members under the workspace heading.
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("navigation").getByRole("link", { name: "Members", exact: true }).click();
   await page.getByRole("button", { name: "Invite people" }).click();
   const dialog = page.getByRole("dialog");

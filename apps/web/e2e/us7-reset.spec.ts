@@ -30,7 +30,7 @@ test("an admin's temporary password ends the member's sessions and forces a chan
   await signInAsAdmin(page);
   const member = await newMemberInNewWorkspace(browser, page, testInfo, "Reset");
 
-  await page.goto("/admin/users");
+  await page.goto("/settings/deployment/users");
   await page.getByLabel("Search people by name or email").fill(member.email);
   const row = page.getByRole("listitem").filter({ hasText: member.email });
   await row.getByRole("button", { name: "Reset password" }).click();

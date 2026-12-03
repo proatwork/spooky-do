@@ -406,7 +406,7 @@ Defined size: as in features 003 and 004.
 | Tick a subtask | Members and Admins | Checkbox (accessible name) | "Mark {task} done" / "Mark {task} not done" |
 | Task actions | Members and Admins | Menu button in the drawer header | "Task actions" |
 | Comment box | Members and Admins | Placeholder in the drawer | "Leave a comment…" |
-| Sidebar groups | Everyone | Group headings | "Overview", "Projects" |
+| Sidebar groups | Everyone | Group headings | Overview (superseded by 016: Home and My tasks have no heading), "Projects" |
 | Collapse a group | Everyone | Group toggle (accessible name) | "Collapse {group}" / "Expand {group}" |
 | Add a project | Members and Admins | Sidebar entry | "Add project" |
 

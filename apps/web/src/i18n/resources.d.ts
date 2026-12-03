@@ -358,7 +358,6 @@ export default interface Resources {
       "loading": "Loading…",
       "noImageChosen": "No image chosen",
       "notFound": "We couldn't find that. It may not exist, or you may not have access to it.",
-      "profile": "Profile",
       "save": "Save",
       "saved": "Saved.",
       "signOut": "Sign out",
@@ -1020,6 +1019,15 @@ export default interface Resources {
       "showMore": "Show more",
       "tooLong": "A search can be up to 500 characters."
     },
+    "settings": {
+      "account": "Account",
+      "accountSettings": "Account settings",
+      "deployment": "Deployment",
+      "myAccount": "My account",
+      "title": "Settings",
+      "workspaceHeading": "Workspace · {{workspace}}",
+      "workspaceSettings": "Workspace settings"
+    },
     "setup": {
       "avatarLabel": "Avatar (optional)",
       "codeLabel": "Setup code",
@@ -1051,19 +1059,18 @@ export default interface Resources {
       "taskNotFound": "This task isn't in the shared project."
     },
     "shell": {
-      "admin": "Admin",
       "backTo": "Back to {{workspace}}",
       "backToWorkspaces": "Back to your workspaces",
       "closeMenu": "Close menu",
       "main": "Main",
       "openMenu": "Open menu",
-      "skipToContent": "Skip to content"
+      "skipToContent": "Skip to content",
+      "version": "v{{version}}"
     },
     "sidebar": {
       "addProject": "Add project",
       "collapse": "Collapse {{group}}",
       "expand": "Expand {{group}}",
-      "overview": "Overview",
       "projects": "Projects"
     },
     "signIn": {
@@ -1289,7 +1296,6 @@ export default interface Resources {
       "toProfile": "Go to your profile"
     },
     "userMenu": {
-      "admin": "Administration",
       "label": "Account menu"
     },
     "workflows": {
@@ -1397,11 +1403,11 @@ export default interface Resources {
       "emptyAdmin": "Projects arrive in a coming update. Meanwhile, invite your colleagues from Members.",
       "emptyMember": "Projects arrive in a coming update. Your workspace is ready for them.",
       "emptyTitle": "Nothing here yet",
+      "general": "General",
       "home": "Home",
       "labels": "Labels",
       "members": "Members",
       "plugins": "Plugins",
-      "settings": "Settings",
       "workflows": "Workflows"
     },
     "workspaceSettings": {
