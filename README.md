@@ -104,6 +104,13 @@ pnpm test         # unit tests and tests in the Workers runtime
 drift in the generated API document, MCP tools, plugin reference and translations. MANUAL.md lists
 the rest.
 
+## Acknowledgements
+
+SpookyDo takes its inspiration from [Kaneo](https://github.com/usekaneo/kaneo), an open-source,
+MIT-licensed project management tool. Its calm, simple design shaped the look of the board and
+task pages, and its MCP server shaped ours. SpookyDo is a separate project and is not affiliated
+with Kaneo.
+
 ## License
 
 [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html). If you change SpookyDo and let people
