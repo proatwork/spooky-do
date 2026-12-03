@@ -1,9 +1,5 @@
 # Drift checks and the full test suite before a push (MANUAL.md "Before committing"). The suite
 # takes about 2 minutes locally. CI runs it again with coverage thresholds.
-set -e
-
-pnpm db:migrate:local >/dev/null
-pnpm db:types --verify
-pnpm openapi:check
-pnpm plugins:docs:check
-pnpm test
+. "$(dirname "$0")/run-steps.sh"
+run_steps pre-push "pnpm db:migrate:local" "pnpm db:types --verify" "pnpm openapi:check" \
+  "pnpm plugins:docs:check" "pnpm test"

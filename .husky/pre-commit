@@ -1,4 +1,3 @@
 # Fast checks on every commit (MANUAL.md "Before committing"). CI runs them again, with the rest.
-pnpm check
-pnpm typecheck
-pnpm i18n:check
+. "$(dirname "$0")/run-steps.sh"
+run_steps pre-commit "pnpm check" "pnpm typecheck" "pnpm i18n:check"
