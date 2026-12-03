@@ -37,6 +37,7 @@ pnpm-debug.log*
 
 # Claude Code local files
 .claude/settings.local.json
+.claude/worktrees/
 .cc-writes/
 
 # Generated declaration files for the web app's typed client
