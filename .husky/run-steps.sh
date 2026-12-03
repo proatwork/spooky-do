@@ -2,7 +2,9 @@
 # prints that step's output, then the line that names it, and stops the commit or push.
 # `run_steps --progress <hook> …` also prints a line before the first step and one per step, for
 # hooks slow enough that silence looks like a hang (pre-push). In that mode it also shows each
-# Vitest package and test file as it finishes (needs `--reporter=tree` on the test step).
+# Vitest test file as it finishes, with its package (needs `--reporter=tree` on the test step).
+# `pnpm -r` runs packages in parallel and prefixes each line with `<package> test:`; the filter
+# turns that prefix into the package name at the start of the line.
 run_steps() {
   progress=false
   if [ "$1" = "--progress" ]; then
@@ -24,8 +26,9 @@ run_steps() {
     if [ "$progress" = true ]; then
       echo "  … $name"
       { sh -c "$step" 2>&1; echo $? >"$status"; } | tee "$log" | awk -v root="$PWD/" '
-        /^ RUN  v/ { p = $NF; sub(root, "", p); print "    " p; fflush(); next }
-        /^ [^ ]+ [^ ]+ \([0-9]+ tests?[ |)]/ { print "    " $0; fflush() }'
+        { line = $0; pkg = ""; if (match(line, /^[^ ]+ test: /)) { pkg = substr(line, 1, RLENGTH - 7) " "; line = substr(line, RLENGTH + 1) } }
+        line ~ /^ RUN  v/ && pkg == "" { p = $NF; sub(root, "", p); print "    " p; fflush(); next }
+        line ~ /^ [^ ]+ [^ ]+ \([0-9]+ tests?[ |)]/ { print "    " pkg substr(line, 2); fflush() }'
     else
       sh -c "$step" >"$log" 2>&1 && echo 0 >"$status" || echo $? >"$status"
     fi
