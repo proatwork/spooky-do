@@ -460,7 +460,12 @@ describe("the template editor", () => {
       "Someone else changed this workflow. It's been reloaded with their changes.",
     );
     expect(notice.closest('[role="status"]')?.getAttribute("aria-live")).toBe("polite");
-    expect((screen.getByLabelText("Name of column 3") as HTMLInputElement).value).toBe("In review");
+    // The reloaded template and the notice reach the page in separate renders.
+    await waitFor(() =>
+      expect((screen.getByLabelText("Name of column 3") as HTMLInputElement).value).toBe(
+        "In review",
+      ),
+    );
     // Their icon, not the one tried: the optimistic change was replaced.
     expect(screen.getByRole("button", { name: "Icon of To Do: Circle" })).toBeTruthy();
   });
