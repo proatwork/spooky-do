@@ -1,3 +1,0 @@
-#!/bin/sh
-# Mirrors the CI lint gate (constitution Development Workflow).
-exec pnpm check

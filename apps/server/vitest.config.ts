@@ -36,6 +36,12 @@ async function bundlePlugins() {
   );
 }
 
+/**
+ * CI splits the suite with `--shard` and checks thresholds once, on the merged report
+ * (`--merge-reports`). One shard covers only part of the code, so it never checks them.
+ */
+const SHARDED = process.argv.some((arg) => arg.startsWith("--shard"));
+
 export default defineConfig(async () => {
   const migrations = await readD1Migrations("./migrations");
   const pluginWorkers = await bundlePlugins();
@@ -54,18 +60,20 @@ export default defineConfig(async () => {
       coverage: {
         provider: "istanbul" as const,
         include: ["src/**"],
-        thresholds: {
-          "src/auth/**": { lines: 85, branches: 75 },
-          "src/permissions/**": { lines: 90, branches: 80 },
-          // Constitution XI: the plugin runtime, the outbox and webhooks (feature 012).
-          "src/plugins/**": { lines: 90, branches: 75 },
-          // Feature 013: the MCP principal, route map, generator and tool calls.
-          "src/mcp/**": { lines: 90, branches: 75 },
-          "src/jobs/plugins.ts": { lines: 85, branches: 55 },
-          "src/jobs/outbox-drain.ts": { lines: 90, branches: 90 },
-          "src/repositories/plugin*.ts": { lines: 95, branches: 80 },
-          "src/repositories/event-details.ts": { lines: 95, branches: 70 },
-        },
+        thresholds: SHARDED
+          ? undefined
+          : {
+              "src/auth/**": { lines: 85, branches: 75 },
+              "src/permissions/**": { lines: 90, branches: 80 },
+              // Constitution XI: the plugin runtime, the outbox and webhooks (feature 012).
+              "src/plugins/**": { lines: 90, branches: 75 },
+              // Feature 013: the MCP principal, route map, generator and tool calls.
+              "src/mcp/**": { lines: 90, branches: 75 },
+              "src/jobs/plugins.ts": { lines: 85, branches: 55 },
+              "src/jobs/outbox-drain.ts": { lines: 90, branches: 90 },
+              "src/repositories/plugin*.ts": { lines: 95, branches: 80 },
+              "src/repositories/event-details.ts": { lines: 95, branches: 70 },
+            },
       },
     },
   };

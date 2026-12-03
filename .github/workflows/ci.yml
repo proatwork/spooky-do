@@ -35,8 +35,56 @@ jobs:
         run: pnpm plugins:docs:check
       - name: Translation keys
         run: pnpm i18n:check
-      - name: Runtime tests with coverage thresholds
-        run: pnpm --filter @ppm/server test:coverage && pnpm --filter @ppm/web test && pnpm --filter @ppm/shared test && pnpm --filter @ppm/plugin-kit test && pnpm --filter @ppm/plugin-sample test && pnpm --filter @ppm/plugin-webhooks test
+      # The server suite runs in server-tests and server-coverage.
+      - name: Runtime tests
+        run: pnpm --filter @ppm/web test && pnpm --filter @ppm/shared test && pnpm --filter @ppm/plugin-kit test && pnpm --filter @ppm/plugin-sample test && pnpm --filter @ppm/plugin-webhooks test
+
+  # The server suite takes about 23 minutes in one job, so it runs in parts side by side. Each
+  # part saves a blob report with its coverage; server-coverage merges them and checks the
+  # coverage thresholds once (a single part never checks them: apps/server/vitest.config.ts).
+  server-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Server tests, part ${{ matrix.shard }} of 4
+        working-directory: apps/server
+        run: pnpm exec vitest run --coverage --shard=${{ matrix.shard }}/4 --reporter=default --reporter=blob
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-report-${{ matrix.shard }}
+          path: apps/server/.vitest-reports
+          include-hidden-files: true
+          retention-days: 1
+
+  server-coverage:
+    needs: server-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: server-report-*
+          path: apps/server/.vitest-reports
+          merge-multiple: true
+      - name: Server coverage thresholds, on the merged report
+        working-directory: apps/server
+        run: pnpm exec vitest run --merge-reports --coverage
 
   # Constitution Platform Constraints: self-hosting must be tested in CI. Without a Cloudflare
   # account, CI proves the migrations apply to a clean database and the Worker bundles for deploy.

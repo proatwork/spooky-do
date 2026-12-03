@@ -1,0 +1,4 @@
+# Fast checks on every commit (MANUAL.md "Before committing"). CI runs them again, with the rest.
+pnpm check
+pnpm typecheck
+pnpm i18n:check

@@ -1,6 +1,7 @@
 {
   "name": "ppm",
   "private": true,
+  "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@12.22.0",
@@ -8,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "prepare": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
+    "prepare": "husky",
     "dev": "pnpm --filter @ppm/web build && pnpm --filter @ppm/server dev",
     "build": "pnpm --filter @ppm/web build",
     "check": "biome check .",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
+    "husky": "9.1.7",
     "typescript": "7.0.2"
   }
 }

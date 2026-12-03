@@ -9,7 +9,25 @@ permissions:
   contents: read
 
 jobs:
+  # Only a commit on main that the ci workflow passed on (its push run) can be deployed: this
+  # workflow runs no tests itself.
+  ci-passed:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: The ci workflow passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conclusion="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event push --branch main --commit "$GITHUB_SHA" --limit 1 --json conclusion --jq '.[0].conclusion // ""')"
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::The ci workflow hasn't passed on $GITHUB_SHA as a push to main (latest result: ${conclusion:-none, or still running}). Fix it or wait for it, then deploy."
+            exit 1
+          fi
+
   deploy:
+    needs: ci-passed
     runs-on: ubuntu-latest
     environment: production
     steps:
