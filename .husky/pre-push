@@ -2,4 +2,4 @@
 # takes about 2 minutes locally. CI runs it again with coverage thresholds.
 . "$(dirname "$0")/run-steps.sh"
 run_steps --progress pre-push "pnpm db:migrate:local" "pnpm db:types --verify" "pnpm openapi:check" \
-  "pnpm plugins:docs:check" "pnpm test"
+  "pnpm plugins:docs:check" "pnpm test --reporter=tree"
