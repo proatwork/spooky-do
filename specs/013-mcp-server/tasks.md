@@ -172,8 +172,13 @@ test:** spec US2.
   `pnpm i18n:check`, `pnpm --filter @ppm/server mcp:check`, `pnpm build`. Fix what fails.
 - [x] T030 Reviewers per CLAUDE.md: one subagent per reviewer, each file to exactly one; fix real
   issues and list what was skipped.
-- [ ] T031 Manual run with Claude Code against the local app, quickstart steps 1–8 (owner,
+- [x] T031 Manual run with Claude Code against the local app, quickstart steps 1–8 (owner,
   2026-12-01). Record the result in the feature report.
+  Result (2026-12-03, run with Codex instead of Claude Code): all steps pass. 37 tools, none
+  for admin, archive, delete or file removal; create, move and comment on TEST-8 show in the
+  activity as the signed-in person via MCP; no archive tool; after Disconnect the next call is
+  refused and the client asks to sign in again (401 with WWW-Authenticate). Signed in as a
+  workspace Admin, not a Member; role limits are covered by the server tests.
 
 ## Dependencies
 
