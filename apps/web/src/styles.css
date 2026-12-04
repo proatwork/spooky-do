@@ -12,6 +12,8 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
+  /* Feature 017 FR-008: full-HD and wider screens, where the board's columns widen. */
+  --breakpoint-3xl: 120rem;
   /* Geist, bundled from @fontsource-variable/geist (feature 005 R2); task numbers and code keep
    * Tailwind's system monospace stack. */
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

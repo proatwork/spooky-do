@@ -279,6 +279,13 @@ describe("landmarks (ui-contract.md)", () => {
     expect(screen.getByRole("main").id).toBe("content");
   });
 
+  it("lets main#content fill the window right of the sidebar (feature 017 FR-001, FR-002)", async () => {
+    shell("/workspace/eng");
+    await main();
+    const classes = [...screen.getByRole("main").classList];
+    expect(classes.filter((c) => c.startsWith("max-w-") || c === "mx-auto")).toEqual([]);
+  });
+
   it("puts Skip to content first in the tab order", async () => {
     shell("/workspace/eng");
     await main();

@@ -37,6 +37,9 @@ export const Route = createFileRoute("/_app/workspace/$id_/t/$ref")({
   component: TaskPage,
 });
 
+/** Feature 017 FR-005a: the full task page keeps the old main-column width, start-aligned. */
+const PAGE_WIDTH = "w-full max-w-[72rem]";
+
 function TaskPage() {
   const { t } = useTranslation();
   const { id, ref } = Route.useParams();
@@ -56,23 +59,37 @@ function TaskPage() {
   const { task, project, canEdit, isAdmin, isViewer } = surface;
   useProjectLive(id, project.data?.project.id);
 
-  if (surface.notFound) return <ErrorState message={t("common.notFound")} />;
-  if (surface.failed) {
+  if (surface.notFound) {
     return (
-      <ErrorState
-        message={t("common.unexpectedError")}
-        onRetry={surface.retry}
-        retrying={surface.retrying}
-      />
+      <div className={PAGE_WIDTH}>
+        <ErrorState message={t("common.notFound")} />
+      </div>
     );
   }
-  if (!task.data || !project.data || surface.placeholder) return <Skeleton rows={5} />;
+  if (surface.failed) {
+    return (
+      <div className={PAGE_WIDTH}>
+        <ErrorState
+          message={t("common.unexpectedError")}
+          onRetry={surface.retry}
+          retrying={surface.retrying}
+        />
+      </div>
+    );
+  }
+  if (!task.data || !project.data || surface.placeholder) {
+    return (
+      <div className={PAGE_WIDTH}>
+        <Skeleton rows={5} />
+      </div>
+    );
+  }
   const data = task.data;
   const { project: p, columns } = project.data;
   const editable = canEdit && !data.projectArchived && data.task.archivedAt === null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={`${PAGE_WIDTH} flex flex-col gap-5`}>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
         <nav aria-label={t("taskPage.breadcrumb")} className="min-w-0 text-sm">
           <ol className="flex flex-wrap items-center gap-1.5 text-muted">

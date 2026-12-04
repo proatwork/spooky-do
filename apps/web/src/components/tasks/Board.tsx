@@ -408,7 +408,7 @@ function BoardColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`flex w-72 shrink-0 snap-start flex-col gap-2 rounded-xl border p-2 ${isOver ? "border-accent bg-accent-soft" : "border-transparent bg-surface-sunken"}`}
+      className={`flex w-72 shrink-0 snap-start 3xl:w-88 flex-col gap-2 rounded-xl border p-2 ${isOver ? "border-accent bg-accent-soft" : "border-transparent bg-surface-sunken"}`}
     >
       <ColumnHeader
         column={column}

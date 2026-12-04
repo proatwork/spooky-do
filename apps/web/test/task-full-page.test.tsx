@@ -5,7 +5,7 @@
 import "../src/i18n";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { json, mockFetch, renderApp } from "./helpers";
+import { json, mockFetch, pageWidthClasses, renderApp } from "./helpers";
 import { projectHandlers, task } from "./support/projects";
 
 afterEach(() => {
@@ -41,6 +41,13 @@ describe("the task's full page", () => {
     serve();
     renderApp("/workspace/eng/t/ONB-1");
     expect(await screen.findByRole("heading", { level: 1, name: "Prepare laptop" })).toBeTruthy();
+  });
+
+  it("keeps today's 72rem width, aligned to the sidebar (feature 017 FR-005a)", async () => {
+    serve();
+    renderApp("/workspace/eng/t/ONB-1");
+    const title = await screen.findByRole("heading", { level: 1, name: "Prepare laptop" });
+    expect(pageWidthClasses(title)).toEqual(["max-w-[72rem]"]);
   });
 
   it("shows the breadcrumb {project} / {KEY-n}, with the project linking to its board", async () => {

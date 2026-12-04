@@ -2,7 +2,7 @@
 import "../src/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { callsTo, json, mockFetch, renderApp } from "./helpers";
+import { callsTo, json, mockFetch, pageWidthClasses, renderApp } from "./helpers";
 import { projectHandlers } from "./support/projects";
 
 beforeEach(() => localStorage.clear());
@@ -40,7 +40,8 @@ describe("my tasks page", () => {
       }),
     );
     renderApp("/workspace/eng/my-tasks");
-    expect(await screen.findByRole("heading", { level: 1, name: "My tasks" })).toBeTruthy();
+    const heading = await screen.findByRole("heading", { level: 1, name: "My tasks" });
+    expect(pageWidthClasses(heading)).toEqual([]); // feature 017 FR-004
     const sections = await screen.findAllByRole("heading", { level: 2 });
     expect(sections.map((h) => h.textContent)).toEqual(["Hiring1", "Onboarding1"]);
     const onb = screen.getByRole("link", { name: /ONB-1/ });

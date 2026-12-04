@@ -33,7 +33,7 @@ function MyTasksPage() {
     body = <MyTasksList workspaceId={id} items={tasks.data} />;
   }
   return (
-    <div className="flex max-w-4xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageHeader title={t("myTasks.title")} />
       {body}
     </div>

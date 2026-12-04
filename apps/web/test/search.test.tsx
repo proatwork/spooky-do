@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FilterBar } from "../src/components/search/FilterBar";
 import { buildTree } from "../src/components/search/FilteredTree";
 import type { SearchResult } from "../src/lib/search";
-import { callsTo, json, mockFetch, renderApp } from "./helpers";
+import { callsTo, json, mockFetch, pageWidthClasses, renderApp } from "./helpers";
 import { COLUMNS, projectHandlers, task } from "./support/projects";
 
 afterEach(() => {
@@ -256,6 +256,7 @@ describe("the search page (US4)", () => {
     );
     renderApp("/search?q=one%20priority:huge");
     expect(await screen.findByText("26 results")).toBeTruthy();
+    expect(pageWidthClasses(screen.getByRole("heading", { level: 1 }))).toEqual([]); // 017 FR-004
     expect(screen.getByText("huge isn't a priority.")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Engineering" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));

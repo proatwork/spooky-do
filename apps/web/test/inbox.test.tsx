@@ -2,7 +2,7 @@
 import "../src/i18n";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { callsTo, json, mockFetch, renderApp } from "./helpers";
+import { callsTo, json, mockFetch, pageWidthClasses, renderApp } from "./helpers";
 import { inboxPage, notification } from "./support/notifications";
 import { projectHandlers, task } from "./support/projects";
 
@@ -47,7 +47,8 @@ describe("inbox", () => {
       excerpt: null,
     });
     open([a, b]);
-    expect(await screen.findByRole("heading", { level: 1, name: "Inbox" })).toBeTruthy();
+    const heading = await screen.findByRole("heading", { level: 1, name: "Inbox" });
+    expect(pageWidthClasses(heading)).toEqual([]); // feature 017 FR-004
     const groups = await screen.findAllByRole("heading", { level: 2 });
     expect(groups.map((g) => g.textContent)).toEqual([
       expect.stringContaining("Set up accounts"),

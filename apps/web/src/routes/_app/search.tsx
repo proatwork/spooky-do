@@ -97,7 +97,7 @@ function SearchPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
+    <div className="flex w-full flex-col gap-4 p-4">
       <PageHeader title={t("search.heading")} />
       <FilterBar
         value={text}

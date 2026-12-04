@@ -44,7 +44,7 @@ function InboxPage() {
   };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title={
           <span id={headingId} tabIndex={-1} className="outline-none">

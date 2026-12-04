@@ -32,6 +32,14 @@ describe("board", () => {
     expect(screen.getAllByText("No tasks here.")).toHaveLength(1);
   });
 
+  it("widens its columns from 1920 px up (feature 017 FR-008)", async () => {
+    mockFetch(projectHandlers([]));
+    renderApp("/workspace/eng/p/ONB/board");
+    const lane = (await column("To Do")).closest(".snap-start");
+    expect(lane?.classList.contains("w-72")).toBe(true);
+    expect(lane?.classList.contains("3xl:w-88")).toBe(true);
+  });
+
   it("puts a + in each column's header in place of the inline add field (feature 005)", async () => {
     mockFetch(projectHandlers([]));
     renderApp("/workspace/eng/p/ONB/board");

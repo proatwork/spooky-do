@@ -119,3 +119,21 @@ export function renderApp(path: string, queryClient = newQueryClient()) {
   );
   return { router, queryClient };
 }
+
+const WIDTH_CLASS = /^(?:[a-z0-9-]+:)*(?:max-w-|mx-auto$)/;
+
+/**
+ * Feature 017: the width classes (`max-w-*`, `mx-auto`) on `el` and its ancestors inside
+ * `main#content`, `main` itself excluded. Empty means the page fills the main column.
+ */
+export function pageWidthClasses(el: HTMLElement): string[] {
+  const classes: string[] = [];
+  for (
+    let node: HTMLElement | null = el;
+    node && node.id !== "content";
+    node = node.parentElement
+  ) {
+    classes.push(...[...node.classList].filter((c) => WIDTH_CLASS.test(c)));
+  }
+  return classes;
+}
